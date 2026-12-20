@@ -95,6 +95,7 @@
     $('driveLink').href = `https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=driving`;
     $('sheet').hidden = false;
     syncCtl();
+    loadConditions(spot);
 
     if (spot.alt == null) {
       fetchAltitude(spot.lat, spot.lng).then((alt) => {
@@ -104,6 +105,76 @@
         if (isSaved) persist();
       });
     }
+  }
+
+  // ---------- weather + avalanche ----------
+  const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
+  const WHEN = new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const r0 = (n) => Math.round(n);
+
+  function resetConditions() {
+    ['wxTemp', 'wxWind', 'wxSnow', 'wxFrz'].forEach((id) => ($(id).textContent = '…'));
+    $('wxDays').textContent = '';
+    $('avyNum').textContent = '–';
+    $('avyName').textContent = 'Loading…';
+    $('avyText').textContent = '';
+    $('avyLink').hidden = true;
+    [...$('avyBar').children].forEach((i) => i.classList.remove('on'));
+  }
+
+  function loadConditions(spot) {
+    resetConditions();
+    Conditions.weather(spot.lat, spot.lng).then((w) => {
+      if (current !== spot) return;
+      $('wxTemp').textContent = `${r0(w.temp)}°`;
+      $('wxWind').innerHTML = '';
+      $('wxWind').append(`${r0(w.wind)} `, Object.assign(document.createElement('small'), { textContent: `km/h ${w.windDir}` }));
+      $('wxSnow').innerHTML = '';
+      $('wxSnow').append(`${r0(w.snow24)} `, Object.assign(document.createElement('small'), { textContent: 'cm' }));
+      $('wxFrz').innerHTML = '';
+      $('wxFrz').append(w.frz != null ? `${Math.round(w.frz / 50) * 50} ` : '–', Object.assign(document.createElement('small'), { textContent: w.frz != null ? 'm' : '' }));
+      const ol = $('wxDays');
+      ol.textContent = '';
+      w.days.forEach((d, i) => {
+        const li = document.createElement('li');
+        const cell = (cls, txt) => Object.assign(document.createElement('span'), { className: cls, textContent: txt });
+        li.append(
+          cell('d', i === 0 ? 'Today' : DAY.format(new Date(d.date + 'T12:00'))),
+          cell('w', d.word + (d.gust >= 50 ? `, gusts ${r0(d.gust)}` : '')),
+          cell('t', `${r0(d.max)}° / ${r0(d.min)}°`),
+          cell('s', d.snow >= 0.5 ? `${r0(d.snow)} cm` : '')
+        );
+        ol.append(li);
+      });
+    }).catch(() => {
+      if (current !== spot) return;
+      ['wxTemp', 'wxWind', 'wxSnow', 'wxFrz'].forEach((id) => ($(id).textContent = '–'));
+      $('wxDays').innerHTML = '<li class="muted">Weather needs an internet connection</li>';
+    });
+
+    Conditions.avalanche(spot.lat, spot.lng).then((a) => {
+      if (current !== spot) return;
+      if (a.kind === 'rating') {
+        $('avyNum').textContent = a.level || '–';
+        [...$('avyBar').children].forEach((i, k) => i.classList.toggle('on', k < a.level));
+        $('avyName').textContent = `${a.levelName} · ${a.region}`;
+        const bits = [];
+        if (a.problems.length) bits.push(a.problems.join(', ').replace(/^./, (c) => c.toUpperCase()) + '.');
+        if (a.highlight) bits.push(a.highlight + '.');
+        if (a.until) bits.push(`Valid until ${WHEN.format(a.until)}.`);
+        $('avyText').textContent = bits.join(' ');
+        $('avyLinkText').textContent = 'Meteo Romania bulletin';
+      } else {
+        $('avyName').textContent = a.region || '';
+        $('avyText').textContent = a.note;
+        $('avyLinkText').textContent = 'Avalanche map';
+      }
+      if (a.url) { $('avyLink').href = a.url; $('avyLink').hidden = false; }
+    }).catch(() => {
+      if (current !== spot) return;
+      $('avyName').textContent = '';
+      $('avyText').textContent = 'Avalanche report needs an internet connection.';
+    });
   }
 
   function setSaveBtn(on) {

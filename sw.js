@@ -1,7 +1,8 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v2';
+const APP = 'tura-app-v3';
 const TILES = 'tura-tiles-v1';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
+const DATA = 'tura-data-v1';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'conditions.js', 'manifest.webmanifest',
   'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'server.arcgisonline.com'];
@@ -13,7 +14,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) =>
-    Promise.all(keys.filter((k) => k !== APP && k !== TILES).map((k) => caches.delete(k))))
+    Promise.all(keys.filter((k) => k !== APP && k !== TILES && k !== DATA).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -36,6 +37,15 @@ self.addEventListener('fetch', (e) => {
       if (res.ok || res.type === 'opaque') { c.put(e.request, res.clone()); trimTiles(); }
       return res;
     }));
+    return;
+  }
+
+  // Weather and avalanche data: always try for fresh data, fall back to the last copy offline.
+  if (url.hostname === 'api.open-meteo.com' || url.hostname === 'static.avalanche.report') {
+    e.respondWith(fetch(e.request).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(DATA).then((c) => c.put(e.request, copy)); }
+      return res;
+    }).catch(() => caches.match(e.request)));
     return;
   }
 

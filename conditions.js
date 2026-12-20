@@ -1,0 +1,140 @@
+/* Weather (Open-Meteo) and avalanche danger (EAWS / Meteo Romania) for a spot. */
+window.Conditions = (() => {
+  'use strict';
+
+  // ---------- weather ----------
+  const WX_WORDS = [
+    [[0], 'Clear'], [[1], 'Mostly clear'], [[2], 'Partly cloudy'], [[3], 'Cloudy'],
+    [[45, 48], 'Fog'], [[51, 53, 55, 56, 57], 'Drizzle'], [[61, 63, 65, 66, 67], 'Rain'],
+    [[71, 73, 75, 77], 'Snow'], [[80, 81, 82], 'Showers'], [[85, 86], 'Snow showers'],
+    [[95, 96, 99], 'Thunderstorm']
+  ];
+  const wxWord = (c) => (WX_WORDS.find(([codes]) => codes.includes(c)) || [0, ''])[1];
+  const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const dirName = (deg) => DIRS[Math.round(deg / 45) % 8];
+
+  async function weather(lat, lng) {
+    // Open-Meteo adjusts temperatures to the real terrain height at this point.
+    const url = 'https://api.open-meteo.com/v1/forecast'
+      + `?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}`
+      + '&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code'
+      + '&hourly=snowfall,freezing_level_height'
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max'
+      + '&past_days=1&forecast_days=5&timezone=auto';
+    const j = await (await fetch(url)).json();
+    if (j.error) throw new Error(j.reason);
+
+    const now = new Date(j.current.time).getTime();
+    const times = j.hourly.time.map((t) => new Date(t).getTime());
+    let snow24 = 0, frz = null;
+    times.forEach((t, i) => {
+      if (t <= now && t > now - 24 * 3600e3) snow24 += j.hourly.snowfall[i] || 0;
+      if (frz == null && t >= now - 3600e3) frz = j.hourly.freezing_level_height[i];
+    });
+
+    // Skip yesterday (past_days=1) in the daily list.
+    const today = j.current.time.slice(0, 10);
+    const days = j.daily.time.map((d, i) => ({
+      date: d,
+      word: wxWord(j.daily.weather_code[i]),
+      max: j.daily.temperature_2m_max[i], min: j.daily.temperature_2m_min[i],
+      snow: j.daily.snowfall_sum[i], gust: j.daily.wind_gusts_10m_max[i]
+    })).filter((d) => d.date >= today).slice(0, 4);
+
+    return {
+      temp: j.current.temperature_2m,
+      wind: j.current.wind_speed_10m, gust: j.current.wind_gusts_10m,
+      windDir: dirName(j.current.wind_direction_10m),
+      word: wxWord(j.current.weather_code),
+      snow24, frz, days
+    };
+  }
+
+  // ---------- avalanche ----------
+  // Meteo Romania (ANM) massifs, as used in the EAWS feed. A few points along each range.
+  const RO_REGIONS = {
+    'RO-1': { name: 'Rodnei', pts: [[47.58, 24.55], [47.57, 24.80], [47.55, 25.00]] },
+    'RO-2': { name: 'Bistriței, Ceahlău, Călimani', pts: [[47.10, 25.25], [47.35, 25.35], [46.98, 25.95], [47.45, 25.70]] },
+    'RO-3': { name: 'Bucegi', pts: [[45.40, 25.47], [45.48, 25.45], [45.53, 25.25]] },
+    'RO-4': { name: 'Făgăraș', pts: [[45.60, 24.35], [45.60, 24.60], [45.60, 24.80], [45.55, 25.05]] },
+    'RO-5': { name: 'Parâng, Șureanu', pts: [[45.36, 23.55], [45.40, 23.75], [45.58, 23.50]] },
+    'RO-6': { name: 'Țarcu, Godeanu', pts: [[45.28, 22.53], [45.27, 22.75], [45.36, 22.88]] },
+    'RO-7': { name: 'Vlădeasa, Muntele Mare, Gilău', pts: [[46.75, 22.80], [46.50, 23.25], [46.60, 23.00]] }
+  };
+  const LEVELS = { low: 1, moderate: 2, considerable: 3, high: 4, very_high: 5 };
+  const LEVEL_NAMES = ['', 'Low', 'Moderate', 'Considerable', 'High', 'Very high'];
+  const PROBLEMS = {
+    new_snow: 'new snow', wind_slab: 'wind slabs', persistent_weak_layers: 'weak layers',
+    wet_snow: 'wet snow', gliding_snow: 'gliding snow', cornices: 'cornices'
+  };
+
+  function km(a, b) {
+    const r = Math.PI / 180, dLat = (b[0] - a[0]) * r, dLng = (b[1] - a[1]) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLng / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(h));
+  }
+
+  function romanianRegion(lat, lng) {
+    let best = null;
+    for (const [id, reg] of Object.entries(RO_REGIONS)) {
+      for (const p of reg.pts) {
+        const d = km([lat, lng], p);
+        if (!best || d < best.d) best = { id, name: reg.name, d };
+      }
+    }
+    return best && best.d < 35 ? best : null;
+  }
+
+  const inAlps = (lat, lng) => lat > 43.5 && lat < 48.6 && lng > 5 && lng < 17;
+  const isoDay = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
+
+  let roCache = null;
+  async function romanianBulletin() {
+    if (roCache && Date.now() - roCache.at < 30 * 60e3) return roCache.data;
+    // The feed is filed by day; fall back a couple of days if today's isn't there yet.
+    for (let back = 0; back < 3; back++) {
+      const day = isoDay(new Date(Date.now() - back * 86400e3));
+      try {
+        const r = await fetch(`https://static.avalanche.report/eaws_bulletins/${day}/${day}-RO.json`);
+        if (!r.ok) continue;
+        const data = await r.json();
+        roCache = { at: Date.now(), data };
+        return data;
+      } catch { /* try the day before */ }
+    }
+    return null;
+  }
+
+  async function avalanche(lat, lng) {
+    const reg = romanianRegion(lat, lng);
+    if (!reg) {
+      if (inAlps(lat, lng)) {
+        return { kind: 'link', note: 'Alps: open the official map for this area.', url: 'https://www.avalanches.org/' };
+      }
+      return { kind: 'none', note: 'No avalanche report for this area.' };
+    }
+    const data = await romanianBulletin();
+    const b = data && data.bulletins.find((x) => x.regions.some((r) => r.regionID === reg.id));
+    if (!b) return { kind: 'none', region: reg.name, note: 'No current bulletin for this area.' };
+
+    const level = Math.max(0, ...(b.dangerRatings || []).map((r) => LEVELS[r.mainValue] || 0));
+    const probs = [...new Set((b.avalancheProblems || [])
+      .filter((p) => (LEVELS[p.dangerRatingValue] || 0) >= level)
+      .map((p) => {
+        const e = p.elevation || {};
+        const where = e.lowerBound ? ` above ${e.lowerBound} m` : e.upperBound ? ` below ${e.upperBound} m` : '';
+        return (PROBLEMS[p.problemType] || p.problemType.replace(/_/g, ' ')) + where;
+      }))];
+    const hl = b.avalancheActivity && b.avalancheActivity.highlights;
+    return {
+      kind: 'rating', level, levelName: LEVEL_NAMES[level] || 'No rating',
+      region: reg.name,
+      until: b.validTime && new Date(b.validTime.endTime),
+      problems: probs,
+      highlight: hl && hl.length > 2 ? hl : '',
+      url: (b.source && b.source.provider && b.source.provider.website) || 'https://www.meteoromania.ro/'
+    };
+  }
+
+  return { weather, avalanche };
+})();
