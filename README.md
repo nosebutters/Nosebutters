@@ -2,7 +2,7 @@
 
 A simple web app for ski touring and hiking, focused on Romania (and sometimes the Alps).
 
-**Open it:** https://nosebutters.github.io/nosebutters/
+**Open it:** https://nosebutters.github.io/Nosebutters/
 
 On Android, open the link in Chrome, tap the ⋮ menu and choose **Add to Home screen** (or **Install app**).
 
