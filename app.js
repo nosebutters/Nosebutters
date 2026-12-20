@@ -49,6 +49,22 @@
   // Hide the map buttons while a panel covers the bottom of the screen.
   const syncCtl = () => { $('mapCtl').hidden = !($('sheet').hidden && $('list').hidden); };
 
+  // Steep-slope overlay
+  const slope = new SlopeLayer();
+  const slopeKey = document.createElement('div');
+  slopeKey.className = 'slopeKey'; slopeKey.hidden = true;
+  [['#f5e400', '30°'], ['#ff9900', '35°'], ['#ff2d2d', '40°'], ['#a020f0', '45°+']].forEach(([c, t]) => {
+    const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = c; s.append(i, t); slopeKey.append(s);
+  });
+  document.body.append(slopeKey);
+  $('slopeBtn').onclick = () => {
+    const on = !map.hasLayer(slope);
+    if (on) { slope.addTo(map); if (map.getZoom() < 12) { map.setZoom(12); toast('Zoomed in to show slopes'); } }
+    else map.removeLayer(slope);
+    $('slopeBtn').classList.toggle('on', on);
+    slopeKey.hidden = !on;
+  };
+
   const pinIcon = (cls) => L.divIcon({ className: '', html: `<div class="pin ${cls}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
 
   // ---------- saved spots ----------
@@ -92,7 +108,6 @@
     $('spotPos').textContent = fmtPos(spot.lat, spot.lng);
     $('spotAlt').textContent = spot.alt != null ? `${spot.alt} m` : '…';
     setSaveBtn(isSaved);
-    $('driveLink').href = `https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=driving`;
     $('sheet').hidden = false;
     syncCtl();
     loadConditions(spot);
@@ -144,6 +159,30 @@
     withUnit('wxWind', r0(w.wind), `km/h ${w.windDir}`);
     withUnit('wxSnow', r0(w.snow24), 'cm');
     if (w.frz != null) withUnit('wxFrz', Math.round(w.frz / 50) * 50, 'm'); else $('wxFrz').textContent = '–';
+
+    $('icDepth').innerHTML = Icons.depth();
+    $('icVis').innerHTML = Icons.eye();
+    $('icCloud').innerHTML = Icons.cloudBase();
+    $('icSnowLine').innerHTML = Icons.snowLine();
+    $('icSun').innerHTML = Icons.sunrise();
+    $('icWindUp').innerHTML = Icons.windUp();
+    if (w.snowDepth != null) withUnit('wxDepth', r0(w.snowDepth * 100), 'cm'); else $('wxDepth').textContent = '–';
+    if (w.visibility != null) {
+      const v = w.visibility;
+      if (v >= 10000) withUnit('wxVis', '10+', 'km');
+      else if (v >= 1000) withUnit('wxVis', (v / 1000).toFixed(v < 3000 ? 1 : 0), 'km');
+      else withUnit('wxVis', Math.round(v / 50) * 50, 'm');
+    } else $('wxVis').textContent = '–';
+    if (w.cloudBase != null) withUnit('wxCloud', w.cloudBase, 'm'); else $('wxCloud').textContent = '–';
+    if (w.snowLine != null) withUnit('wxSnowLine', w.snowLine, 'm'); else $('wxSnowLine').textContent = '–';
+    if (w.sun) {
+      const hm = (t) => t.slice(11, 16);
+      const dl = Math.round(w.sun.daylight / 60);
+      $('wxSun').textContent = `Sunrise ${hm(w.sun.rise)} · Sunset ${hm(w.sun.set)} · ${Math.floor(dl / 60)} h ${dl % 60} min of daylight`;
+    }
+    $('wxWindUp').textContent = (w.wind1500 != null && w.wind3000 != null)
+      ? `Wind aloft: ${r0(w.wind1500)} km/h at ~1500 m, ${r0(w.wind3000)} km/h at ~3000 m (here ${r0(w.wind)})`
+      : '';
 
     const strip = $('wxHours');
     strip.textContent = '';
@@ -227,9 +266,71 @@
     if (m && a.level) m.setIcon(pinIcon('saved l' + a.level));
   }
 
+  const fmtDrive = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min` : `${Math.round(m)} min`);
+  const gmaps = (lat, lng) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+
+  function loadAccess(spot) {
+    $('icCar').innerHTML = Icons.car();
+    $('icPark').innerHTML = Icons.parking();
+    $('icHut').innerHTML = Icons.hut();
+    $('icRescue').innerHTML = Icons.rescue();
+    $('icSos').innerHTML = Icons.phone();
+    $('icRoads').innerHTML = Icons.warn();
+    $('parkRow').hidden = true; $('hutRow').hidden = true;
+    $('driveText').textContent = 'Drive there';
+    $('driveLink').href = gmaps(spot.lat, spot.lng);
+    $('roadsLink').hidden = !Access.inRomania(spot.lat, spot.lng);
+    $('rescueRow').hidden = !Access.inRomania(spot.lat, spot.lng);
+
+    const box = $('closures');
+    box.textContent = '';
+    Access.closures(spot.lat, spot.lng).forEach((c) => {
+      const d = el('div', 'closure');
+      const t = el('div'); t.append(el('b', null, `${c.road}: likely closed`), c.note);
+      d.append(ico(Icons.warn(), 'ico'), t);
+      box.append(d);
+    });
+
+    let target = [spot.lat, spot.lng];
+    const timeTo = async (ask) => {
+      if (!ask && !(await Access.locationAllowed())) {
+        $('driveText').textContent = 'Drive there · tap “Me” for driving time';
+        return;
+      }
+      try {
+        const me = await Access.myPosition();
+        const r = await Access.drive(me, target);
+        if (current === spot) $('driveText').textContent = `Drive ${fmtDrive(r.minutes)} · ${Math.round(r.km)} km from you`;
+      } catch { /* keep the plain link */ }
+    };
+    spot._timeTo = timeTo;
+
+    Access.nearby(spot.lat, spot.lng).then((n) => {
+      if (current !== spot) return;
+      if (n.parking && n.parking.d > 0.05) {
+        target = [n.parking.lat, n.parking.lng];
+        $('parkText').textContent = `Parking ${n.parking.name ? n.parking.name + ' · ' : ''}${n.parking.d.toFixed(1)} km away`;
+        $('parkRow').href = gmaps(n.parking.lat, n.parking.lng);
+        $('parkRow').hidden = false;
+      }
+      const hut = n.hut || n.rescue;
+      if (hut) {
+        const label = n.hut ? (hut.name || 'Mountain hut') : (hut.name || 'Salvamont post');
+        $('hutText').textContent = `${label}${hut.ele ? ' · ' + Math.round(hut.ele) + ' m' : ''} · ${hut.d.toFixed(1)} km`;
+        $('hutRow').hidden = false;
+        $('hutRow').onclick = (e) => {
+          e.preventDefault();
+          map.setView([hut.lat, hut.lng], Math.max(map.getZoom(), 14));
+          openSpot({ id: crypto.randomUUID(), lat: hut.lat, lng: hut.lng, name: label, notes: '', alt: hut.ele ? Math.round(hut.ele) : null });
+        };
+      }
+      timeTo(false);
+    }).catch(() => { if (current === spot) timeTo(false); });
+  }
+
   function loadConditions(spot) {
     resetConditions();
-    $('icCar').innerHTML = Icons.car();
+    loadAccess(spot);
     Conditions.weather(spot.lat, spot.lng).then((w) => { if (current === spot) renderWeather(w); }).catch(() => {
       if (current !== spot) return;
       ['wxTemp', 'wxWind', 'wxSnow', 'wxFrz'].forEach((id) => ($(id).textContent = '–'));
@@ -369,6 +470,7 @@
       if (meMarker) meMarker.setLatLng(ll);
       else meMarker = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false }).addTo(map);
       map.setView(ll, Math.max(map.getZoom(), 13));
+      if (current && current._timeTo) current._timeTo(true);
     }, () => toast('Could not get your location'), { enableHighAccuracy: true, timeout: 15000 });
   };
 

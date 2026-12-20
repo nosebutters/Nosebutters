@@ -41,7 +41,7 @@ window.Icons = (() => {
   const wind = () => svg(`<g fill="none" stroke="${C.wind}" stroke-width="2" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 14h15a3 3 0 1 1-3 3"/><path d="M3 19h7"/></g>`);
   const snowflake = (col = C.snow) => svg(`<g stroke="${col}" stroke-width="2" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/><line x1="4.2" y1="16.5" x2="19.8" y2="7.5"/><path d="M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5" fill="none"/></g>`);
   const freezing = () => svg(`<path d="M2 20l6-9 4 5 3-4 7 8z" fill="${C.cloud}"/><line x1="1" y1="11" x2="23" y2="11" stroke="${C.ice}" stroke-width="2" stroke-dasharray="3 2"/><text x="20" y="8" font-size="7" font-weight="700" fill="${C.ice}" text-anchor="middle">0°</text>`);
-  const car = () => svg(`<path d="M5 16V12l2-5h10l2 5v4z" fill="none" stroke="#0f2a44" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="17" r="1.8" fill="#0f2a44"/><circle cx="16" cy="17" r="1.8" fill="#0f2a44"/>`);
+  const car = () => svg(`<path d="M3 17v-5l2.5-6h13l2.5 6v5z" fill="#2f80ed"/><path d="M6.5 11l1.6-3.5h7.8l1.6 3.5z" fill="#d6eefa"/><circle cx="8" cy="17" r="1.8" fill="#0f2a44"/><circle cx="16" cy="17" r="1.8" fill="#0f2a44"/>`);
 
   // ---- avalanche ----
   const DANGER = ['#d5dee7', '#ccff66', '#ffff00', '#ff9900', '#ff0000', '#000000'];
@@ -96,5 +96,19 @@ window.Icons = (() => {
     return svg(`<g transform="rotate(${r} 12 12)"><line x1="4" y1="12" x2="18" y2="12" stroke="#0f2a44" stroke-width="2.4" stroke-linecap="round"/><path d="M14 7l5 5-5 5" fill="none" stroke="#0f2a44" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>`);
   };
 
-  return { weather, thermo, wind, snowflake, freezing, car, dangerMountain, problem, aspects, elevation, trend, DANGER };
+
+  // ---- more weather + access ----
+  const sunrise = () => svg(`<path d="M5 17a7 7 0 0 1 14 0z" fill="${C.sun}"/><line x1="2" y1="19" x2="22" y2="19" stroke="${C.dark}" stroke-width="2" stroke-linecap="round"/><g stroke="${C.sun}" stroke-width="2" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="6"/><line x1="4" y1="9" x2="6" y2="10.5"/><line x1="20" y1="9" x2="18" y2="10.5"/></g>`);
+  const depth = () => svg(`<rect x="3" y="13" width="18" height="8" rx="2" fill="#d6eefa" stroke="${C.snow}" stroke-width="1.5"/><g stroke="#0f2a44" stroke-width="1.6" stroke-linecap="round"><line x1="18" y1="3" x2="18" y2="21"/><line x1="16" y1="7" x2="18" y2="7"/><line x1="16" y1="11" x2="18" y2="11"/><line x1="16" y1="15" x2="18" y2="15"/></g>`);
+  const eye = () => svg(`<path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6S2 12 2 12z" fill="none" stroke="${C.wind}" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="${C.wind}"/>`);
+  const cloudBase = () => svg(`<path d="M6 11h11a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6-1A4 4 0 0 0 6 11z" fill="${C.cloud}"/><line x1="2" y1="14" x2="22" y2="14" stroke="${C.dark}" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M2 22l6-6 4 3 3-3 7 6z" fill="#d5dee7"/>`);
+  const snowLine = () => svg(`<path d="M2 21 9 8l4 5 3-4 6 12z" fill="#d5dee7"/><path d="M9 8l2.4 3H6.7zM16 9l2.2 4h-4.4z" fill="#fff" stroke="${C.snow}" stroke-width="1"/><line x1="1" y1="12.5" x2="23" y2="12.5" stroke="${C.snow}" stroke-width="2"/>`);
+  const phone = (col = '#e4572e') => svg(`<path d="M6.6 3h3l1.5 4.5-2 1.5a12 12 0 0 0 5.9 5.9l1.5-2L21 14.4v3c0 1.4-1.2 2.6-2.6 2.5C10.6 19.5 4.5 13.4 4 5.6 4 4.2 5.2 3 6.6 3z" fill="${col}"/>`);
+  const hut = () => svg(`<path d="M3 12 12 4l9 8" fill="none" stroke="#8a5a2b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M5.5 10.5V20h13v-9.5" fill="#c98b4f"/><rect x="10" y="14" width="4" height="6" fill="#6b4020"/>`);
+  const parking = () => svg(`<rect x="3" y="3" width="18" height="18" rx="4" fill="#2f80ed"/><path d="M9.5 17V7h3.5a3 3 0 0 1 0 6H9.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>`);
+  const rescue = () => svg(`<rect x="3" y="3" width="18" height="18" rx="4" fill="#e4572e"/><path d="M10 6.5h4v3.5h3.5v4H14v3.5h-4V14H6.5v-4H10z" fill="#fff"/>`);
+  const warn = () => svg(`<path d="M12 3 22.5 21h-21z" fill="#ffb020" stroke="#c77700" stroke-width="1" stroke-linejoin="round"/><line x1="12" y1="9.5" x2="12" y2="14.5" stroke="#0f2a44" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.3" fill="#0f2a44"/>`);
+  const windUp = () => svg(`<path d="M2 21 9 9l3.5 5L16 6l6 15z" fill="#d5dee7"/><g fill="none" stroke="${C.wind}" stroke-width="1.8" stroke-linecap="round"><path d="M10 3h7a2 2 0 1 0-2-2"/><path d="M6 6h6"/></g>`);
+
+  return { sunrise, depth, eye, cloudBase, snowLine, phone, hut, parking, rescue, warn, windUp, weather, thermo, wind, snowflake, freezing, car, dangerMountain, problem, aspects, elevation, trend, DANGER };
 })();

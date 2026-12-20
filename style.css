@@ -214,3 +214,16 @@ textarea::placeholder { color: var(--ink2); }
 .hoursLbl { margin-top: 14px; }
 .hoursLbl + .hours { margin-top: 6px; }
 .hr .w.gust { color: #e4572e; font-weight: 700; }
+.nums2 { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.nums2 b { font-size: 16px; }
+.lines { margin-top: 12px; display: grid; gap: 8px; font-size: 14px; }
+.line { display: flex; align-items: center; gap: 10px; }
+.line .ico { width: 22px; height: 22px; margin: 0; flex: none; }
+.row small { font-weight: 400; margin-left: 4px; }
+#access .row:last-child { border-bottom: 0; }
+.closure { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0 4px; padding: 10px 12px; border-radius: 12px; background: #fff4dc; font-size: 14px; }
+.closure .ico { width: 22px; height: 22px; margin: 0; flex: none; }
+.closure b { display: block; }
+#slopeBtn.on { background: var(--ink); color: var(--paper); }
+.slopeKey { position: fixed; z-index: 900; left: 12px; bottom: calc(var(--bottom) + 16px); display: flex; gap: 4px; padding: 6px 8px; border-radius: 12px; background: var(--paper); box-shadow: 0 2px 10px rgba(15,42,68,.18); font-size: 11px; font-weight: 600; }
+.slopeKey i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }

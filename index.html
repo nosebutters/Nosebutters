@@ -8,9 +8,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="vendor/inter.css?v=5">
+  <link rel="stylesheet" href="vendor/inter.css?v=6">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <div id="map"></div>
@@ -23,6 +23,7 @@
 
   <div id="mapCtl">
     <button id="layerBtn" type="button" title="Map style">Topo</button>
+    <button id="slopeBtn" type="button" title="Show steep slopes">Slope</button>
     <button id="locBtn" type="button" title="My location">Me</button>
   </div>
 
@@ -42,6 +43,16 @@
         <div><span class="ico" id="icWind"></span><span class="lbl">Wind</span><b id="wxWind">–</b></div>
         <div><span class="ico" id="icSnow"></span><span class="lbl">New snow 24h</span><b id="wxSnow">–</b></div>
         <div><span class="ico" id="icFrz"></span><span class="lbl">Freezing level</span><b id="wxFrz">–</b></div>
+      </div>
+      <div class="nums nums2">
+        <div><span class="ico" id="icDepth"></span><span class="lbl">Snow depth</span><b id="wxDepth">–</b></div>
+        <div><span class="ico" id="icVis"></span><span class="lbl">Visibility</span><b id="wxVis">–</b></div>
+        <div><span class="ico" id="icCloud"></span><span class="lbl">Cloud base ≈</span><b id="wxCloud">–</b></div>
+        <div><span class="ico" id="icSnowLine"></span><span class="lbl">Snow line ≈</span><b id="wxSnowLine">–</b></div>
+      </div>
+      <div class="lines">
+        <div class="line"><span class="ico" id="icSun"></span><span id="wxSun">–</span></div>
+        <div class="line"><span class="ico" id="icWindUp"></span><span id="wxWindUp">–</span></div>
       </div>
       <span class="lbl hoursLbl">Next 24 hours · wind km/h, with gusts when strong</span>
       <div class="hours" id="wxHours"></div>
@@ -66,8 +77,15 @@
     </div>
 
     <textarea id="spotNotes" rows="3" placeholder="Notes: approach, parking, conditions"></textarea>
-    <div class="rows">
-      <a id="driveLink" class="row" target="_blank" rel="noopener"><span class="withIco"><span class="ico" id="icCar"></span>Drive there</span><span class="link">Route</span></a>
+    <div class="block" id="access">
+      <span class="lbl">Getting there and safety</span>
+      <div id="closures"></div>
+      <a id="driveLink" class="row" target="_blank" rel="noopener"><span class="withIco"><span class="ico" id="icCar"></span><span id="driveText">Drive there</span></span><span class="link">Route</span></a>
+      <a id="parkRow" class="row" target="_blank" rel="noopener" hidden><span class="withIco"><span class="ico" id="icPark"></span><span id="parkText"></span></span><span class="link">Route</span></a>
+      <a id="hutRow" class="row" href="#" hidden><span class="withIco"><span class="ico" id="icHut"></span><span id="hutText"></span></span><span class="link">Show</span></a>
+      <a id="rescueRow" class="row" href="tel:+40725826668"><span class="withIco"><span class="ico" id="icRescue"></span><span>Salvamont <small class="muted">0725 826 668</small></span></span><span class="link">Call</span></a>
+      <a id="sosRow" class="row" href="tel:112"><span class="withIco"><span class="ico" id="icSos"></span><span>Emergency <small class="muted">112</small></span></span><span class="link">Call</span></a>
+      <a class="row" id="roadsLink" href="https://www.cnair.ro/" target="_blank" rel="noopener"><span class="withIco"><span class="ico" id="icRoads"></span><span>Road conditions (CNAIR)</span></span><span class="link">Open</span></a>
     </div>
   </section>
 
@@ -86,8 +104,10 @@
   <div id="toast" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="icons.js?v=5"></script>
-  <script src="conditions.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="icons.js?v=6"></script>
+  <script src="conditions.js?v=6"></script>
+  <script src="access.js?v=6"></script>
+  <script src="slope.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

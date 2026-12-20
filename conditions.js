@@ -18,19 +18,27 @@ window.Conditions = (() => {
     const url = 'https://api.open-meteo.com/v1/forecast'
       + `?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}`
       + '&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code,is_day'
-      + '&hourly=temperature_2m,weather_code,snowfall,precipitation,wind_speed_10m,wind_gusts_10m,freezing_level_height,is_day'
-      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max'
+      + '&hourly=temperature_2m,weather_code,snowfall,precipitation,wind_speed_10m,wind_gusts_10m,freezing_level_height,is_day,snow_depth,visibility,dew_point_2m,wind_speed_850hPa,wind_speed_700hPa'
+      + '&daily=sunrise,sunset,daylight_duration,weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max'
       + '&past_days=1&forecast_days=5&timezone=auto';
+    // (the API also returns the terrain height it used, as j.elevation)
     const j = await (await fetch(url)).json();
     if (j.error) throw new Error(j.reason);
 
     const now = new Date(j.current.time).getTime();
     const times = j.hourly.time.map((t) => new Date(t).getTime());
-    let snow24 = 0, frz = null;
+    let snow24 = 0, frz = null, cur = -1;
     times.forEach((t, i) => {
       if (t <= now && t > now - 24 * 3600e3) snow24 += j.hourly.snowfall[i] || 0;
-      if (frz == null && t >= now - 3600e3) frz = j.hourly.freezing_level_height[i];
+      if (cur < 0 && t >= now - 3599e3) cur = i;
     });
+    const H = j.hourly, at = (k) => (cur >= 0 ? H[k][cur] : null);
+    frz = at('freezing_level_height');
+    // Cloud base estimate: about 125 m per degree between air and dew point, above this point.
+    const spread = at('temperature_2m') - at('dew_point_2m');
+    const cloudBase = spread != null && !isNaN(spread) ? Math.round((j.elevation + Math.max(0, spread) * 125) / 50) * 50 : null;
+    const ti = j.daily.time.indexOf(j.current.time.slice(0, 10));
+    const sun = ti >= 0 ? { rise: j.daily.sunrise[ti], set: j.daily.sunset[ti], daylight: j.daily.daylight_duration[ti] } : null;
 
     // Skip yesterday (past_days=1) in the daily list.
     const today = j.current.time.slice(0, 10);
@@ -52,7 +60,12 @@ window.Conditions = (() => {
     });
 
     return {
-      code: j.current.weather_code, isDay: j.current.is_day, hours,
+      code: j.current.weather_code, isDay: j.current.is_day, hours, sun, cloudBase,
+      elevation: j.elevation,
+      snowDepth: at('snow_depth'), visibility: at('visibility'),
+      // Snow usually falls down to roughly 300 m below the freezing level.
+      snowLine: frz != null ? Math.max(0, Math.round((frz - 300) / 50) * 50) : null,
+      wind1500: at('wind_speed_850hPa'), wind3000: at('wind_speed_700hPa'),
       temp: j.current.temperature_2m,
       wind: j.current.wind_speed_10m, gust: j.current.wind_gusts_10m,
       windDir: dirName(j.current.wind_direction_10m),

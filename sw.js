@@ -1,11 +1,11 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v5';
+const APP = 'tura-app-v6';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=5', 'app.js?v=5', 'conditions.js?v=5', 'icons.js?v=5', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=5',
+const SHELL = ['./', 'index.html', 'style.css?v=6', 'app.js?v=6', 'conditions.js?v=6', 'icons.js?v=6', 'access.js?v=6', 'slope.js?v=6', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=6',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
-const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'server.arcgisonline.com'];
+const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'server.arcgisonline.com', 'elevation-tiles-prod'];
 const MAX_TILES = 3000;
 
 self.addEventListener('install', (e) => {
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
 
   // Map tiles: use the saved copy if there is one, otherwise download and keep it.
-  if (TILE_HOSTS.some((h) => url.hostname.endsWith(h))) {
+  if (TILE_HOSTS.some((h) => (url.hostname + url.pathname).includes(h))) {
     e.respondWith(caches.open(TILES).then(async (c) => {
       const hit = await c.match(e.request);
       if (hit) return hit;
