@@ -34,34 +34,40 @@
         <svg viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/></svg>
       </button>
     </header>
-    <p class="sub"><span id="spotAlt">–</span> · <span id="spotPos">–</span></p>
+    <p class="sub"><span class="chip" id="spotChip" hidden></span><span id="spotAlt">–</span> · <span id="spotPos">–</span></p>
 
     <div class="block">
       <div class="nums">
-        <div><span class="lbl">Temp</span><b id="wxTemp">–</b></div>
-        <div><span class="lbl">Wind</span><b id="wxWind">–</b></div>
-        <div><span class="lbl">New snow 24h</span><b id="wxSnow">–</b></div>
-        <div><span class="lbl">Freezing level</span><b id="wxFrz">–</b></div>
+        <div><span class="ico" id="icTemp"></span><span class="lbl">Temp</span><b id="wxTemp">–</b></div>
+        <div><span class="ico" id="icWind"></span><span class="lbl">Wind</span><b id="wxWind">–</b></div>
+        <div><span class="ico" id="icSnow"></span><span class="lbl">New snow 24h</span><b id="wxSnow">–</b></div>
+        <div><span class="ico" id="icFrz"></span><span class="lbl">Freezing level</span><b id="wxFrz">–</b></div>
       </div>
+      <span class="lbl hoursLbl">Next 24 hours · wind km/h, with gusts when strong</span>
+      <div class="hours" id="wxHours"></div>
       <ol class="days" id="wxDays"></ol>
     </div>
 
     <div class="block" id="avy">
       <span class="lbl">Avalanche danger</span>
       <div class="avyHead">
+        <span class="avyIcon" id="avyIcon"></span>
         <b class="avyNum" id="avyNum">–</b>
         <div class="avyRight">
           <div class="avyBar" id="avyBar"><i></i><i></i><i></i><i></i><i></i></div>
           <div class="avyName" id="avyName">Loading…</div>
         </div>
       </div>
+      <div class="avyMeta" id="avyMeta"></div>
+      <ul class="probs" id="avyProbs"></ul>
       <p class="avyText" id="avyText"></p>
+      <details class="avyMore" id="avyMore" hidden><summary>Full bulletin text</summary><p id="avyMoreText"></p></details>
       <a class="row" id="avyLink" target="_blank" rel="noopener" hidden><span id="avyLinkText">Full bulletin</span><span class="link">Open</span></a>
     </div>
 
     <textarea id="spotNotes" rows="3" placeholder="Notes: approach, parking, conditions"></textarea>
     <div class="rows">
-      <a id="driveLink" class="row" target="_blank" rel="noopener"><span>Drive there</span><span class="link">Route</span></a>
+      <a id="driveLink" class="row" target="_blank" rel="noopener"><span class="withIco"><span class="ico" id="icCar"></span>Drive there</span><span class="link">Route</span></a>
     </div>
   </section>
 
@@ -80,6 +86,7 @@
   <div id="toast" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
+  <script src="icons.js"></script>
   <script src="conditions.js"></script>
   <script src="app.js"></script>
 </body>

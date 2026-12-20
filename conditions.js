@@ -17,8 +17,8 @@ window.Conditions = (() => {
     // Open-Meteo adjusts temperatures to the real terrain height at this point.
     const url = 'https://api.open-meteo.com/v1/forecast'
       + `?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}`
-      + '&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code'
-      + '&hourly=snowfall,freezing_level_height'
+      + '&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code,is_day'
+      + '&hourly=temperature_2m,weather_code,snowfall,precipitation,wind_speed_10m,wind_gusts_10m,freezing_level_height,is_day'
       + '&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max'
       + '&past_days=1&forecast_days=5&timezone=auto';
     const j = await (await fetch(url)).json();
@@ -35,13 +35,24 @@ window.Conditions = (() => {
     // Skip yesterday (past_days=1) in the daily list.
     const today = j.current.time.slice(0, 10);
     const days = j.daily.time.map((d, i) => ({
-      date: d,
+      date: d, code: j.daily.weather_code[i],
       word: wxWord(j.daily.weather_code[i]),
       max: j.daily.temperature_2m_max[i], min: j.daily.temperature_2m_min[i],
       snow: j.daily.snowfall_sum[i], gust: j.daily.wind_gusts_10m_max[i]
     })).filter((d) => d.date >= today).slice(0, 4);
 
+    // Next 24 hours, starting with the current hour.
+    const hours = [];
+    times.forEach((t, i) => {
+      if (t >= now - 3599e3 && hours.length < 24) {
+        const h = j.hourly;
+        hours.push({ time: h.time[i], temp: h.temperature_2m[i], code: h.weather_code[i], isDay: h.is_day[i],
+          snow: h.snowfall[i], rain: h.precipitation[i], wind: h.wind_speed_10m[i], gust: h.wind_gusts_10m[i] });
+      }
+    });
+
     return {
+      code: j.current.weather_code, isDay: j.current.is_day, hours,
       temp: j.current.temperature_2m,
       wind: j.current.wind_speed_10m, gust: j.current.wind_gusts_10m,
       windDir: dirName(j.current.wind_direction_10m),
@@ -118,23 +129,41 @@ window.Conditions = (() => {
     if (!b) return { kind: 'none', region: reg.name, note: 'No current bulletin for this area.' };
 
     const level = Math.max(0, ...(b.dangerRatings || []).map((r) => LEVELS[r.mainValue] || 0));
-    const probs = [...new Set((b.avalancheProblems || [])
-      .filter((p) => (LEVELS[p.dangerRatingValue] || 0) >= level)
-      .map((p) => {
-        const e = p.elevation || {};
-        const where = e.lowerBound ? ` above ${e.lowerBound} m` : e.upperBound ? ` below ${e.upperBound} m` : '';
-        return (PROBLEMS[p.problemType] || p.problemType.replace(/_/g, ' ')) + where;
-      }))];
+    const problems = (b.avalancheProblems || []).map((p) => {
+      const e = p.elevation || {};
+      return {
+        type: p.problemType,
+        name: (PROBLEMS[p.problemType] || p.problemType.replace(/_/g, ' ')).replace(/^./, (x) => x.toUpperCase()),
+        level: LEVELS[p.dangerRatingValue] || 0,
+        aspects: p.aspects || [],
+        elevation: e,
+        where: e.lowerBound ? `Above ${e.lowerBound} m` : e.upperBound ? `Below ${e.upperBound} m` : 'All heights',
+        size: p.avalancheSize, frequency: p.frequency
+      };
+    }).sort((x, y) => y.level - x.level);
+
+    // Danger above and below the height the forecasters split at, if they did.
+    const split = (problems.find((p) => p.elevation.lowerBound) || problems.find((p) => p.elevation.upperBound) || {}).elevation;
+    const splitAt = split && (split.lowerBound || split.upperBound);
+    const lvl = (f) => Math.max(0, ...problems.filter(f).map((p) => p.level));
+    const above = splitAt ? Math.max(lvl((p) => !p.elevation.upperBound), 0) || level : level;
+    const below = splitAt ? lvl((p) => !p.elevation.lowerBound) : level;
+
+    const clean = (t) => (t && t.replace(/\s+/g, ' ').trim().length > 3 ? t.trim() : '');
+    const text = [b.avalancheActivity && b.avalancheActivity.comment, b.snowpackStructure && b.snowpackStructure.comment,
+      b.weatherForecast && b.weatherForecast.comment].map(clean).filter(Boolean).join('\n\n');
+    const tend = (b.tendency || [])[0];
     const hl = b.avalancheActivity && b.avalancheActivity.highlights;
     return {
       kind: 'rating', level, levelName: LEVEL_NAMES[level] || 'No rating',
+      above, below, splitAt, problems, text,
+      tendency: tend && tend.tendencyType,
       region: reg.name,
       until: b.validTime && new Date(b.validTime.endTime),
-      problems: probs,
       highlight: hl && hl.length > 2 ? hl : '',
       url: (b.source && b.source.provider && b.source.provider.website) || 'https://www.meteoromania.ro/'
     };
   }
 
-  return { weather, avalanche };
+  return { weather, avalanche, LEVEL_NAMES };
 })();
