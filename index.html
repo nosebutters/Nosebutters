@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1f24">
+  <title>Tura</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <form id="search" autocomplete="off">
+    <input id="q" type="search" placeholder="Search a peak, hut, village…" aria-label="Search">
+    <button type="button" id="savedBtn" aria-label="Saved spots" title="Saved spots">
+      <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+    </button>
+  </form>
+  <ul id="results" hidden></ul>
+
+  <div id="mapCtl">
+    <button id="layerBtn" type="button" title="Map style">Topo</button>
+    <button id="locBtn" type="button" aria-label="My location" title="My location">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+    </button>
+  </div>
+
+  <section id="sheet" class="sheet" hidden>
+    <div class="grab"></div>
+    <header>
+      <input id="spotName" aria-label="Name" placeholder="Name this spot">
+      <button id="closeSheet" type="button" aria-label="Close">×</button>
+    </header>
+    <dl class="facts">
+      <div><dt>Altitude</dt><dd id="spotAlt">–</dd></div>
+      <div><dt>Position</dt><dd id="spotPos">–</dd></div>
+    </dl>
+    <textarea id="spotNotes" rows="3" placeholder="Notes (approach, parking, conditions…)"></textarea>
+    <div class="actions">
+      <button id="saveSpot" type="button" class="primary">Save</button>
+      <a id="driveLink" class="btn" target="_blank" rel="noopener">Drive there</a>
+      <button id="deleteSpot" type="button" class="ghost" hidden>Remove</button>
+    </div>
+  </section>
+
+  <section id="list" class="sheet" hidden>
+    <div class="grab"></div>
+    <header>
+      <h2>Saved spots</h2>
+      <button id="closeList" type="button" aria-label="Close">×</button>
+    </header>
+    <ul id="savedList"></ul>
+    <p id="emptyList" class="muted">Nothing saved yet. Search a place or press and hold on the map.</p>
+  </section>
+
+  <div id="toast" hidden></div>
+
+  <script src="vendor/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
