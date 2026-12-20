@@ -1,9 +1,9 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v4';
+const APP = 'tura-app-v5';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'conditions.js', 'icons.js', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css',
+const SHELL = ['./', 'index.html', 'style.css?v=5', 'app.js?v=5', 'conditions.js?v=5', 'icons.js?v=5', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=5',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'server.arcgisonline.com'];
 const MAX_TILES = 3000;
@@ -51,7 +51,7 @@ self.addEventListener('fetch', (e) => {
 
   // The app's own files: try the network first so updates arrive, fall back to the saved copy.
   if (url.origin === self.location.origin) {
-    e.respondWith(fetch(e.request).then((res) => {
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((res) => {
       const copy = res.clone();
       caches.open(APP).then((c) => c.put(e.request, copy));
       return res;
