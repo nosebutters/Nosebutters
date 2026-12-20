@@ -91,9 +91,7 @@
     $('spotNotes').value = spot.notes || '';
     $('spotPos').textContent = fmtPos(spot.lat, spot.lng);
     $('spotAlt').textContent = spot.alt != null ? `${spot.alt} m` : '…';
-    $('saveSpot').textContent = isSaved ? 'Saved' : 'Save';
-    $('saveSpot').disabled = isSaved;
-    $('deleteSpot').hidden = !isSaved;
+    setSaveBtn(isSaved);
     $('driveLink').href = `https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=driving`;
     $('sheet').hidden = false;
     syncCtl();
@@ -108,13 +106,18 @@
     }
   }
 
+  function setSaveBtn(on) {
+    $('saveSpot').classList.toggle('on', on);
+    $('saveSpot').setAttribute('aria-label', on ? 'Remove from saved' : 'Save');
+    $('saveSpot').title = on ? 'Saved (tap to remove)' : 'Save';
+  }
+
   function closeSheet() {
     $('sheet').hidden = true;
     syncCtl();
     if (tempMarker) { map.removeLayer(tempMarker); tempMarker = null; }
     current = null;
   }
-  $('closeSheet').onclick = closeSheet;
 
   // Edits to name/notes on a saved spot are kept as you type.
   const liveEdit = () => {
@@ -128,6 +131,13 @@
 
   $('saveSpot').onclick = () => {
     if (!current) return;
+    if (spots.some((s) => s.id === current.id)) {
+      spots = spots.filter((s) => s.id !== current.id);
+      persist(); drawSaved();
+      const s = current;
+      current = null; openSpot(s);
+      return toast('Removed from saved');
+    }
     current.name = $('spotName').value.trim() || 'Unnamed spot';
     current.notes = $('spotNotes').value;
     spots.push(current);
@@ -137,18 +147,13 @@
     toast('Saved');
   };
 
-  $('deleteSpot').onclick = () => {
-    if (!current) return;
-    spots = spots.filter((s) => s.id !== current.id);
-    persist(); drawSaved(); closeSheet();
-    toast('Removed');
-  };
 
   // Press and hold (or right-click) on the map to drop a pin.
   map.on('contextmenu', (e) => {
     openSpot({ id: crypto.randomUUID(), lat: e.latlng.lat, lng: e.latlng.lng, name: '', notes: '', alt: null });
   });
-  map.on('click', () => { hideResults(); if (!$('sheet').hidden && tempMarker) closeSheet(); });
+  // Tapping the map closes whatever panel is open.
+  map.on('click', () => { hideResults(); closeSheet(); showMapTab(); });
 
   // ---------- saved list ----------
   function openList() {
@@ -165,11 +170,17 @@
     });
     $('emptyList').hidden = spots.length > 0;
     $('list').hidden = false;
+    setTab('Saved');
     syncCtl();
   }
-  function closeList() { $('list').hidden = true; syncCtl(); }
-  $('savedBtn').onclick = () => ($('list').hidden ? openList() : closeList());
-  $('closeList').onclick = closeList;
+  function closeList() { $('list').hidden = true; setTab('Map'); syncCtl(); }
+  function setTab(name) {
+    $('tabMap').classList.toggle('on', name === 'Map');
+    $('tabSaved').classList.toggle('on', name === 'Saved');
+  }
+  function showMapTab() { closeList(); }
+  $('tabSaved').onclick = openList;
+  $('tabMap').onclick = () => { closeList(); closeSheet(); };
 
   // ---------- search (OpenStreetMap Nominatim) ----------
   const results = $('results');
