@@ -117,7 +117,7 @@ window.WxDetail = (() => {
       wind.append(ico(arrow(h.dir), 'arr'), `${r0(h.wind)}`);
       if (h.gust >= 40) wind.append(el('small', h.gust >= 60 ? 'gust' : '', ` ${r0(h.gust)}`));
       const temp = el('span', 'tp');
-      temp.append(el('b', h.temp <= 0 ? 'cold' : 'warm', `${r0(h.temp)}°`), el('small', null, ` ${r0(h.feels)}°`));
+      temp.append(el('b', h.temp <= 0 ? 'cold' : 'warm', `${r0(h.temp)}°`), el('small', null, `${r0(h.feels)}°`));
       row.append(el('span', 'tm', h.time.slice(11, 16)), ico(Icons.weather(h.code, h.isDay), 'wi'), temp, prEl, wind,
         el('span', null, `${r0(h.cloud)}%`), el('span', null, `${Math.round(h.frz / 50) * 50}`),
         el('span', null, h.vis >= 10000 ? '10+' : h.vis >= 1000 ? `${(h.vis / 1000).toFixed(0)}` : `${(h.vis / 1000).toFixed(1)}`));
@@ -156,7 +156,7 @@ window.WxDetail = (() => {
       const wind = el('span', 'wd');
       wind.append(ico(Icons.wind(), 'arr'), `${r0(d.wind)}`);
       if (d.gust >= 40) wind.append(el('small', d.gust >= 60 ? 'gust' : '', ` ${r0(d.gust)}`));
-      li.append(ico(Icons.weather(d.code, 1), 'wi'), left, precip, wind, el('span', 'tp', `${r0(d.max)}° / ${r0(d.min)}°`));
+      li.append(ico(Icons.weather(d.code, 1), 'wi'), left, precip, wind, (() => { const t = el('span', 'tp'); t.append(el('b', null, `${r0(d.max)}°`), el('small', null, `${r0(d.min)}°`)); return t; })());
       li.onclick = () => { dayIdx = i; drawChips(); drawTable(); scrollChartTo(i); $('wxDetail').querySelector('.screenBody').scrollTo({ top: 0, behavior: 'smooth' }); };
       ol.append(li);
     });

@@ -763,3 +763,13 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .sendQr { background: #fff; border-radius: 12px; padding: 8px; margin: 12px auto 8px; width: min(280px, 100%); }
 .sendQr svg { width: 100%; height: auto; display: block; }
 .sendBox .listActs { margin-top: 10px; }
+
+/* v48: aligned numbers in the detailed weather screen */
+.hrow > span, .week li > span { white-space: nowrap; }
+.hrow .tp { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; text-align: right; }
+.hrow .tp small { align-self: center; }
+.week .tp { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; justify-items: end; }
+.week .tp small { color: var(--ink2); font-size: 14px; font-weight: 500; }
+.week li { grid-template-columns: 30px minmax(0, 1fr) 62px 54px 76px; }
+.week li > div { min-width: 0; } .week li > div small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrow { grid-template-columns: 40px 24px 66px 84px 62px 40px 50px 40px; gap: 4px; min-width: 446px; }
