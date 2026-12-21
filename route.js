@@ -43,7 +43,48 @@
     }
     return out;
   }
-  async function elevations(pts) {
+  // Heights come from open terrain tiles (about 15 m detail), read in the browser, so there is no
+  // limit on how often they can be asked for. The Open-Meteo heights service is only a fallback.
+  const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/{x}/{y}.png';
+  const tiles = new Map();
+  function demTile(x, y) {
+    const k = `${x}/${y}`;
+    if (!tiles.has(k)) {
+      tiles.set(k, new Promise((res, rej) => {
+        const img = new Image(); img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const c = document.createElement('canvas'); c.width = c.height = 256;
+            const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
+            const d = ctx.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536);
+            for (let i = 0; i < 65536; i++) h[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
+            res(h);
+          } catch (e) { rej(e); }
+        };
+        img.onerror = () => rej(new Error('tile'));
+        img.src = DEM.replace('{x}', x).replace('{y}', y);
+      }));
+      tiles.get(k).catch(() => tiles.delete(k));
+    }
+    return tiles.get(k);
+  }
+  async function demHeights(pts) {
+    const Z = 2 ** 13 * 256;
+    const pos = pts.map(([lat, lng]) => {
+      const sl = Math.sin(lat * Math.PI / 180);
+      return [(lng + 180) / 360 * Z - 0.5, (0.5 - Math.log((1 + sl) / (1 - sl)) / (4 * Math.PI)) * Z - 0.5];
+    });
+    const need = new Set();
+    pos.forEach(([px, py]) => { for (const dx of [0, 1]) for (const dy of [0, 1]) need.add(`${Math.floor((Math.floor(px) + dx) / 256)}/${Math.floor((Math.floor(py) + dy) / 256)}`); });
+    const got = {};
+    await Promise.all([...need].map(async (k) => { const [x, y] = k.split('/').map(Number); got[k] = await demTile(x, y); }));
+    const at = (gx, gy) => got[`${Math.floor(gx / 256)}/${Math.floor(gy / 256)}`][(gy % 256) * 256 + (gx % 256)];
+    return pos.map(([px, py]) => {
+      const x0 = Math.floor(px), y0 = Math.floor(py), fx = px - x0, fy = py - y0;
+      return at(x0, y0) * (1 - fx) * (1 - fy) + at(x0 + 1, y0) * fx * (1 - fy) + at(x0, y0 + 1) * (1 - fx) * fy + at(x0 + 1, y0 + 1) * fx * fy;
+    });
+  }
+  async function meteoHeights(pts) {
     const out = [];
     for (let i = 0; i < pts.length; i += 100) {
       const chunk = pts.slice(i, i + 100);
@@ -54,6 +95,9 @@
       out.push(...j.elevation);
     }
     return out;
+  }
+  async function elevations(pts) {
+    try { return await demHeights(pts); } catch (e) { return meteoHeights(pts); }
   }
 
   // Where each click ended (for handles and Undo) when points were added in runs along a trail.

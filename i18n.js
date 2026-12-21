@@ -80,6 +80,7 @@
     'No routes yet. Draw one on the map or load a GPX file.': 'Niciun traseu încă. Desenează unul pe hartă sau încarcă un fișier GPX.',
     'Your spots, routes and trips live only on this device. Save a backup file to keep them safe or to move them to another phone or PC.': 'Locurile, traseele și turele tale sunt doar pe acest dispozitiv. Salvează o copie ca să nu le pierzi sau ca să le muți pe alt telefon sau PC.',
     'Nearest hut': 'Cea mai apropiată cabană', 'Mountain hut': 'Cabană', 'Parking': 'Parcare', 'Salvamont post': 'Punct Salvamont',
+    "Couldn't get heights just now. Try again in a minute.": 'Nu am putut încărca altitudinile acum. Încearcă din nou peste un minut.',
     'No places found': 'Niciun loc găsit', 'Search needs an internet connection': 'Căutarea are nevoie de internet', 'Unnamed spot': 'Loc fără nume', 'Hide panel': 'Ascunde panoul', 'Show panel': 'Arată panoul'
   };
   const DAYS = { Mon: 'Lun', Tue: 'Mar', Wed: 'Mie', Thu: 'Joi', Fri: 'Vin', Sat: 'Sâm', Sun: 'Dum', Monday: 'luni', Tuesday: 'marți', Wednesday: 'miercuri', Thursday: 'joi', Friday: 'vineri', Saturday: 'sâmbătă', Sunday: 'duminică' };
