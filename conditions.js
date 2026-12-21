@@ -172,7 +172,7 @@ window.Conditions = (() => {
     return {
       kind: 'rating', level, levelName: LEVEL_NAMES[level] || 'No rating',
       above, below, splitAt, problems, text,
-      tendency: tend && tend.tendencyType,
+      tendency: tend && tend.tendencyType, regionId: reg.id,
       region: reg.name,
       until: b.validTime && new Date(b.validTime.endTime),
       highlight: hl && hl.length > 2 ? hl : '',

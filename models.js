@@ -3,7 +3,7 @@
   const T = window.Tura; if (!T) return;
   const { el } = T;
   const MODELS = [['ecmwf_ifs025', 'ECMWF', 'European'], ['icon_seamless', 'ICON', 'German'], ['gfs_seamless', 'GFS', 'American'], ['meteofrance_seamless', 'ARPEGE', 'French']];
-  const box = el('div', 'modBox'); box.id = 'modBox'; box.hidden = true;
+  const box = el('details', 'modBox'); box.id = 'modBox'; box.hidden = true;
   document.getElementById('wxBlock').append(box);
   box.addEventListener('click', (e) => e.stopPropagation());
   const cache = new Map();
@@ -38,8 +38,6 @@
     if (!data) { box.hidden = true; return; }
     const hike = T.mode() === 'hike';
     box.hidden = false; box.textContent = '';
-    const head = el('div', 'modHead'); head.append(el('h4', 'hikeH', 'Compare forecasts'), el('small', '', hike ? 'rain or snow mm · gusts km/h' : 'new snow cm · gusts km/h'));
-    box.append(head);
     const val = (x) => (hike ? x.rain : x.snow);
     const tbl = el('div', 'modTbl'); tbl.style.gridTemplateColumns = `minmax(64px, 1.1fr) repeat(${data.days.length}, minmax(0, 1fr))`;
     tbl.append(el('span', 'mh', ''));
@@ -61,6 +59,9 @@
       const day = i === 0 ? 'today' : new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long' });
       if (hi - lo >= 5 && hi >= 2 * Math.max(lo, 1)) notes.push(`${day}: ${Math.round(lo)} to ${Math.round(hi)} ${unit}`);
     });
+    const sum = el('summary', 'modHead'); sum.append(el('h4', 'hikeH', 'Compare forecasts'), el('small', notes.length ? 'warn' : 'ok', notes.length ? 'Models disagree ›' : 'Models agree ›'));
+    box.prepend(sum);
+    box.append(el('small', 'modUnit', hike ? 'Top number: rain or snow in mm. Small number: gusts in km/h.' : 'Top number: new snow in cm. Small number: gusts in km/h.'));
     box.append(el('p', 'modNote ' + (notes.length ? 'warn' : ''), notes.length ? `The models disagree for ${notes.join('; ')}. Treat that forecast as uncertain.` : 'The models agree fairly well, so this forecast is quite reliable.'));
   }
 
