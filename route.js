@@ -151,8 +151,7 @@
       cell('size', st.hasEle ? `${Math.round(st.maxSlope)}°` : '…', st.steepM > 0 ? `Steepest · ${Math.round(st.steepM)} m over 30°` : 'Steepest');
       cell('freezing', st.hasEle ? `${Math.round(st.max)} m` : '…', 'Highest point');
       bar.append(grid);
-      if (st.hasEle) bar.append(profile());
-      if (st.hasEle && !editing) bar.append(conditions());
+      if (st.hasEle) { bar.append(profile()); if (!editing) bar.append(conditions()); }
       else if (loading) bar.append(el('p', 'muted rhint', 'Getting heights…'));
       else bar.append(el('p', 'muted rhint', 'Heights need an internet connection'));
     }
