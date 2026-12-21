@@ -398,3 +398,49 @@ textarea::placeholder { color: var(--ink2); }
 .prob .pf .fi { width: 18px; height: 18px; grid-row: span 2; }
 .prob .pf span:not(.fi) { font-size: 11px; color: var(--ink2); }
 .prob .pf b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- desktop: side panel + big map ---------- */
+.deskHead, .deskTabs { display: none; }
+@media (min-width: 1024px) {
+  :root { --pw: clamp(480px, 46vw, 960px); --bottom: 0px; --head: 76px; }
+  #map { left: var(--pw); bottom: 0; }
+  #tabs { display: none; }
+  .deskHead { position: fixed; z-index: 1150; top: 0; left: 0; width: var(--pw); height: var(--head); background: var(--paper);
+    border-bottom: 1px solid var(--line); display: flex !important; align-items: center; padding: 0 24px; gap: 16px; }
+  .deskHead .brand { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .deskHead .brand::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 3px; background: #1E7FD6; transform: rotate(45deg) translateY(-2px); }
+  #search { z-index: 1160; top: 14px; left: 150px; right: auto; width: calc(var(--pw) - 150px - 140px); box-shadow: none; background: var(--ground); }
+  #results { z-index: 1170; top: calc(var(--head) - 6px); left: 150px; right: auto; width: calc(var(--pw) - 150px - 140px); }
+  .deskTabs { position: fixed; z-index: 1160; top: 18px; left: calc(var(--pw) - 128px); display: flex !important; gap: 4px; }
+  .deskTabs button { border: 0; background: none; padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--ink2); }
+  .deskTabs button.on { background: var(--ground); color: var(--ink); }
+  #mapCtl { bottom: 24px; right: 16px; }
+  #layerPanel { bottom: 124px; right: 16px; }
+  #toast { left: calc(var(--pw) + (100vw - var(--pw)) / 2); }
+
+  .sheet, .sheet.full { top: var(--head); left: 0; right: auto; bottom: 0; width: var(--pw); max-height: none; border-radius: 0;
+    box-shadow: 4px 0 24px rgba(15, 42, 68, .08); padding: 20px 28px 32px; transition: none; }
+  .grab { display: none; }
+  #sheet header #spotName { font-size: 28px; }
+  #sheet #closeSheet { display: inline-grid; }
+
+  /* Wide panel: weather and avalanche side by side, access and notes below. */
+  #sheet { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 32px; align-content: start; }
+  #sheet > header, #sheet > .sub, #sheet > .summary { grid-column: 1 / -1; }
+  .hours { scrollbar-width: thin; }
+
+  .screen { left: 0; width: var(--pw); top: var(--head); box-shadow: 4px 0 24px rgba(15, 42, 68, .08); }
+}
+@media (min-width: 1280px) {
+  #sheet { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #sheet > #wxBlock { grid-column: 1; grid-row: 4 / span 2; }
+  #sheet > #avy { grid-column: 2; grid-row: 4; }
+  #sheet > #access { grid-column: 2; grid-row: 5; }
+  #sheet > .sec:last-child { grid-column: 1 / -1; }
+  #sheet .sec { border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px 10px; margin-top: 16px; align-self: start; }
+  #sheet .grid2 { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1700px) {
+  #sheet .grid2 { grid-template-columns: 1fr 1fr 1fr; }
+}
+#closeSheet { display: none; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 20px; background: var(--ground); font-size: 20px; flex: none; }

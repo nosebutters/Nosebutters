@@ -126,7 +126,7 @@
   map.on('click movestart', () => { panel.hidden = true; });
 
   // Hide the map buttons while a panel covers the bottom of the screen.
-  const syncCtl = () => { $('mapCtl').hidden = !($('sheet').hidden && $('list').hidden); if (!$('mapCtl').hidden) return; panel.hidden = true; };
+  const syncCtl = () => { $('mapCtl').hidden = !matchMedia('(min-width: 1024px)').matches && !($('sheet').hidden && $('list').hidden); if (!$('mapCtl').hidden) return; panel.hidden = true; };
 
   const pinIcon = (cls) => L.divIcon({ className: '', html: `<div class="pin ${cls}"></div>`, iconSize: [24, 24], iconAnchor: [12, 12] });
 
@@ -521,6 +521,7 @@
   map.on('click', () => {
     hideResults();
     if (Date.now() - openedAt < 800) return;
+    if (desk.matches) return; // on a wide screen a click on the map keeps the panel as it is
     closeSheet(); showMapTab();
   });
 
@@ -573,9 +574,17 @@
     syncCtl();
   }
   function closeList() { $('list').hidden = true; setTab('Map'); syncCtl(); }
+  // On a wide screen the side panel is never empty: with no card open it shows the saved list.
+  const desk = matchMedia('(min-width: 1024px)');
+  if (desk.matches) $('emptyList').textContent = 'Nothing saved yet. Search a place, or right-click the map to drop a pin.';
+  const deskFill = () => { if (desk.matches && $('sheet').hidden && $('list').hidden) openList(); };
+  desk.addEventListener('change', () => { map.invalidateSize(); deskFill(); });
+  $('deskSaved').onclick = () => { closeSheet(); openList(); };
+  $('closeSheet').onclick = () => { closeSheet(); deskFill(); };
   function setTab(name) {
     $('tabMap').classList.toggle('on', name === 'Map');
     $('tabSaved').classList.toggle('on', name === 'Saved');
+    $('deskSaved').classList.toggle('on', name === 'Saved');
   }
   function showMapTab() { closeList(); }
   $('tabSaved').onclick = openList;
@@ -724,6 +733,7 @@
   }
   window.addEventListener('hashchange', openFromHash);
   openFromHash();
+  deskFill();
 
   // ---------- drag the card: up to fill the screen, down to close ----------
   (function dragSheet() {

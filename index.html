@@ -8,13 +8,15 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="vendor/inter.css?v=13">
+  <link rel="stylesheet" href="vendor/inter.css?v=14">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <div id="map"></div>
 
+  <div class="deskHead"><span class="brand">Tura</span></div>
+  <div class="deskTabs"><button type="button" id="deskSaved">Saved</button></div>
   <form id="search" autocomplete="off">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
     <input id="q" type="search" placeholder="Search a peak, hut, village" aria-label="Search">
@@ -30,6 +32,7 @@
     <div class="grab"></div>
     <header>
       <input id="spotName" aria-label="Name" placeholder="Name this spot">
+      <button id="closeSheet" type="button" aria-label="Close" title="Close">×</button>
       <button id="shareSpot" type="button" class="saveBtn ghostBtn" aria-label="Share this spot" title="Share"></button>
       <button id="saveSpot" type="button" class="saveBtn" aria-label="Save" title="Save">
         <svg viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/></svg>
@@ -111,12 +114,12 @@
   <div id="toast" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="config.js?v=13"></script>
-  <script src="icons.js?v=13"></script>
-  <script src="conditions.js?v=13"></script>
-  <script src="access.js?v=13"></script>
-  <script src="slope.js?v=13"></script>
-  <script src="wxdetail.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="config.js?v=14"></script>
+  <script src="icons.js?v=14"></script>
+  <script src="conditions.js?v=14"></script>
+  <script src="access.js?v=14"></script>
+  <script src="slope.js?v=14"></script>
+  <script src="wxdetail.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
