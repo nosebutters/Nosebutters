@@ -133,7 +133,7 @@
   // ---------- saved spots ----------
   let spots = JSON.parse(localStorage.getItem(STORE) || '[]');
   const markers = new Map();
-  const persist = () => localStorage.setItem(STORE, JSON.stringify(spots));
+  const persist = () => { localStorage.setItem(STORE, JSON.stringify(spots)); document.dispatchEvent(new CustomEvent('tura:spots')); };
 
   function drawSaved() {
     markers.forEach((m) => map.removeLayer(m));
@@ -453,11 +453,12 @@
     resetConditions();
     headerLine(spot);
     loadAccess(spot);
-    Conditions.weather(spot.lat, spot.lng).then((w) => { if (current === spot) renderWeather(w, spot); }).catch(() => {
+    document.dispatchEvent(new CustomEvent('tura:spot', { detail: spot }));
+    Conditions.weather(spot.lat, spot.lng).then((w) => { if (current === spot) { renderWeather(w, spot); document.dispatchEvent(new CustomEvent('tura:weather', { detail: { spot, w } })); } }).catch(() => {
       if (current !== spot) return;
       $('wxGrid').innerHTML = '<p class="muted">Weather needs an internet connection</p>';
     });
-    Conditions.avalanche(spot.lat, spot.lng).then((a) => { if (current === spot) renderAvalanche(a, spot); }).catch(() => {
+    Conditions.avalanche(spot.lat, spot.lng).then((a) => { if (current === spot) { renderAvalanche(a, spot); document.dispatchEvent(new CustomEvent('tura:avalanche', { detail: { spot, a } })); } }).catch(() => {
       if (current !== spot) return;
       $('avyName').textContent = '';
       $('avyText').textContent = 'Avalanche report needs an internet connection.';
@@ -514,6 +515,7 @@
 
   // Press and hold (or right-click) on the map to drop a pin.
   map.on('contextmenu', (e) => {
+    if (window.Tura && Tura.busy) return;
     openSpot({ id: crypto.randomUUID(), lat: e.latlng.lat, lng: e.latlng.lng, name: '', notes: '', alt: null });
   });
   // Tapping the map closes whatever panel is open.
@@ -521,6 +523,7 @@
   // as the keyboard closes) must not close it again.
   map.on('click', () => {
     hideResults();
+    if (window.Tura && Tura.busy) return;
     if (Date.now() - openedAt < 800) return;
     if (desk.matches) return; // on a wide screen a click on the map keeps the panel as it is
     closeSheet(); showMapTab();
@@ -571,6 +574,7 @@
     });
     $('emptyList').hidden = spots.length > 0;
     $('list').hidden = false;
+    document.dispatchEvent(new CustomEvent('tura:list'));
     setTab('Saved');
     syncCtl();
   }
@@ -719,6 +723,14 @@
   }
 
   drawSaved();
+
+  // Shared with the feature modules (route.js, more.js).
+  window.Tura = {
+    map, busy: false, toast, el, ico, sq, persist, openSpot, closeSheet, openList,
+    spots: () => spots, current: () => current,
+    base: () => ({ id: baseId, layer: bases[baseId].layer }), bases: () => bases,
+    layerPanel: panel
+  };
 
   // ---------- share a spot ----------
   $('shareSpot').innerHTML = Icons.line.share();

@@ -1,0 +1,319 @@
+/* Draw a route on the map, or load a GPX file: distance, height gain and loss,
+   an estimated time, the steep parts (30°+) and a height profile. Routes are
+   kept on this device and can be exported as GPX. */
+(() => {
+  'use strict';
+  const T = window.Tura; if (!T) return;
+  const { map, el, toast } = T;
+  const $ = (id) => document.getElementById(id);
+  const STORE = 'tura.routes.v1';
+  let routes = JSON.parse(localStorage.getItem(STORE) || '[]');
+  const saveRoutes = () => localStorage.setItem(STORE, JSON.stringify(routes));
+
+  // Slope bands, the same colours as the slope layer.
+  const BANDS = [[45, '#7b2cbf'], [40, '#d62828'], [35, '#f77f00'], [30, '#fcbf49']];
+  const bandColor = (deg) => (BANDS.find(([d]) => deg >= d) || [0, null])[1];
+
+  let route = null;     // { id, name, pts: [[lat,lng]], ele: [..] | null, saved }
+  let editing = false;  // clicks on the map add points
+  let samples = [];     // [{lat,lng,d,ele,slope}]
+  const line = L.polyline([], { color: '#0f2a44', weight: 4, opacity: .85 }).addTo(map);
+  const steep = L.layerGroup().addTo(map);
+  const dots = L.layerGroup().addTo(map);
+  const savedLines = L.layerGroup().addTo(map);
+  const hover = L.circleMarker([0, 0], { radius: 6, color: '#fff', weight: 2, fillColor: '#1E7FD6', fillOpacity: 1 });
+
+  // ---------- geometry ----------
+  const R = 6371e3, rad = (x) => (x * Math.PI) / 180;
+  function dist(a, b) {
+    const dLat = rad(b[0] - a[0]), dLng = rad(b[1] - a[1]);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  // Points every ~step metres along the line (keeps the original points too).
+  function densify(pts, step) {
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      if (i === 0) { out.push(pts[0]); continue; }
+      const a = pts[i - 1], b = pts[i], d = dist(a, b), n = Math.max(1, Math.round(d / step));
+      for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+    }
+    return out;
+  }
+  async function elevations(pts) {
+    const out = [];
+    for (let i = 0; i < pts.length; i += 100) {
+      const chunk = pts.slice(i, i + 100);
+      const url = 'https://api.open-meteo.com/v1/elevation?latitude=' + chunk.map((p) => p[0].toFixed(5)).join(',')
+        + '&longitude=' + chunk.map((p) => p[1].toFixed(5)).join(',');
+      const j = await (await fetch(url)).json();
+      if (!Array.isArray(j.elevation)) throw new Error('no elevation');
+      out.push(...j.elevation);
+    }
+    return out;
+  }
+
+  // ---------- stats ----------
+  let calcSeq = 0;
+  async function recalc() {
+    const seq = ++calcSeq;
+    const pts = route ? route.pts : [];
+    line.setLatLngs(pts);
+    dots.clearLayers();
+    if (editing) pts.forEach((p, i) => L.circleMarker(p, { radius: i === 0 || i === pts.length - 1 ? 6 : 4, color: '#0f2a44', weight: 2, fillColor: '#fff', fillOpacity: 1 }).addTo(dots));
+    steep.clearLayers();
+    if (pts.length < 2) { samples = []; drawBar(); return; }
+
+    // Long imported tracks: sample every 50 m; drawn routes every 30 m.
+    let total = 0; for (let i = 1; i < pts.length; i++) total += dist(pts[i - 1], pts[i]);
+    const step = Math.max(30, total / 700);
+    let s, ele;
+    if (route.ele && route.ele.length === pts.length && pts.length > 30) { s = pts; ele = route.ele; }
+    else {
+      s = densify(pts, step);
+      drawBar(true);
+      try { ele = await elevations(s); } catch { ele = null; }
+      if (seq !== calcSeq) return;
+    }
+    let d = 0;
+    samples = s.map((p, i) => { if (i) d += dist(s[i - 1], p); return { lat: p[0], lng: p[1], d, ele: ele ? ele[i] : null, slope: 0 }; });
+    // Slope over ~80 m windows, so a single noisy point doesn't count as steep.
+    samples.forEach((p, i) => {
+      if (p.ele == null) return;
+      let j = i; while (j < samples.length - 1 && samples[j].d - p.d < 80) j++;
+      const run = samples[j].d - p.d, rise = samples[j].ele - p.ele;
+      p.slope = run > 20 ? (Math.atan(Math.abs(rise) / run) * 180) / Math.PI : 0;
+    });
+    // Steep stretches on the map.
+    let runPts = [], runCol = null;
+    const flush = () => { if (runPts.length > 1) L.polyline(runPts, { color: runCol, weight: 7, opacity: .95 }).addTo(steep); runPts = []; };
+    samples.forEach((p) => {
+      const c = bandColor(p.slope);
+      if (c !== runCol) { if (runPts.length) runPts.push([p.lat, p.lng]); flush(); runCol = c; }
+      if (c) runPts.push([p.lat, p.lng]);
+    });
+    flush();
+    line.bringToFront && steep.eachLayer((l) => l.bringToFront());
+    drawBar();
+  }
+
+  function stats() {
+    if (samples.length < 2) return null;
+    let up = 0, down = 0, max = -1e9, min = 1e9, maxSlope = 0, steepM = 0;
+    samples.forEach((p, i) => {
+      if (p.ele == null) return;
+      max = Math.max(max, p.ele); min = Math.min(min, p.ele); maxSlope = Math.max(maxSlope, p.slope);
+      if (i) {
+        const dh = p.ele - samples[i - 1].ele;
+        if (dh > 0) up += dh; else down -= dh;
+        if (samples[i - 1].slope >= 30) steepM += p.d - samples[i - 1].d;
+      }
+    });
+    const km = samples[samples.length - 1].d / 1000;
+    const hasEle = samples[0].ele != null;
+    // Hiking time (DAV/Swiss rule): 4 km/h on the flat, 300 m/h up, 500 m/h down.
+    const th = km / 4, tv = up / 300 + down / 500;
+    const hrs = Math.max(th, tv) + Math.min(th, tv) / 2;
+    return { km, up, down, max, min, maxSlope, steepM, hrs, hasEle };
+  }
+  const fmtH = (h) => { const m = Math.round(h * 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
+
+  // ---------- the route bar ----------
+  const bar = el('section', 'routeBar'); bar.id = 'routeBar'; bar.hidden = true;
+  document.body.append(bar);
+  const file = el('input'); file.type = 'file'; file.accept = '.gpx,application/gpx+xml'; file.hidden = true;
+  document.body.append(file);
+
+  function btn(label, fn, cls) { const b = el('button', cls || 'rb', label); b.type = 'button'; b.onclick = fn; return b; }
+
+  function drawBar(loading) {
+    if (!route) { bar.hidden = true; return; }
+    bar.hidden = false;
+    bar.textContent = '';
+    const head = el('div', 'rhead');
+    const name = el('input', 'rname'); name.value = route.name || ''; name.placeholder = 'Name this route';
+    name.oninput = () => { route.name = name.value; if (route.saved) { saveRoutes(); } };
+    head.append(name, btn('×', closeRoute, 'rx'));
+    bar.append(head);
+
+    const st = stats();
+    const grid = el('div', 'rstats');
+    const cell = (icon, v, lab) => { const c = el('div'); c.append(T.ico(Icons.line[icon](), 'si'), el('b', '', v), el('small', '', lab)); grid.append(c); };
+    if (!st) {
+      bar.append(el('p', 'muted rhint', editing ? 'Click or tap the map to add points. Points join in order.' : 'Empty route'));
+    } else {
+      cell('snowLine', `${st.km.toFixed(1)} km`, 'Distance');
+      cell('windUp', st.hasEle ? `${Math.round(st.up)} m` : '…', 'Up');
+      cell('depth', st.hasEle ? `${Math.round(st.down)} m` : '…', 'Down');
+      cell('sun', st.hasEle ? fmtH(st.hrs) : '…', 'Hiking time ≈');
+      cell('size', st.hasEle ? `${Math.round(st.maxSlope)}°` : '…', st.steepM > 0 ? `Steepest · ${Math.round(st.steepM)} m over 30°` : 'Steepest');
+      cell('freezing', st.hasEle ? `${Math.round(st.max)} m` : '…', 'Highest point');
+      bar.append(grid);
+      if (st.hasEle) bar.append(profile());
+      else if (loading) bar.append(el('p', 'muted rhint', 'Getting heights…'));
+      else bar.append(el('p', 'muted rhint', 'Heights need an internet connection'));
+    }
+    const tools = el('div', 'rtools');
+    if (editing) {
+      tools.append(btn('Undo', () => { route.pts.pop(); route.ele = null; recalc(); }),
+        btn('Clear', () => { route.pts = []; route.ele = null; recalc(); }),
+        btn('Done', () => { editing = false; T.busy = false; map.getContainer().classList.remove('drawing'); recalc(); }, 'rb main'));
+    } else {
+      tools.append(btn('Edit', () => startEditing()));
+    }
+    tools.append(btn('GPX ↓', exportGpx), btn(route.saved ? 'Delete' : 'Save', route.saved ? deleteRoute : saveRoute, route.saved ? 'rb' : 'rb main'));
+    bar.append(tools);
+  }
+
+  // Height profile with the steep parts coloured underneath.
+  function profile() {
+    const W = 600, H = 110, P = 4;
+    const s = samples, D = s[s.length - 1].d || 1;
+    let lo = Math.min(...s.map((p) => p.ele)), hi = Math.max(...s.map((p) => p.ele));
+    if (hi - lo < 50) { hi += 25; lo -= 25; }
+    const x = (d) => P + (d / D) * (W - 2 * P), y = (e) => P + (1 - (e - lo) / (hi - lo)) * (H - 22);
+    let path = `M${x(0)},${H - 14}`; s.forEach((p) => { path += `L${x(p.d).toFixed(1)},${y(p.ele).toFixed(1)}`; }); path += `L${x(D)},${H - 14}Z`;
+    let bands = '';
+    for (let i = 1; i < s.length; i++) {
+      const c = bandColor(s[i - 1].slope);
+      if (c) bands += `<rect x="${x(s[i - 1].d).toFixed(1)}" y="${H - 10}" width="${Math.max(1, x(s[i].d) - x(s[i - 1].d)).toFixed(1)}" height="8" fill="${c}"/>`;
+    }
+    const wrap = el('div', 'rprof');
+    wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${path}" fill="rgba(30,127,214,.15)" stroke="#1E7FD6" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`
+      + `<rect x="${P}" y="${H - 10}" width="${W - 2 * P}" height="8" fill="#eef2f6"/>${bands}<line class="cur" x1="0" x2="0" y1="0" y2="${H - 12}" stroke="#0f2a44" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0"/></svg>`
+      + `<div class="rlab"><span>${Math.round(hi)} m</span><span>${Math.round(lo)} m</span></div>`
+      + '<div class="rkey"><i style="background:#fcbf49"></i>30°<i style="background:#f77f00"></i>35°<i style="background:#d62828"></i>40°<i style="background:#7b2cbf"></i>45°+</div>';
+    const svg = wrap.querySelector('svg'), cur = wrap.querySelector('.cur');
+    const showAt = (cx) => {
+      const r = svg.getBoundingClientRect(); const d = ((cx - r.left) / r.width) * D;
+      const p = s.reduce((a, b) => (Math.abs(b.d - d) < Math.abs(a.d - d) ? b : a));
+      const vx = x(p.d); cur.setAttribute('x1', vx); cur.setAttribute('x2', vx); cur.setAttribute('opacity', 1);
+      hover.setLatLng([p.lat, p.lng]).addTo(map);
+      tip.textContent = `${(p.d / 1000).toFixed(1)} km · ${Math.round(p.ele)} m · ${Math.round(p.slope)}°`;
+    };
+    const tip = el('div', 'rtip', 'Move along the profile to see it on the map');
+    svg.addEventListener('pointermove', (e) => showAt(e.clientX));
+    svg.addEventListener('pointerdown', (e) => showAt(e.clientX));
+    svg.addEventListener('pointerleave', () => { cur.setAttribute('opacity', 0); hover.remove(); });
+    wrap.append(tip);
+    return wrap;
+  }
+
+  // ---------- actions ----------
+  function startEditing() {
+    editing = true; T.busy = true;
+    map.getContainer().classList.add('drawing');
+    T.closeSheet(); $('list').hidden = true;
+    recalc();
+  }
+  function newRoute() {
+    route = { id: crypto.randomUUID(), name: '', pts: [], ele: null, saved: false };
+    startEditing();
+  }
+  function closeRoute() {
+    editing = false; T.busy = false; map.getContainer().classList.remove('drawing');
+    route = null; samples = []; hover.remove(); recalc();
+    drawSavedLines();
+  }
+  function saveRoute() {
+    if (!route || route.pts.length < 2) return toast('Add at least two points');
+    route.name = route.name.trim() || `Route ${new Date().toLocaleDateString()}`;
+    route.saved = true;
+    routes = routes.filter((r) => r.id !== route.id).concat([{ id: route.id, name: route.name, pts: route.pts, ele: route.ele, saved: true }]);
+    saveRoutes(); toast('Route saved'); drawBar(); drawSavedLines();
+  }
+  function deleteRoute() {
+    routes = routes.filter((r) => r.id !== route.id); saveRoutes();
+    toast('Route deleted'); closeRoute();
+  }
+  function openRoute(r) {
+    route = { ...r, pts: r.pts.map((p) => [...p]) };
+    editing = false; T.busy = false;
+    T.closeSheet(); $('list').hidden = true;
+    map.fitBounds(L.latLngBounds(route.pts), { padding: [40, 40] });
+    recalc(); drawSavedLines();
+  }
+
+  map.on('click', (e) => {
+    if (!editing || !route) return;
+    route.pts.push([e.latlng.lat, e.latlng.lng]); route.ele = null;
+    recalc();
+  });
+
+  // ---------- GPX ----------
+  function exportGpx() {
+    if (!route || route.pts.length < 2) return toast('Nothing to export yet');
+    const name = (route.name || 'Tura route').replace(/[<&>"]/g, '');
+    const useEle = samples.length === route.pts.length || !samples.length ? null : samples;
+    const pts = useEle || route.pts.map((p, i) => ({ lat: p[0], lng: p[1], ele: route.ele ? route.ele[i] : null }));
+    const trk = pts.map((p) => `<trkpt lat="${(p.lat ?? p[0]).toFixed(6)}" lon="${(p.lng ?? p[1]).toFixed(6)}">${p.ele != null ? `<ele>${Math.round(p.ele)}</ele>` : ''}</trkpt>`).join('\n      ');
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Tura" xmlns="http://www.topografix.com/GPX/1/1">\n  <trk><name>${name}</name>\n    <trkseg>\n      ${trk}\n    </trkseg>\n  </trk>\n</gpx>\n`;
+    const a = el('a'); a.href = URL.createObjectURL(new Blob([xml], { type: 'application/gpx+xml' }));
+    a.download = `${name.replace(/[^\w\- ]+/g, '').trim() || 'route'}.gpx`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  file.onchange = async () => {
+    const f = file.files[0]; file.value = '';
+    if (!f) return;
+    try {
+      const doc = new DOMParser().parseFromString(await f.text(), 'application/xml');
+      let nodes = [...doc.getElementsByTagName('trkpt')];
+      if (!nodes.length) nodes = [...doc.getElementsByTagName('rtept')];
+      if (!nodes.length) nodes = [...doc.getElementsByTagName('wpt')];
+      let pts = nodes.map((n) => { const e = n.getElementsByTagName('ele')[0]; return [+n.getAttribute('lat'), +n.getAttribute('lon'), e ? +e.textContent : null]; })
+        .filter((p) => isFinite(p[0]) && isFinite(p[1]));
+      if (pts.length < 2) return toast('No track found in that file');
+      // Thin out very dense tracks (keep a point every ~15 m).
+      const thin = [pts[0]];
+      pts.forEach((p) => { if (dist(thin[thin.length - 1], p) >= 15) thin.push(p); });
+      if (thin[thin.length - 1] !== pts[pts.length - 1]) thin.push(pts[pts.length - 1]);
+      const nm = doc.getElementsByTagName('name')[0];
+      const hasEle = thin.every((p) => p[2] != null && isFinite(p[2]));
+      openRoute({ id: crypto.randomUUID(), name: nm ? nm.textContent.trim() : f.name.replace(/\.gpx$/i, ''),
+        pts: thin.map((p) => [p[0], p[1]]), ele: hasEle ? thin.map((p) => p[2]) : null, saved: false });
+      toast(`Loaded ${thin.length} points`);
+    } catch { toast('Could not read that GPX file'); }
+  };
+
+  // ---------- saved routes on the map and in the Saved list ----------
+  function drawSavedLines() {
+    savedLines.clearLayers();
+    routes.forEach((r) => {
+      if (route && route.id === r.id) return;
+      const pl = L.polyline(r.pts, { color: '#1E7FD6', weight: 3, opacity: .7, dashArray: '6 6' }).addTo(savedLines);
+      pl.on('click', (e) => { L.DomEvent.stop(e); openRoute(r); });
+      pl.bindTooltip(r.name, { sticky: true });
+    });
+  }
+  drawSavedLines();
+
+  document.addEventListener('tura:list', () => {
+    const list = $('list');
+    let box = $('routeList');
+    if (!box) { box = el('div'); box.id = 'routeList'; list.append(box); }
+    box.textContent = '';
+    const head = el('div', 'listHead'); head.append(el('h3', '', 'Routes'));
+    const acts = el('div', 'listActs');
+    acts.append(btn('+ Draw', () => newRoute(), 'chip'), btn('Load GPX', () => file.click(), 'chip'));
+    head.append(acts); box.append(head);
+    if (!routes.length) { box.append(el('p', 'muted', 'No routes yet. Draw one on the map or load a GPX file.')); return; }
+    const ul = el('ul', 'routeRows');
+    routes.forEach((r) => {
+      let km = 0; for (let i = 1; i < r.pts.length; i++) km += dist(r.pts[i - 1], r.pts[i]) / 1000;
+      const li = el('li', 'savedRow');
+      const left = el('div'); left.append(el('b', '', r.name), el('small', '', `${km.toFixed(1)} km`));
+      li.append(T.ico(Icons.line.snowLine(), 'si'), left);
+      li.onclick = () => openRoute(r);
+      ul.append(li);
+    });
+    box.append(ul);
+  });
+
+  // Map button
+  const rb = el('button', '', 'Route'); rb.type = 'button'; rb.id = 'routeBtn'; rb.title = 'Draw a route';
+  rb.onclick = (e) => { e.stopPropagation(); if (route && editing) return; newRoute(); };
+  $('mapCtl').prepend(rb);
+
+  window.TuraRoute = { open: openRoute, newRoute, importGpx: () => file.click(), routes: () => routes };
+})();
