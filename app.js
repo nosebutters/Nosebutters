@@ -559,15 +559,31 @@
     const mine = spots.filter((s) => norm(s.name).includes(norm(q))).slice(0, 3)
       .map((s) => ({ saved: s, name: s.name, sub: `Saved${s.alt != null ? ' · ' + s.alt + ' m' : ''}` }));
     try {
-      const c = map.getCenter();
-      const r = await fetch(`https://photon.komoot.io/api/?limit=7&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}&q=${encodeURIComponent(q)}`);
-      const j = await r.json();
+      // Bias to the map when zoomed in, otherwise to Romania.
+      const c = map.getZoom() >= 9 ? map.getCenter() : { lat: 45.8, lng: 24.9 };
+      const base = `https://photon.komoot.io/api/?limit=8&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}`;
+      const words = q.split(/\s+/).filter((w) => w.length >= 3);
+      // "omu bucegi": also look up the first word alone inside Romania and the Alps, then rank.
+      const asks = [fetch(`${base}&q=${encodeURIComponent(q)}`)];
+      if (words.length > 1) asks.push(fetch(`${base}&bbox=5,43,30.5,49&q=${encodeURIComponent(words[0])}`));
+      const lists = await Promise.all(asks.map((p) => p.then((r) => r.json()).then((j) => j.features).catch(() => [])));
       if (seq !== typeSeq) return;
-      const found = j.features.map((f) => {
+      const HOME = ['RO', 'AT', 'CH', 'IT', 'FR', 'DE', 'SI'];
+      const GOOD = ['peak', 'alpine_hut', 'wilderness_hut', 'saddle', 'ridge', 'volcano', 'village', 'town', 'city', 'hamlet', 'lake', 'ski', 'mountain_range'];
+      const seen = new Set();
+      const found = lists.flat().filter((f) => {
+        const k = f.properties.osm_type + f.properties.osm_id;
+        if (seen.has(k)) return false; seen.add(k); return true;
+      }).map((f, idx) => {
         const p = f.properties, [lng, lat] = f.geometry.coordinates;
+        const hay = norm([p.name, p.city, p.county, p.state, p.district].filter(Boolean).join(' '));
+        let score = -idx;
+        if (HOME.includes(p.countrycode)) score += 20;
+        if (GOOD.includes(p.osm_value)) score += 10;
+        score += words.filter((w) => hay.includes(norm(w))).length * 8;
         const kind = p.osm_value && p.osm_value !== 'yes' ? p.osm_value.replace(/_/g, ' ') : '';
-        return { lat, lng, name: p.name || q, sub: [kind, p.ele ? p.ele + ' m' : '', p.city || p.county || p.state, p.country].filter(Boolean).join(' · ') };
-      });
+        return { score, lat, lng, name: p.name || q, sub: [kind, p.ele ? p.ele + ' m' : '', p.city || p.county || p.state, p.country].filter(Boolean).join(' · ') };
+      }).sort((x, y) => y.score - x.score).slice(0, 7);
       showResults([...mine, ...found], 'No places found, press Enter to search wider');
     } catch {
       if (seq === typeSeq) showResults(mine, 'Search needs an internet connection');

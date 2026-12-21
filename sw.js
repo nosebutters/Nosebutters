@@ -1,9 +1,9 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v9';
+const APP = 'tura-app-v10';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=9', 'app.js?v=9', 'conditions.js?v=9', 'config.js?v=9', 'icons.js?v=9', 'access.js?v=9', 'slope.js?v=9', 'wxdetail.js?v=9', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=9',
+const SHELL = ['./', 'index.html', 'style.css?v=10', 'app.js?v=10', 'conditions.js?v=10', 'config.js?v=10', 'icons.js?v=10', 'access.js?v=10', 'slope.js?v=10', 'wxdetail.js?v=10', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=10',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod'];
 const MAX_TILES = 3000;
