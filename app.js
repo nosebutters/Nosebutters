@@ -382,6 +382,21 @@
   const fmtDrive = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min` : `${Math.round(m)} min`);
   const gmaps = (lat, lng) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
 
+  // Run a request only once its section is close to the screen (saves data and battery).
+  let seenIO = null;
+  function whenSeen(node, spot, fn) {
+    return new Promise((res, rej) => {
+      if (seenIO) seenIO.disconnect();
+      if (!('IntersectionObserver' in window)) return fn().then(res, rej);
+      seenIO = new IntersectionObserver((es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        seenIO.disconnect(); seenIO = null;
+        if (current === spot) fn().then(res, rej);
+      }, { root: null, rootMargin: '300px' });
+      seenIO.observe(node);
+    });
+  }
+
   function loadAccess(spot) {
     const L = Icons.line;
     $('icCar').innerHTML = L.car();
@@ -425,7 +440,7 @@
     };
     spot._timeTo = timeTo;
 
-    Access.nearby(spot.lat, spot.lng).then((n) => {
+    whenSeen($('access'), spot, () => Access.nearby(spot.lat, spot.lng)).then((n) => {
       if (current !== spot) return;
       if (n.parking && n.parking.d > 0.05) {
         target = [n.parking.lat, n.parking.lng];
@@ -451,17 +466,63 @@
     }).catch(() => { if (current === spot) timeTo(false); });
   }
 
+  // Last conditions seen for each place, so a card opens at once and then refreshes.
+  const LAST = 'tura.last.v1';
+  const lastKey = (s) => `${s.lat.toFixed(3)},${s.lng.toFixed(3)}`;
+  const lastAll = () => { try { return JSON.parse(localStorage.getItem(LAST) || '{}'); } catch { return {}; } };
+  function remember(spot, part, data) {
+    const all = lastAll(), k = lastKey(spot);
+    all[k] = { ...(all[k] || {}), [part]: data, at: Date.now() };
+    const keys = Object.keys(all).sort((a, b) => all[b].at - all[a].at);
+    keys.slice(40).forEach((x) => delete all[x]);
+    try { localStorage.setItem(LAST, JSON.stringify(all)); } catch { /* full */ }
+  }
+  const ago = (t) => { const m = Math.round((Date.now() - t) / 60e3); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  let updatedAt = 0, updatedTimer;
+  function setUpdated(t, stale) {
+    updatedAt = t;
+    let n = $('wxUpdated');
+    if (!n) { n = el('span', 'updated'); n.id = 'wxUpdated'; $('wxBlock').querySelector('.secHead').insertBefore(n, $('wxBlock').querySelector('.more')); }
+    n.textContent = t ? `${stale ? 'Saved copy · ' : 'Updated '}${ago(t)}` : '';
+    n.classList.toggle('stale', !!stale);
+    clearInterval(updatedTimer);
+    if (t && !stale) updatedTimer = setInterval(() => { n.textContent = `Updated ${ago(updatedAt)}`; }, 60e3);
+  }
+  const clearAvy = () => {
+    ['avyChips', 'avyMeta', 'avyText', 'avyWhere', 'avyTrend'].forEach((id) => ($(id).textContent = ''));
+    $('avyMore').hidden = true; $('avyLink').hidden = true; $('avyMeta').hidden = true; $('avySq').classList.remove('pyr');
+  };
+
   function loadConditions(spot) {
     resetConditions();
     headerLine(spot);
     loadAccess(spot);
+    setUpdated(0);
     document.dispatchEvent(new CustomEvent('tura:spot', { detail: spot }));
-    Conditions.weather(spot.lat, spot.lng).then((w) => { if (current === spot) { renderWeather(w, spot); document.dispatchEvent(new CustomEvent('tura:weather', { detail: { spot, w } })); } }).catch(() => {
+    const old = lastAll()[lastKey(spot)];
+    let gotW = false, gotA = false;
+    if (old && Date.now() - old.at < 3 * 86400e3) {
+      try {
+        if (old.w) { renderWeather(old.w, spot); setUpdated(old.at, true); }
+        if (old.a) { if (old.a.until) old.a.until = new Date(old.a.until); renderAvalanche(old.a, spot); }
+      } catch (e) { console.error(e); }
+    }
+    Conditions.weather(spot.lat, spot.lng).then((w) => {
+      remember(spot, 'w', w);
       if (current !== spot) return;
-      $('wxGrid').innerHTML = '<p class="muted">Weather needs an internet connection</p>';
+      gotW = true; renderWeather(w, spot); setUpdated(Date.now());
+      document.dispatchEvent(new CustomEvent('tura:weather', { detail: { spot, w } }));
+    }).catch(() => {
+      if (current !== spot || gotW) return;
+      if (!(old && old.w)) $('wxGrid').innerHTML = '<p class="muted">Weather needs an internet connection</p>';
     });
-    Conditions.avalanche(spot.lat, spot.lng).then((a) => { if (current === spot) { renderAvalanche(a, spot); document.dispatchEvent(new CustomEvent('tura:avalanche', { detail: { spot, a } })); } }).catch(() => {
+    Conditions.avalanche(spot.lat, spot.lng).then((a) => {
+      remember(spot, 'a', a);
       if (current !== spot) return;
+      gotA = true; clearAvy(); renderAvalanche(a, spot);
+      document.dispatchEvent(new CustomEvent('tura:avalanche', { detail: { spot, a } }));
+    }).catch(() => {
+      if (current !== spot || gotA || (old && old.a)) return;
       $('avyName').textContent = '';
       $('avyText').textContent = 'Avalanche report needs an internet connection.';
     });
@@ -503,7 +564,11 @@
       persist(); drawSaved();
       const s = current;
       current = null; openSpot(s);
-      return toast('Removed from saved');
+      return toast('Removed from saved', { label: 'Undo', run: () => {
+        if (!spots.some((x) => x.id === s.id)) spots.push(s);
+        persist(); drawSaved();
+        if (current === s || !current) { current = null; openSpot(s); }
+      } });
     }
     current.name = $('spotName').value.trim() || 'Unnamed spot';
     current.notes = $('spotNotes').value;
@@ -517,7 +582,7 @@
 
   // Press and hold (or right-click) on the map to drop a pin.
   map.on('contextmenu', (e) => {
-    if (window.Tura && Tura.busy) return;
+    if (window.Tura && (Tura.busy || Tura.noPin)) return;
     openSpot({ id: crypto.randomUUID(), lat: e.latlng.lat, lng: e.latlng.lng, name: '', notes: '', alt: null });
   });
   // Tapping the map closes whatever panel is open.
@@ -722,11 +787,19 @@
 
   // ---------- toast ----------
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, action, onExpire) {
     const t = $('toast');
+    if (t._expire) { const f = t._expire; t._expire = null; f(); }
     t.textContent = msg; t.hidden = false;
+    t.classList.toggle('act', !!action);
+    if (action) {
+      const b = el('button', '', action.label); b.type = 'button';
+      b.onclick = () => { t._expire = null; t.hidden = true; clearTimeout(toastTimer); action.run(); };
+      t.append(b);
+      t._expire = onExpire || null;
+    }
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (t.hidden = true), 1800);
+    toastTimer = setTimeout(() => { t.hidden = true; if (t._expire) { const f = t._expire; t._expire = null; f(); } }, action ? 7000 : 1800);
   }
 
   drawSaved();
@@ -734,7 +807,7 @@
   // Shared with the feature modules (route.js, more.js).
   window.Tura = {
     map, busy: false, fold: (on) => { if (desk.matches) setFold(on); }, toast, el, ico, sq, persist, openSpot, closeSheet, openList,
-    spots: () => spots, current: () => current,
+    spots: () => spots, current: () => current, drawSaved, setSpots: (v) => { spots = v; persist(); drawSaved(); },
     base: () => ({ id: baseId, layer: bases[baseId].layer }), bases: () => bases,
     layerPanel: panel
   };
@@ -812,5 +885,23 @@
   }, true);
 
   // ---------- offline / install ----------
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      const hadOne = !!navigator.serviceWorker.controller;
+      const offer = () => {
+        if (!hadOne || $('updateBar')) return;
+        const b = el('button', '', 'New version of Tura · tap to refresh'); b.id = 'updateBar'; b.type = 'button';
+        b.onclick = () => location.reload();
+        document.body.append(b);
+      };
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        if (w) w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'installed') offer(); });
+      });
+      // Look for a new version when you come back to the app, and every half hour.
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+      setInterval(check, 30 * 60e3);
+    }).catch(() => {});
+  }
 })();

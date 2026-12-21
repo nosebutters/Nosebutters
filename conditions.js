@@ -205,5 +205,13 @@ window.Conditions = (() => {
     return { hours, days, elevation: j.elevation, now: j.current_weather ? j.current_weather.time : null };
   }
 
-  return { weather, avalanche, detail, wxWord, LEVEL_NAMES };
+  // The same place asked again within 10 minutes reuses the answer already in memory.
+  const memo = (fn) => { const m = new Map(); return (lat, lng) => {
+    const k = `${lat.toFixed(3)},${lng.toFixed(3)}`, hit = m.get(k);
+    if (hit && Date.now() - hit.at < 10 * 60e3) return hit.p;
+    const p = fn(lat, lng); m.set(k, { at: Date.now(), p }); p.catch(() => m.delete(k));
+    if (m.size > 30) m.delete(m.keys().next().value);
+    return p;
+  }; };
+  return { weather: memo(weather), avalanche, detail: memo(detail), wxWord, LEVEL_NAMES };
 })();

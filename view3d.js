@@ -21,14 +21,15 @@
         : ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'];
     const attribution = sat ? 'Imagery © Esri' : KEY ? '<a href="https://api.mapy.com/copyright" target="_blank" rel="noopener">© Seznam.cz a.s. and others</a>'
       : '© OpenStreetMap, OpenTopoMap';
-    const dem = { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: 'Terrain: Mapzen, AWS' };
+    const lite = matchMedia('(pointer: coarse), (max-width: 800px)').matches; // phones: less detail, smoother
+    const dem = { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: lite ? 12 : 14, encoding: 'terrarium', attribution: 'Terrain: Mapzen, AWS' };
     return {
       version: 8,
-      sources: { base: { type: 'raster', tiles, tileSize: 256, maxzoom: 17, attribution }, dem, dem2: dem },
+      sources: { base: { type: 'raster', tiles, tileSize: 256, maxzoom: 17, attribution }, dem, ...(lite ? {} : { dem2: dem }) },
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': '#dfe8f0' } },
         { id: 'base', type: 'raster', source: 'base' },
-        { id: 'shade', type: 'hillshade', source: 'dem2', paint: { 'hillshade-exaggeration': 0.25, 'hillshade-shadow-color': '#0f2a44' } }
+        ...(lite ? [] : [{ id: 'shade', type: 'hillshade', source: 'dem2', paint: { 'hillshade-exaggeration': 0.25, 'hillshade-shadow-color': '#0f2a44' } }])
       ],
       terrain: { source: 'dem', exaggeration: 1.3 },
       sky: { 'sky-color': '#9cc7ee', 'horizon-color': '#e8f1f8', 'fog-color': '#e8f1f8', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.2 }
@@ -77,7 +78,7 @@
     gl.fitBounds(b, { padding: 80, pitch: 55, duration: 800 });
   });
 
-  async function open() {
+  async function open(opts) {
     try { await load(); } catch { return toast('3D needs an internet connection'); }
     if (!box) {
       box = el('div'); box.id = 'view3d';
@@ -92,13 +93,14 @@
     const c = map.getCenter();
     if (gl) { gl.remove(); gl = null; }
     try {
-      gl = new maplibregl.Map({ container: box.querySelector('.gl'), style: style(), center: [c.lng, c.lat], zoom: Math.max(9, map.getZoom() - 1), pitch: 62, bearing: 0, maxPitch: 80, attributionControl: { compact: true } });
+      gl = new maplibregl.Map({ container: box.querySelector('.gl'), style: style(), center: [c.lng, c.lat], zoom: Math.max(9, map.getZoom() - 1), pitch: opts && opts.pitch != null ? opts.pitch : 62, bearing: 0, maxPitch: 80, attributionControl: { compact: true },
+        pixelRatio: Math.min(window.devicePixelRatio || 1, matchMedia('(pointer: coarse), (max-width: 800px)').matches ? 1.25 : 2), maxTileCacheSize: 120 });
     } catch { box.hidden = true; document.body.classList.remove('is3d'); btn.textContent = '3D'; gl = null; return toast('3D is not supported on this device'); }
     gl.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }), 'top-right');
     ready = false;
     gl.on('load', () => { ready = true; drawMarkers(); drawRoutes(); });
     gl.on('click', (e) => { if (window.TuraRoute) TuraRoute.addPoint(e.lngLat.lat, e.lngLat.lng); });
-    gl.on('contextmenu', () => {}); // right-drag turns the view
+    box.oncontextmenu = (e) => e.preventDefault(); // right-drag turns the view
   }
   function close() {
     if (!gl) return;
@@ -113,6 +115,27 @@
 
   const btn = el('button', '', '3D'); btn.type = 'button'; btn.id = 'btn3d'; btn.title = '3D view';
   btn.onclick = (e) => { e.stopPropagation(); if (gl) close(); else open(); };
+
+  // Hold the right mouse button and drag on the flat map: it tips over into 3D
+  // and keeps turning with the same drag.
+  const mc = map.getContainer();
+  let rd = null;
+  mc.addEventListener('mousedown', (e) => { if (e.button === 2 && !gl) rd = { x: e.clientX, y: e.clientY, on: false, lx: e.clientX, ly: e.clientY }; });
+  window.addEventListener('mousemove', (e) => {
+    if (!rd) return;
+    if (!(e.buttons & 2)) { rd = null; return; }
+    if (!rd.on && Math.hypot(e.clientX - rd.x, e.clientY - rd.y) > 10) {
+      rd.on = true; T.noPin = true;
+      open({ pitch: 35 });
+    }
+    if (rd.on && gl) {
+      gl.setBearing(gl.getBearing() + (e.clientX - rd.lx) * 0.35);
+      gl.setPitch(Math.max(0, Math.min(80, gl.getPitch() - (e.clientY - rd.ly) * 0.3)));
+    }
+    rd.lx = e.clientX; rd.ly = e.clientY;
+  });
+  window.addEventListener('mouseup', () => { if (rd && rd.on) setTimeout(() => { T.noPin = false; }, 400); rd = null; });
+  window.addEventListener('contextmenu', (e) => { if (T.noPin) e.preventDefault(); }, true);
   $('mapCtl').insertBefore(btn, $('layerBtn'));
 
   // Flat map: north is always up; a small arrow says so.

@@ -276,8 +276,10 @@
     saveRoutes(); toast('Route saved'); drawBar(); drawSavedLines();
   }
   function deleteRoute() {
-    routes = routes.filter((r) => r.id !== route.id); saveRoutes();
-    toast('Route deleted'); closeRoute();
+    const gone = routes.find((x) => x.id === route.id);
+    routes = routes.filter((x) => x.id !== route.id); saveRoutes();
+    closeRoute();
+    toast('Route deleted', { label: 'Undo', run: () => { if (gone) { routes.push(gone); saveRoutes(); openRoute(gone); } } });
   }
   function openRoute(r) {
     route = { ...r, pts: r.pts.map((p) => [...p]) };
@@ -371,6 +373,6 @@
   rb.onclick = (e) => { e.stopPropagation(); if (route && editing) return; newRoute(); };
   $('mapCtl').prepend(rb);
 
-  window.TuraRoute = { open: openRoute, newRoute, addPoint, importGpx: () => file.click(), routes: () => routes,
+  window.TuraRoute = { reload: () => { routes = JSON.parse(localStorage.getItem(STORE) || '[]'); drawSavedLines(); }, open: openRoute, newRoute, addPoint, importGpx: () => file.click(), routes: () => routes,
     state: () => ({ route, editing, steep: steepSegs }) };
 })();

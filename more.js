@@ -144,8 +144,10 @@
       if (t.avy) top.append(sq(t.avy));
       const del = btn('Delete', async () => {
         trips = trips.filter((x) => x.id !== t.id); saveTrips();
-        for (const p of t.photos || []) await idb('readwrite', (s) => s.delete(p));
         drawTrips(spot);
+        // Photos are only removed once the chance to undo has passed.
+        toast('Trip deleted', { label: 'Undo', run: () => { trips.push(t); saveTrips(); if (T.current() === spot) drawTrips(spot); } },
+          async () => { for (const p of t.photos || []) await idb('readwrite', (s) => s.delete(p)).catch(() => {}); });
       }, 'chip ghost');
       top.append(del);
       c.append(top);
