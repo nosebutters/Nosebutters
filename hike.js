@@ -8,7 +8,8 @@
   // Its own section at the bottom of the card, just above the notes.
   const box = el('div', 'sec hikeBox'); box.id = 'hikeBox'; box.hidden = true;
   $('sheet').append(box);
-  // Notes go last of all.
+  // Then the trip log, and the notes last of all.
+  if ($('tripsBox')) $('sheet').append($('tripsBox'));
   $('sheet').append($('spotNotes').closest('.sec'));
   let last = null, lastAv = null;
   const hhmm = (t) => t.slice(11, 16);
