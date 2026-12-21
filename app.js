@@ -146,6 +146,8 @@
   }
 
   // ---------- spot sheet ----------
+  let mode = localStorage.getItem('tura.mode') === 'hike' ? 'hike' : 'ski';
+  let meMarker = null;  // your position, once "Me" has found it
   let current = null;   // spot being shown
   let tempMarker = null;
 
@@ -159,9 +161,15 @@
     } catch { return null; }
   }
 
-  let openedAt = 0;
+  let openedAt = 0, backTo = 'map';
   function openSpot(spot) {
     openedAt = Date.now();
+    // Remember where the card was opened from, for the back arrow.
+    const rs = window.TuraRoute && window.TuraRoute.state();
+    if (!$('list').hidden) backTo = 'list';
+    else if ($('cmpScreen') && !$('cmpScreen').hidden) backTo = 'compare';
+    else if (rs && rs.route && !current) backTo = 'route';
+    else if ($('sheet').hidden) backTo = matchMedia('(min-width: 1024px)').matches ? 'list' : 'map';
     if (document.body.classList.contains('folded')) $('panelToggle').click();
     closeList();
     current = spot;
@@ -171,6 +179,8 @@
 
     $('spotName').value = spot.name || '';
     $('spotNotes').value = spot.notes || '';
+    $('spotTag').value = spot.tag || '';
+    $('tagList').textContent = ''; [...new Set(spots.map((x) => x.tag).filter(Boolean))].sort().forEach((t) => { const o = el('option'); o.value = t; $('tagList').append(o); });
     $('spotPos').textContent = fmtPos(spot.lat, spot.lng);
     // Show the card first, so a failure in any loader can never keep it hidden.
     $('sheet').hidden = false;
@@ -250,7 +260,9 @@
     return d;
   }
 
+  let lastW = null;
   function renderWeather(w, spot) {
+    lastW = w; const hike = mode === 'hike';
     facts.wind = w.wind; facts.vis = w.visibility; facts.snow24 = w.snow24;
     summary();
 
@@ -272,11 +284,11 @@
     grid.append(
       stat(L.temp(w.temp), `${r0(w.temp)}°`, '', 'Temperature'),
       stat(L.wind(), String(r0(w.wind)), `km/h ${w.windDir}`, w.gust >= 40 ? `Wind, gusts ${r0(w.gust)}` : 'Wind here'),
-      stat(L.windUp(), w.wind3000 != null ? String(r0(w.wind3000)) : '–', 'km/h', 'Wind at ~3000 m'),
+      hike ? stat(L.temp(w.feels), w.feels != null ? `${r0(w.feels)}°` : '–', '', 'Feels like') : stat(L.windUp(), w.wind3000 != null ? String(r0(w.wind3000)) : '–', 'km/h', 'Wind at ~3000 m'),
       stat(L.depth(), w.snowDepth != null ? String(r0(w.snowDepth * 100)) : '–', 'cm', 'Snow depth'),
-      stat(L.snow(), String(r0(w.snow24)), 'cm', 'New snow 24 h'),
+      hike ? stat(L.depth(), w.rainChance != null ? String(r0(w.rainChance)) : '–', '%', 'Rain or snow chance today') : stat(L.snow(), String(r0(w.snow24)), 'cm', 'New snow 24 h'),
       stat(L.freezing(), w.frz != null ? String(Math.round(w.frz / 50) * 50) : '–', 'm', 'Freezing level'),
-      stat(L.snowLine(), w.snowLine != null ? String(w.snowLine) : '–', 'm', 'Snow line ≈'),
+      hike ? stat(L.sun(), w.uv != null ? String(r0(w.uv)) : '–', '', w.uv >= 6 ? 'UV index, high' : 'UV index') : stat(L.snowLine(), w.snowLine != null ? String(w.snowLine) : '–', 'm', 'Snow line ≈'),
       stat(L.cloud(), w.cloudBase != null ? String(w.cloudBase) : '–', 'm', 'Clouds from ≈'),
       stat(L.vis(), vis[0], vis[1], 'Visibility'),
       stat(L.sun(), dl != null ? `${Math.floor(dl / 60)}h ${dl % 60}m` : '–', '', w.sun ? `Daylight ${w.sun.rise.slice(11, 16)}–${w.sun.set.slice(11, 16)}` : 'Daylight')
@@ -556,6 +568,7 @@
   };
   $('spotName').oninput = liveEdit;
   $('spotNotes').oninput = liveEdit;
+  $('spotTag').oninput = () => { if (!current) return; current.tag = $('spotTag').value.trim(); if (spots.some((x) => x.id === current.id)) persist(); };
 
   $('saveSpot').onclick = () => {
     if (!current) return;
@@ -618,12 +631,29 @@
     closeSheet();
     const ul = $('savedList');
     ul.textContent = '';
-    const sorted = [...spots].sort((a, b) => a.name.localeCompare(b.name));
+    // Sort by name or by distance from the middle of the map (or from you, once "Me" has found you),
+    // grouped by folder.
+    const sortBy = localStorage.getItem('tura.sort') || 'name';
+    const from = meMarker ? meMarker.getLatLng() : map.getCenter();
+    const far = (s) => map.distance(from, [s.lat, s.lng]);
+    const sorted = [...spots].sort((a, b) => (a.tag || '\uffff').localeCompare(b.tag || '\uffff')
+      || (sortBy === 'near' ? far(a) - far(b) : a.name.localeCompare(b.name)));
+    let bar = $('sortBar');
+    if (!bar) { bar = el('div', 'sortBar'); bar.id = 'sortBar'; ul.parentNode.insertBefore(bar, ul); }
+    bar.textContent = ''; bar.hidden = spots.length < 2;
+    [['name', 'A–Z'], ['near', meMarker ? 'Nearest to me' : 'Nearest to map centre']].forEach(([k, label]) => {
+      const b = el('button', 'seg' + (k === sortBy ? ' on' : ''), label); b.type = 'button';
+      b.onclick = () => { localStorage.setItem('tura.sort', k); openList(); };
+      bar.append(b);
+    });
+    const hasTags = spots.some((x) => x.tag);
+    let lastTag = null;
     const rows = {};
     sorted.forEach((s) => {
+      if (hasTags && (s.tag || '') !== lastTag) { lastTag = s.tag || ''; ul.append(el('li', 'tagHead', lastTag || 'No folder')); }
       const li = el('li', 'savedRow');
       const left = el('div');
-      left.append(el('b', null, s.name), el('small', null, s.alt != null ? `${s.alt} m` : ''));
+      left.append(el('b', null, s.name), el('small', null, [s.alt != null ? `${s.alt} m` : '', sortBy === 'near' ? `${(far(s) / 1000).toFixed(far(s) < 10000 ? 1 : 0)} km away` : ''].filter(Boolean).join(' · ')));
       const right = el('div', 'savedNow');
       li.append(left, right);
       li.onclick = () => { map.setView([s.lat, s.lng], Math.max(map.getZoom(), 13)); openSpot(s); };
@@ -634,7 +664,7 @@
       sorted.forEach((s) => {
         const info = c[s.id]; const row = rows[s.id];
         if (!info || !row) return;
-        if (info.avy && info.avy.region) row.left.querySelector('small').textContent = [info.avy.region, s.alt != null ? `${s.alt} m` : ''].filter(Boolean).join(' · ');
+        if (info.avy && info.avy.region) row.left.querySelector('small').textContent = [info.avy.region, s.alt != null ? `${s.alt} m` : '', sortBy === 'near' ? `${(far(s) / 1000).toFixed(far(s) < 10000 ? 1 : 0)} km away` : ''].filter(Boolean).join(' · ');
         if (info.wx) row.right.append(ico(Icons.weather(info.wx.weather_code, info.wx.is_day), 'wi'), el('span', 'tmp', `${Math.round(info.wx.temperature_2m)}°`));
         if (info.avy && info.avy.level) row.right.append(sq(info.avy.level));
       });
@@ -668,6 +698,13 @@
   desk.addEventListener('change', () => { map.invalidateSize(); deskFill(); });
   $('deskSaved').onclick = () => { if (document.body.classList.contains('folded')) setFold(false); closeSheet(); openList(); };
   $('closeSheet').onclick = () => { closeSheet(); deskFill(); };
+  $('backSheet').onclick = () => {
+    const to = backTo;
+    if (to === 'list') return openList();
+    closeSheet(); deskFill();
+    if (to === 'route' && window.TuraRoute.show) window.TuraRoute.show();
+    if (to === 'compare' && window.TuraCompare) window.TuraCompare();
+  };
   function setTab(name) {
     $('tabMap').classList.toggle('on', name === 'Map');
     $('tabSaved').classList.toggle('on', name === 'Saved');
@@ -772,7 +809,6 @@
   };
 
   // ---------- my location ----------
-  let meMarker = null;
   $('locBtn').onclick = () => {
     if (!navigator.geolocation) return toast('Location not available');
     toast('Finding you…');
@@ -804,9 +840,27 @@
 
   drawSaved();
 
+  // Ski / Hike switch on the map.
+  const modeBtn = el('button', '', ''); modeBtn.type = 'button'; modeBtn.id = 'modeBtn';
+  const drawMode = () => { modeBtn.textContent = mode === 'hike' ? 'Hike' : 'Ski'; modeBtn.title = `Showing ${mode === 'hike' ? 'hiking' : 'ski touring'} info. Click to switch.`; };
+  modeBtn.onclick = () => { window.Tura.setMode(mode === 'hike' ? 'ski' : 'hike'); drawMode(); toast(mode === 'hike' ? 'Hiking mode: trails, rain, UV, hiking times' : 'Ski mode: pistes, snow, ski tour times'); };
+  drawMode(); document.body.classList.toggle('hike', mode === 'hike');
+  $('mapCtl').append(modeBtn);
+
   // Shared with the feature modules (route.js, more.js).
   window.Tura = {
-    map, busy: false, fold: (on) => { if (desk.matches) setFold(on); }, toast, el, ico, sq, persist, openSpot, closeSheet, openList,
+    map, busy: false, fold: (on) => { if (desk.matches) setFold(on); }, toast, el, ico, sq, persist, openSpot, closeSheet, openList, setBack: (v) => { backTo = v; },
+    mode: () => mode,
+    setMode: (m) => {
+      mode = m; localStorage.setItem('tura.mode', m);
+      document.body.classList.toggle('hike', m === 'hike');
+      // Ski: pistes on top. Hike: marked trails on top.
+      const want = m === 'hike' ? ['trails'] : ['ski'], drop = m === 'hike' ? ['ski'] : [];
+      onIds = [...new Set([...onIds.filter((x) => !drop.includes(x)), ...want])];
+      applyOverlays(); rememberView(); drawPanel();
+      if (current && lastW) renderWeather(lastW, current);
+      document.dispatchEvent(new CustomEvent('tura:mode', { detail: m }));
+    },
     spots: () => spots, current: () => current, drawSaved, setSpots: (v) => { spots = v; persist(); drawSaved(); },
     base: () => ({ id: baseId, layer: bases[baseId].layer }), bases: () => bases,
     layerPanel: panel

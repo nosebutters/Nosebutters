@@ -14,6 +14,8 @@
   const BANDS = [[45, '#7b2cbf'], [40, '#d62828'], [35, '#f77f00'], [30, '#fcbf49']];
   const bandColor = (deg) => (BANDS.find(([d]) => deg >= d) || [0, null])[1];
 
+  let snap = localStorage.getItem('tura.snap') === '1'; // join new points along marked trails
+  let pending = 0;
   let route = null;     // { id, name, pts: [[lat,lng]], ele: [..] | null, saved }
   let editing = false;  // clicks on the map add points
   let steepSegs = [];   // [{col, pts}] for the 3D view
@@ -54,6 +56,14 @@
     return out;
   }
 
+  // Where each click ended (for handles and Undo) when points were added in runs along a trail.
+  function anchorIdx() {
+    if (!route || !route.steps) return route && route.pts.length ? [0, route.pts.length - 1] : [];
+    const out = []; let n = 0;
+    route.steps.forEach((c) => { n += c; out.push(n - 1); });
+    return out;
+  }
+
   // ---------- stats ----------
   let calcSeq = 0;
   async function recalc() {
@@ -61,7 +71,19 @@
     const pts = route ? route.pts : [];
     line.setLatLngs(pts);
     dots.clearLayers();
-    if (editing) pts.forEach((p, i) => L.circleMarker(p, { radius: i === 0 || i === pts.length - 1 ? 6 : 4, color: '#0f2a44', weight: 2, fillColor: '#fff', fillOpacity: 1 }).addTo(dots));
+    // While editing, every point is a handle: drag it to move it, right-click it to remove it.
+    // (Long trail-following routes only get a handle on the points you clicked.)
+    if (editing) {
+      const marks = pts.length <= 80 ? pts.map((_, i) => i) : anchorIdx();
+      marks.forEach((i) => {
+        const end = i === 0 || i === pts.length - 1;
+        const m = L.marker(pts[i], { draggable: true, icon: L.divIcon({ className: '', html: `<div class="rdot${end ? ' end' : ''}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(dots);
+        m.on('drag', () => { const ll = m.getLatLng(); pts[i] = [ll.lat, ll.lng]; line.setLatLngs(pts); });
+        m.on('dragend', () => { route.ele = null; recalc(); });
+        m.on('contextmenu', (e) => { L.DomEvent.stop(e); pts.splice(i, 1); route.steps = null; route.ele = null; recalc(); });
+        m.on('click', (e) => L.DomEvent.stop(e));
+      });
+    }
     steep.clearLayers(); steepSegs = [];
     if (pts.length < 2) { samples = []; drawBar(); return; }
 
@@ -113,13 +135,17 @@
     const km = samples[samples.length - 1].d / 1000;
     const hasEle = samples[0].ele != null;
     // Hiking time (DAV/Swiss rule): 4 km/h on the flat, 300 m/h up, 500 m/h down.
-    const th = km / 4, tv = up / 300 + down / 500;
-    const hrs = Math.max(th, tv) + Math.min(th, tv) / 2;
+    // On skis: 400 m/h up on skins, and the way down is quick (about 1500 m/h plus changeover).
+    const ski = T.mode && T.mode() === 'ski';
+    const th = km / 4, tv = ski ? up / 400 : up / 300 + down / 500;
+    const hrs = ski ? Math.max(th * 0.6, tv) + Math.min(th * 0.6, tv) / 2 + down / 1500 + (down > 100 ? 0.25 : 0) : Math.max(th, tv) + Math.min(th, tv) / 2;
     return { km, up, down, max, min, maxSlope, steepM, hrs, hasEle };
   }
   const fmtH = (h) => { const m = Math.round(h * 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 
   // ---------- the route bar ----------
+  let mini = false;
+  document.addEventListener('tura:mode', () => { if (route) drawBar(); });
   const bar = el('section', 'routeBar'); bar.id = 'routeBar'; bar.hidden = true;
   document.body.append(bar);
   const file = el('input'); file.type = 'file'; file.accept = '.gpx,application/gpx+xml'; file.hidden = true;
@@ -132,22 +158,35 @@
     if (!route) { bar.hidden = true; return; }
     bar.hidden = false;
     bar.textContent = '';
+    bar.classList.toggle('mini', mini && !editing);
+    if (mini && !editing) {
+      // Minimised: one small line that brings the full panel back.
+      const st0 = stats();
+      const show = btn('', () => { mini = false; drawBar(); }, 'rmini');
+      show.title = 'Show route details';
+      show.append(T.ico(Icons.line.snowLine(), 'si'), el('b', '', route.name || 'Route'), el('small', '', st0 ? `${st0.km.toFixed(1)} km${st0.hasEle ? ` · ${Math.round(st0.up)} m up` : ''}` : ''), el('span', 'rshow', 'Show ▴'));
+      const x = btn('×', closeRoute, 'rx'); x.title = 'Close this route';
+      bar.append(show, x);
+      return;
+    }
     const head = el('div', 'rhead');
     const name = el('input', 'rname'); name.value = route.name || ''; name.placeholder = 'Name this route';
     name.oninput = () => { route.name = name.value; if (route.saved) { saveRoutes(); } };
-    head.append(name, btn('×', closeRoute, 'rx'));
+    const mn = btn(editing ? '×' : '–', () => { if (editing) return closeRoute(); mini = true; drawBar(); }, 'rx');
+    mn.title = editing ? 'Close' : 'Minimise (the route stays on the map)'; mn.setAttribute('aria-label', mn.title);
+    head.append(name, mn);
     bar.append(head);
 
     const st = stats();
     const grid = el('div', 'rstats');
     const cell = (icon, v, lab) => { const c = el('div'); c.append(T.ico(Icons.line[icon](), 'si'), el('b', '', v), el('small', '', lab)); grid.append(c); };
     if (!st) {
-      bar.append(el('p', 'muted rhint', editing ? 'Click or tap the map to add points. Points join in order.' : 'Empty route'));
+      bar.append(el('p', 'muted rhint', editing ? 'Click or tap the map to add points. Drag a point to move it, right-click it to remove it.' : 'Empty route'));
     } else {
       cell('snowLine', `${st.km.toFixed(1)} km`, 'Distance');
       cell('windUp', st.hasEle ? `${Math.round(st.up)} m` : '…', 'Up');
       cell('depth', st.hasEle ? `${Math.round(st.down)} m` : '…', 'Down');
-      cell('sun', st.hasEle ? fmtH(st.hrs) : '…', 'Hiking time ≈');
+      cell('sun', st.hasEle ? fmtH(st.hrs) : '…', T.mode && T.mode() === 'ski' ? 'Ski tour time ≈' : 'Hiking time ≈');
       cell('size', st.hasEle ? `${Math.round(st.maxSlope)}°` : '…', st.steepM > 0 ? `Steepest · ${Math.round(st.steepM)} m over 30°` : 'Steepest');
       cell('freezing', st.hasEle ? `${Math.round(st.max)} m` : '…', 'Highest point');
       bar.append(grid);
@@ -157,12 +196,17 @@
     }
     const tools = el('div', 'rtools');
     if (editing) {
-      tools.append(btn('Undo', () => { route.pts.pop(); route.ele = null; recalc(); }),
-        btn('Clear', () => { route.pts = []; route.ele = null; recalc(); }),
+      const follow = el('label', 'rb rfollow'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = snap;
+      cb.onchange = () => { snap = cb.checked; localStorage.setItem('tura.snap', snap ? '1' : ''); };
+      follow.append(cb, el('span', '', 'Follow trails')); follow.title = 'Each new point is joined to the last one along marked paths';
+      tools.append(follow,
+        btn('Undo', () => { const n = route.steps && route.steps.length ? route.steps.pop() : 1; route.pts.splice(-n, n); route.ele = null; recalc(); }),
+        btn('Clear', () => { route.pts = []; route.steps = []; route.ele = null; recalc(); }),
         btn('Done', () => { editing = false; T.busy = false; map.getContainer().classList.remove('drawing'); recalc(); }, 'rb main'));
     } else {
       tools.append(btn('Edit', () => startEditing()));
     }
+    if (!editing) tools.append(btn('Close route', closeRoute));
     tools.append(btn('GPX ↓', exportGpx), btn(route.saved ? 'Delete' : 'Save', route.saved ? deleteRoute : saveRoute, route.saved ? 'rb' : 'rb main'));
     bar.append(tools);
   }
@@ -254,16 +298,18 @@
 
   // ---------- actions ----------
   function startEditing() {
+    mini = false;
     editing = true; T.busy = true;
     map.getContainer().classList.add('drawing');
     T.closeSheet(); $('list').hidden = true; T.fold(true);
     recalc();
   }
   function newRoute() {
-    route = { id: crypto.randomUUID(), name: '', pts: [], ele: null, saved: false };
+    route = { id: crypto.randomUUID(), name: '', pts: [], steps: [], ele: null, saved: false };
     startEditing();
   }
   function closeRoute() {
+    mini = false;
     editing = false; T.busy = false; map.getContainer().classList.remove('drawing');
     route = null; samples = []; hover.remove(); recalc();
     drawSavedLines();
@@ -282,6 +328,7 @@
     toast('Route deleted', { label: 'Undo', run: () => { if (gone) { routes.push(gone); saveRoutes(); openRoute(gone); } } });
   }
   function openRoute(r) {
+    mini = false;
     route = { ...r, pts: r.pts.map((p) => [...p]) };
     editing = false; T.busy = false;
     T.closeSheet(); $('list').hidden = true; T.fold(true);
@@ -292,7 +339,25 @@
 
   function addPoint(lat, lng) {
     if (!editing || !route) return false;
-    route.pts.push([lat, lng]); route.ele = null;
+    if (!route.steps) route.steps = route.pts.map(() => 1);
+    const prev = route.pts[route.pts.length - 1];
+    if (snap && prev && dist(prev, [lat, lng]) < 30000) {
+      // Ask the BRouter hiking router for the path between the last point and this one.
+      const mine = route; pending++; drawBar(true);
+      const url = `https://brouter.de/brouter?lonlats=${prev[1].toFixed(6)},${prev[0].toFixed(6)}|${lng.toFixed(6)},${lat.toFixed(6)}&profile=hiking-mountain&alternativeidx=0&format=geojson`;
+      fetch(url).then((x) => (x.ok ? x.json() : Promise.reject())).then((j) => {
+        const co = j.features[0].geometry.coordinates.slice(1).map((c) => [c[1], c[0]]);
+        if (!co.length) throw new Error('empty');
+        return co;
+      }).catch(() => { toast('No trail found there, joined with a straight line'); return [[lat, lng]]; }).then((co) => {
+        pending--;
+        if (route !== mine || !editing) return;
+        route.pts.push(...co); route.steps.push(co.length); route.ele = null;
+        recalc();
+      });
+      return true;
+    }
+    route.pts.push([lat, lng]); route.steps.push(1); route.ele = null;
     recalc();
     return true;
   }
@@ -373,6 +438,6 @@
   rb.onclick = (e) => { e.stopPropagation(); if (route && editing) return; newRoute(); };
   $('mapCtl').prepend(rb);
 
-  window.TuraRoute = { reload: () => { routes = JSON.parse(localStorage.getItem(STORE) || '[]'); drawSavedLines(); }, open: openRoute, newRoute, addPoint, importGpx: () => file.click(), routes: () => routes,
+  window.TuraRoute = { show: () => { if (route) { mini = false; drawBar(); } }, reload: () => { routes = JSON.parse(localStorage.getItem(STORE) || '[]'); drawSavedLines(); }, open: openRoute, newRoute, addPoint, importGpx: () => file.click(), routes: () => routes,
     state: () => ({ route, editing, steep: steepSegs }) };
 })();

@@ -17,9 +17,9 @@ window.Conditions = (() => {
     // Open-Meteo adjusts temperatures to the real terrain height at this point.
     const url = 'https://api.open-meteo.com/v1/forecast'
       + `?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}`
-      + '&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code,is_day'
+      + '&current=apparent_temperature,temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code,is_day'
       + '&hourly=temperature_2m,weather_code,snowfall,precipitation,wind_speed_10m,wind_gusts_10m,freezing_level_height,is_day,snow_depth,visibility,dew_point_2m,wind_speed_850hPa,wind_speed_700hPa'
-      + '&daily=sunrise,sunset,daylight_duration,weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max'
+      + '&daily=precipitation_probability_max,uv_index_max,sunrise,sunset,daylight_duration,weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max'
       + '&past_days=1&forecast_days=5&timezone=auto';
     // (the API also returns the terrain height it used, as j.elevation)
     const j = await (await fetch(url)).json();
@@ -66,7 +66,9 @@ window.Conditions = (() => {
       // Snow usually falls down to roughly 300 m below the freezing level.
       snowLine: frz != null ? Math.max(0, Math.round((frz - 300) / 50) * 50) : null,
       wind1500: at('wind_speed_850hPa'), wind3000: at('wind_speed_700hPa'),
-      temp: j.current.temperature_2m,
+      temp: j.current.temperature_2m, feels: j.current.apparent_temperature,
+      rainChance: ti >= 0 && j.daily.precipitation_probability_max ? j.daily.precipitation_probability_max[ti] : null,
+      uv: ti >= 0 && j.daily.uv_index_max ? j.daily.uv_index_max[ti] : null,
       wind: j.current.wind_speed_10m, gust: j.current.wind_gusts_10m,
       windDir: dirName(j.current.wind_direction_10m),
       word: wxWord(j.current.weather_code),

@@ -645,3 +645,31 @@ body.dark .northArrow svg path { stroke: #e8eef5; }
 body.dark #toast { background: #e8eef5; color: #0d1b2a; }
 body.dark #toast button { background: rgba(13, 27, 42, .15); }
 body.dark .ghostBtn svg, body.dark .ghostBtn svg * { stroke: var(--ink); } body.dark .ghostBtn { border-color: var(--line); }
+
+/* ---------- folders + sorting ---------- */
+.tagRow { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--ink2); }
+.tagRow input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--paper); color: var(--ink); }
+.sortBar { display: inline-flex; margin: 10px 0 2px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.sortBar .seg { border: 0; background: none; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+.sortBar .seg.on { background: var(--ground); color: var(--ink); }
+#savedList .tagHead { padding: 14px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); border-top: 0; cursor: default; }
+
+/* ---------- route handles ---------- */
+.rdot { width: 14px; height: 14px; margin: 2px; border-radius: 50%; background: #fff; border: 2.5px solid #0f2a44; cursor: grab; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.rdot.end { width: 18px; height: 18px; margin: 0; border-color: #1E7FD6; }
+.rfollow { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.rfollow input { margin: 0; accent-color: var(--ink); }
+
+/* Route panel minimised to one line, and the back arrow on a spot card */
+.routeBar.mini { display: flex; gap: 8px; align-items: center; padding: 8px 10px 8px 14px; overflow: visible; }
+.rmini { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; border: 0; background: none; text-align: left; font: inherit; color: var(--ink); padding: 6px 0; cursor: pointer; }
+.rmini b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rmini small { color: var(--muted, #4a5e73); white-space: nowrap; }
+.rmini .rshow { margin-left: auto; font-weight: 600; color: #1E7FD6; white-space: nowrap; }
+@media (min-width: 1024px) { .routeBar.mini { max-width: 460px; } }
+#backSheet { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 20px; background: var(--ground); font-size: 20px; flex: none; color: var(--ink); cursor: pointer; }
+.rmini .si { width: 20px; height: 20px; flex: none; }
+.rmini .si svg { width: 20px; height: 20px; }
+/* Ski / Hike switch: two skis, or a boot print path */
+#modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21 16 3M10 21 21 3'/%3E%3Cpath d='M8 12l5 2M12 9l4 1.5'/%3E%3C/svg%3E"); }
+body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='4.5' r='2'/%3E%3Cpath d='M12 8l-3 5 3 3v5M12 8l3 4 3 1M9 13l-2 8M19 9v12'/%3E%3C/svg%3E"); }

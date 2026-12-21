@@ -24,7 +24,7 @@
       if (g > 70) { s -= 5; why.push('storm gusts'); } else if (g > 50) { s -= 3; why.push('strong gusts'); } else if (g > 35) { s -= 1.5; why.push('gusty'); }
       const p = d.precipitation_probability_max[i] || 0; s -= (p / 100) * 3; if (p >= 60) why.push('likely rain/snow');
       const sn = d.snowfall_sum[i] || 0; if (sn >= 5) { s -= 1.5; why.push(`${Math.round(sn)} cm snowing`); }
-      const prev = i ? d.snowfall_sum[i - 1] || 0 : 0; if (prev >= 5 && sn < 2) { s += 1; why.push('fresh snow from the day before'); }
+      const prev = i ? d.snowfall_sum[i - 1] || 0 : 0; if (prev >= 5 && sn < 2) { if (T.mode && T.mode() === 'hike') { s -= 1; why.push('fresh snow on the path'); } else { s += 1; why.push('fresh snow from the day before'); } }
       const sun = d.daylight_duration[i] ? (d.sunshine_duration[i] || 0) / d.daylight_duration[i] : 0.4; s += (sun - 0.4) * 3;
       if (sun > 0.6) why.push('sunny');
       const c = d.weather_code[i]; if ([45, 48].includes(c)) { s -= 2; why.push('fog'); } if (c >= 95) { s -= 3; why.push('thunderstorms'); }
@@ -199,6 +199,7 @@
   const closeCmp = () => { cmp.hidden = true; };
   cmp.querySelector('.back').onclick = () => { if (history.state && history.state.cmp) history.back(); else closeCmp(); };
   window.addEventListener('popstate', () => { if (!cmp.hidden) closeCmp(); });
+  window.TuraCompare = () => openCompare();
   async function openCompare() {
     const spots = T.spots();
     if (spots.length < 2) return toast('Save at least two spots to compare');
@@ -231,7 +232,7 @@
       days.forEach((x) => { const i = el('i'); i.style.background = scoreColor(x.score); i.title = `${DAY.format(new Date(x.date))}: ${x.score}/10`; wk.append(i); });
       const bd = el('span', 'cmpBest', top ? `${days.indexOf(top) === 0 ? 'Today' : DAY.format(new Date(top.date))} · ${top.score}` : '–');
       r.append(nm, dg, td, sn, gu, wk, bd);
-      r.onclick = () => { closeCmp(); history.back(); map.setView([s.lat, s.lng], 13); T.openSpot(s); };
+      r.onclick = () => { closeCmp(); history.back(); map.setView([s.lat, s.lng], 13); T.openSpot(s); if (T.setBack) T.setBack('compare'); };
       tbl.append(r);
     });
     cmpBody.textContent = '';
