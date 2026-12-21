@@ -527,8 +527,8 @@
     hideResults();
     if (window.Tura && Tura.busy) return;
     if (Date.now() - openedAt < 800) return;
-    if (desk.matches) return; // on a wide screen a click on the map keeps the panel as it is
     closeSheet(); showMapTab();
+    if (desk.matches) deskFill();
   });
 
   // ---------- saved list ----------
@@ -576,6 +576,7 @@
     });
     $('emptyList').hidden = spots.length > 0;
     $('list').hidden = false;
+    if (document.body.classList.contains('folded')) setFold(false);
     document.dispatchEvent(new CustomEvent('tura:list'));
     setTab('Saved');
     syncCtl();
@@ -592,9 +593,13 @@
     $('panelToggle').title = on ? 'Show panel' : 'Hide panel';
     setTimeout(() => map.invalidateSize({ pan: false }), 220);
   };
-  $('panelToggle').onclick = () => setFold(!document.body.classList.contains('folded'));
-  if (localStorage.getItem('tura.fold')) setFold(true);
-  const deskFill = () => { if (desk.matches && $('sheet').hidden && $('list').hidden) openList(); };
+  $('panelToggle').onclick = () => {
+    const open = document.body.classList.contains('folded');
+    if (open && $('sheet').hidden && $('list').hidden) openList(); // shows the saved list and unfolds
+    else setFold(!open);
+  };
+  // Nothing open: fold the panel away so the map fills the screen.
+  const deskFill = () => { if (desk.matches && $('sheet').hidden && $('list').hidden) setFold(true); };
   desk.addEventListener('change', () => { map.invalidateSize(); deskFill(); });
   $('deskSaved').onclick = () => { if (document.body.classList.contains('folded')) setFold(false); closeSheet(); openList(); };
   $('closeSheet').onclick = () => { closeSheet(); deskFill(); };
