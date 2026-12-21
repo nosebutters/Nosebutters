@@ -1,9 +1,9 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v48';
+const APP = 'tura-app-v49';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=48', 'app.js?v=48', 'conditions.js?v=48', 'config.js?v=48', 'icons.js?v=48', 'access.js?v=48', 'slope.js?v=48', 'wxdetail.js?v=48', 'route.js?v=48', 'alerts.js?v=48', 'more.js?v=48', 'view3d.js?v=48', 'ux.js?v=48', 'vendor/qrcode.js', 'hike.js?v=48', 'models.js?v=48', 'skiday.js?v=48', 'i18n.js?v=48', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=48',
+const SHELL = ['./', 'index.html', 'style.css?v=49', 'app.js?v=49', 'conditions.js?v=49', 'config.js?v=49', 'icons.js?v=49', 'access.js?v=49', 'slope.js?v=49', 'wxdetail.js?v=49', 'route.js?v=49', 'alerts.js?v=49', 'more.js?v=49', 'view3d.js?v=49', 'ux.js?v=49', 'vendor/qrcode.js', 'hike.js?v=49', 'models.js?v=49', 'skiday.js?v=49', 'i18n.js?v=49', 'sync.js?v=49', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=49',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/favicon.svg?v=2', 'manifest.webmanifest'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod'];
 const MAX_TILES = 6000;
@@ -61,7 +61,7 @@ self.addEventListener('fetch', (e) => {
 
 // Background alerts (Android, installed app): avalanche level changes and fresh snow.
 self.window = self;
-try { importScripts('conditions.js?v=48', 'alerts.js?v=48'); } catch (e) { /* offline at install */ }
+try { importScripts('conditions.js?v=49', 'alerts.js?v=49'); } catch (e) { /* offline at install */ }
 self.addEventListener('periodicsync', (e) => {
   if (e.tag !== 'tura-alerts' || !self.TuraAlerts) return;
   e.waitUntil((async () => {

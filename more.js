@@ -105,6 +105,7 @@
   const TRIPS = 'tura.trips.v1';
   let trips = JSON.parse(localStorage.getItem(TRIPS) || '[]');
   const saveTrips = () => localStorage.setItem(TRIPS, JSON.stringify(trips));
+  document.addEventListener('tura:trips', () => { trips = JSON.parse(localStorage.getItem(TRIPS) || '[]'); const c = T.current(); if (c) drawTrips(c); });
   let dbP;
   const db = () => (dbP = dbP || new Promise((res, rej) => {
     const r = indexedDB.open('tura', 1);
