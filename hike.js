@@ -107,11 +107,11 @@
     try {
       const r = Math.max(25, Math.round(12 * 40075016 * Math.cos(latlng.lat * Math.PI / 180) / (256 * 2 ** map.getZoom())));   // about 12 px
       const q = `[out:json][timeout:20];way(around:${r},${latlng.lat.toFixed(5)},${latlng.lng.toFixed(5)})[highway];rel(bw)[route~"^(hiking|foot)$"];out geom 3;`;
-      const res = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-      if (!res.ok) return;
-      const j = await res.json();
+      T.toast('Looking for a marked trail here…');
+      const j = await window.overpass(q);
       const rels = (j.elements || []).filter((e) => e.type === 'relation');
-      if (!rels.length || T.busy) return;
+      if (!rels.length) return T.toast('No marked trail right there. Zoom in and click on the coloured line.');
+      if (T.busy) return;
       // Prefer local trails over very long ones (E8, Via Transilvanica...).
       const built = rels.map((rel) => {
         const ways = rel.members.filter((m) => m.type === 'way' && m.geometry && m.geometry.length > 1).map((m) => m.geometry.map((g) => [g.lat, g.lon]));

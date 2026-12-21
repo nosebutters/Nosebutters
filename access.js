@@ -9,6 +9,24 @@ window.Access = (() => {
     return 12742 * Math.asin(Math.sqrt(h));
   }
 
+  // The public Overpass servers are often busy or down, so try several in turn.
+  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+  window.overpass = async (q) => {
+    let lastErr;
+    for (let i = 0; i < OVERPASS.length; i++) {
+      const c = new AbortController(), timer = setTimeout(() => c.abort(), i === OVERPASS.length - 1 ? 25000 : 9000);
+      try {
+        const r = await fetch(OVERPASS[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: c.signal });
+        if (!r.ok) throw new Error('overpass ' + r.status);
+        const j = JSON.parse(await r.text());
+        if (!Array.isArray(j.elements)) throw new Error('overpass answer');
+        if (i > 0) OVERPASS.unshift(OVERPASS.splice(i, 1)[0]);   // remember the one that works
+        return j;
+      } catch (e) { lastErr = e; } finally { clearTimeout(timer); }
+    }
+    throw lastErr;
+  };
+
   // ---------- nearby places from OpenStreetMap (Overpass) ----------
   async function nearby(lat, lng) {
     const q = `[out:json][timeout:20];(
@@ -16,12 +34,7 @@ window.Access = (() => {
       nwr(around:12000,${lat},${lng})[emergency=mountain_rescue];
       nwr(around:6000,${lat},${lng})[amenity=parking][access!=private];
     );out center 80;`;
-    const r = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST', body: 'data=' + encodeURIComponent(q),
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-    });
-    if (!r.ok) throw new Error('overpass ' + r.status);
-    const j = await r.json();
+    const j = await window.overpass(q);
     const items = j.elements.map((e) => {
       const p = e.type === 'node' ? [e.lat, e.lon] : e.center ? [e.center.lat, e.center.lon] : null;
       if (!p) return null;
