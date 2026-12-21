@@ -120,7 +120,7 @@
     if (av && av.level >= 3) kit.push('Airbag if you have one');
 
     const near = AREAS.map((a) => ({ name: a[0], lat: a[1], lng: a[2], d: km([spot.lat, spot.lng], [a[1], a[2]]) })).sort((a, b) => a.d - b.d)[0];
-    return { q, s24, s72, s7, next72, bars, lastNight, tonight, start, turn, why, strip, loaded, load8, sunRows, cloud, kit, near, high };
+    return { gust48, tmax48, rain48, q, s24, s72, s7, next72, bars, lastNight, tonight, start, turn, why, strip, loaded, load8, sunRows, cloud, kit, near, high };
   }
 
   function roseSvg(on, col) {
@@ -140,8 +140,9 @@
   }
   function draw() {
     const on = T.mode() === 'ski' && data && cur;
-    sec.hidden = !on; if (!on) return;
+    sec.hidden = !on; if (!on) { if (data && cur) { window.TuraSki = { spot: cur, r: work(data, cur, av) }; } return; }
     const r = work(data, cur, av);
+    window.TuraSki = { spot: cur, r }; document.dispatchEvent(new CustomEvent('tura:skiday'));
     sec.textContent = '';
     const head = el('div', 'secHead'); head.append(el('h4', '', 'Ski day')); sec.append(head);
     const grid = el('div', 'sdGrid');
@@ -201,11 +202,16 @@
     } catch { /* not there */ }
   }
 
-  document.addEventListener('tura:spot', () => { data = null; av = null; yday = null; sec.hidden = true; });
-  document.addEventListener('tura:weather', async (e) => {
-    const spot = e.detail.spot; cur = spot;
+  document.addEventListener('tura:spot', () => { data = null; av = null; yday = null; sec.hidden = true; window.TuraSki = null; });
+  const onW = async (det) => {
+    const spot = det.spot; cur = spot;
     try { const d = await load(spot); if (cur === spot) { data = d; draw(); } } catch { /* stay hidden */ }
-  });
-  document.addEventListener('tura:avalanche', async (e) => { av = e.detail.a; draw(); const spot = cur; await yesterday(av); if (cur === spot) draw(); });
+  };
+  const onA = async (det) => { av = det.a; draw(); const spot = cur; await yesterday(av); if (cur === spot) draw(); };
+  document.addEventListener('tura:weather', (e) => onW(e.detail));
+  document.addEventListener('tura:avalanche', (e) => onA(e.detail));
+  // A spot opened from a link is already loading before this file runs.
+  if (T.lastW && T.current() === T.lastW.spot) onW(T.lastW);
+  if (T.lastA && T.current() === T.lastA.spot) onA(T.lastA);
   document.addEventListener('tura:mode', draw);
 })();

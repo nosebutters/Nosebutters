@@ -81,7 +81,9 @@
       if (!want && map.hasLayer(o.layer)) map.removeLayer(o.layer);
     });
     // keep overlays above the base map
-    Object.values(overlays).forEach((o) => map.hasLayer(o.layer) && o.layer.bringToFront && o.layer.bringToFront());
+    // order: shading and slope colours underneath, pistes and marked trails on top so they stay readable
+    ['shade', 'slope', 'ski', 'trails'].forEach((k) => { const o = overlays[k]; if (o && map.hasLayer(o.layer) && o.layer.bringToFront) o.layer.bringToFront(); });
+    document.dispatchEvent(new CustomEvent('tura:overlays'));
     slopeKey.hidden = !onIds.includes('slope');
   }
   applyOverlays();
@@ -529,7 +531,7 @@
       remember(spot, 'w', w);
       if (current !== spot) return;
       gotW = true; renderWeather(w, spot); setUpdated(Date.now());
-      document.dispatchEvent(new CustomEvent('tura:weather', { detail: { spot, w } }));
+      window.Tura.lastW = { spot, w }; document.dispatchEvent(new CustomEvent('tura:weather', { detail: { spot, w } }));
     }).catch(() => {
       if (current !== spot || gotW) return;
       if (!(old && old.w)) $('wxGrid').innerHTML = '<p class="muted">Weather needs an internet connection</p>';
@@ -538,7 +540,7 @@
       remember(spot, 'a', a);
       if (current !== spot) return;
       gotA = true; clearAvy(); renderAvalanche(a, spot);
-      document.dispatchEvent(new CustomEvent('tura:avalanche', { detail: { spot, a } }));
+      window.Tura.lastA = { spot, a }; document.dispatchEvent(new CustomEvent('tura:avalanche', { detail: { spot, a } }));
     }).catch(() => {
       if (current !== spot || gotA || (old && old.a)) return;
       $('avyName').textContent = '';
@@ -859,7 +861,7 @@
   // Shared with the feature modules (route.js, more.js).
   window.Tura = {
     map, busy: false, fold: (on) => { if (desk.matches) setFold(on); }, toast, el, ico, sq, persist, openSpot, closeSheet, openList, setBack: (v) => { backTo = v; },
-    mode: () => mode,
+    mode: () => mode, overlayIds: () => onIds,
     setMode: (m) => {
       mode = m; localStorage.setItem('tura.mode', m);
       document.body.classList.toggle('hike', m === 'hike');

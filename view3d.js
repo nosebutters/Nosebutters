@@ -25,16 +25,26 @@
     const dem = { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: lite ? 12 : 14, encoding: 'terrarium', attribution: 'Terrain: Mapzen, AWS' };
     return {
       version: 8,
-      sources: { base: { type: 'raster', tiles, tileSize: 256, maxzoom: 17, attribution }, dem, ...(lite ? {} : { dem2: dem }) },
+      sources: { base: { type: 'raster', tiles, tileSize: 256, maxzoom: 17, attribution }, dem,
+        trails: { type: 'raster', tiles: ['https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 17, attribution: '<a href="https://hiking.waymarkedtrails.org" target="_blank" rel="noopener">Waymarked Trails</a>' },
+        ski: { type: 'raster', tiles: ['https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 17, attribution: '<a href="https://www.opensnowmap.org" target="_blank" rel="noopener">OpenSnowMap</a>' }, ...(lite ? {} : { dem2: dem }) },
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': '#dfe8f0' } },
         { id: 'base', type: 'raster', source: 'base' },
-        ...(lite ? [] : [{ id: 'shade', type: 'hillshade', source: 'dem2', paint: { 'hillshade-exaggeration': 0.25, 'hillshade-shadow-color': '#0f2a44' } }])
+        ...(lite ? [] : [{ id: 'shade', type: 'hillshade', source: 'dem2', paint: { 'hillshade-exaggeration': 0.25, 'hillshade-shadow-color': '#0f2a44' } }]),
+        // The same overlays as on the flat map, draped over the terrain.
+        { id: 'ski', type: 'raster', source: 'ski', layout: { visibility: T.overlayIds().includes('ski') ? 'visible' : 'none' } },
+        { id: 'trails', type: 'raster', source: 'trails', paint: { 'raster-opacity': 0.9 }, layout: { visibility: T.overlayIds().includes('trails') ? 'visible' : 'none' } }
       ],
       terrain: { source: 'dem', exaggeration: 1.3 },
       sky: { 'sky-color': '#9cc7ee', 'horizon-color': '#e8f1f8', 'fog-color': '#e8f1f8', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.2 }
     };
   }
+
+  document.addEventListener('tura:overlays', () => {
+    if (!gl) return;
+    try { ['ski', 'trails'].forEach((k) => { if (gl.getLayer(k)) gl.setLayoutProperty(k, 'visibility', T.overlayIds().includes(k) ? 'visible' : 'none'); }); } catch (e) { /* style still loading */ }
+  });
 
   function drawMarkers() {
     markers.forEach((m) => m.remove()); markers = [];

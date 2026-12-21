@@ -4,7 +4,7 @@
   const { el } = T;
   const MODELS = [['ecmwf_ifs025', 'ECMWF', 'European'], ['icon_seamless', 'ICON', 'German'], ['gfs_seamless', 'GFS', 'American'], ['meteofrance_seamless', 'ARPEGE', 'French']];
   const box = el('details', 'modBox'); box.id = 'modBox'; box.hidden = true;
-  document.getElementById('wxBlock').append(box);
+  document.getElementById('wxdDayTitle').before(box); box.open = true;
   box.addEventListener('click', (e) => e.stopPropagation());
   const cache = new Map();
   let cur = null, data = null;
@@ -59,16 +59,18 @@
       const day = i === 0 ? 'today' : new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long' });
       if (hi - lo >= 5 && hi >= 2 * Math.max(lo, 1)) notes.push(`${day}: ${Math.round(lo)} to ${Math.round(hi)} ${unit}`);
     });
-    const sum = el('summary', 'modHead'); sum.append(el('h4', 'hikeH', 'Compare forecasts'), el('small', notes.length ? 'warn' : 'ok', notes.length ? 'Models disagree ›' : 'Models agree ›'));
+    const sum = el('summary', 'modHead'); sum.append(el('h4', 'hikeH', 'Compare forecasts'), el('small', notes.length ? 'warn' : 'ok', notes.length ? 'Models disagree' : 'Models agree'));
     box.prepend(sum);
     box.append(el('small', 'modUnit', hike ? 'Top number: rain or snow in mm. Small number: gusts in km/h.' : 'Top number: new snow in cm. Small number: gusts in km/h.'));
     box.append(el('p', 'modNote ' + (notes.length ? 'warn' : ''), notes.length ? `The models disagree for ${notes.join('; ')}. Treat that forecast as uncertain.` : 'The models agree fairly well, so this forecast is quite reliable.'));
   }
 
   document.addEventListener('tura:spot', () => { data = null; box.hidden = true; });
-  document.addEventListener('tura:weather', async (e) => {
-    const spot = e.detail.spot; cur = spot;
+  const onW = async (det) => {
+    const spot = det.spot; cur = spot;
     try { const d = await load(spot); if (cur === spot) { data = d; draw(); } } catch { /* leave the box hidden */ }
-  });
+  };
+  document.addEventListener('tura:weather', (e) => onW(e.detail));
+  if (T.lastW && T.current() === T.lastW.spot) onW(T.lastW);
   document.addEventListener('tura:mode', draw);
 })();

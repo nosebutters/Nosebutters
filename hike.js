@@ -5,10 +5,12 @@
   const $ = (id) => document.getElementById(id);
 
   // ---------- dangers for hikers ----------
-  const box = el('div', 'hikeBox'); box.id = 'hikeBox'; box.hidden = true;
-  $('wxBlock').append(box);
-  box.addEventListener('click', (e) => e.stopPropagation());
-  let last = null;
+  // Its own section at the bottom of the card, just above the notes.
+  const box = el('div', 'sec hikeBox'); box.id = 'hikeBox'; box.hidden = true;
+  $('sheet').append(box);
+  // Notes go last of all.
+  $('sheet').append($('spotNotes').closest('.sec'));
+  let last = null, lastAv = null;
   const hhmm = (t) => t.slice(11, 16);
 
   function dangers(w, spot) {
@@ -56,17 +58,48 @@
     return { level: season[0], text: season[1], news: `https://news.google.com/search?q=${q}&hl=ro&gl=RO&ceid=RO:ro` };
   }
 
+  // Ski touring has its own list: avalanche, loaded slopes, wet snow, wind, whiteout.
+  function skiDangers(w, spot) {
+    const out = [], a = lastAv, sk = window.TuraSki && window.TuraSki.spot === spot ? window.TuraSki.r : null;
+    const hrs = w.hours || [];
+    if (a && a.kind === 'rating') {
+      if (a.level >= 4) out.push([3, `Avalanche danger ${a.level}: ${a.levelName}`, 'Stay off and away from steep slopes. Natural avalanches are likely.']);
+      else if (a.level === 3) out.push([3, 'Avalanche danger 3: considerable', 'Most accidents happen at this level. Keep to slopes under 30° and away from run-out zones.']);
+      else if (a.level === 2) out.push([1, 'Avalanche danger 2: moderate', 'Careful on steep slopes in the aspects and heights named in the bulletin.']);
+      if (a.tendency === 'increasing') out.push([2, 'Avalanche danger rising tomorrow', 'Conditions are getting worse, not better.']);
+    } else out.push([1, 'No avalanche bulletin for this area', 'You have to judge the snowpack yourself.']);
+    if (sk) {
+      if (sk.loaded.length) out.push([2, `Fresh wind slabs on ${sk.loaded.join(', ')} slopes`, 'The wind of the last 48 hours loaded these faces. Watch for cracks and hollow sounds.']);
+      if (/Wet/.test(sk.q[0])) out.push([3, 'Wet snow, no overnight freeze', 'Wet slides become likely as the day warms. Finish early, avoid steep sunny slopes.']);
+      else if (/crust|corn/i.test(sk.q[0])) out.push([1, 'Hard, icy snow in the morning', 'A slip on a steep frozen slope is hard to stop. Ski crampons help.']);
+      if (sk.gust48 >= 50) out.push([1, 'Cornices on the ridges', 'Recent strong wind built overhangs. Stay well back from ridge edges.']);
+      if (sk.s24 >= 20) out.push([3, `${Math.round(sk.s24)} cm of new snow in 24 hours`, 'The new snow has not bonded yet. Avoid steep slopes for a day or two.']);
+    }
+    const gust = Math.max(0, ...hrs.slice(0, 12).map((h) => h.gust || 0));
+    if (gust >= 70) out.push([3, `Storm gusts up to ${Math.round(gust)} km/h`, 'Ridges and summits are dangerous. Snow is being moved fast.']);
+    else if (gust >= 50) out.push([2, `Strong gusts up to ${Math.round(gust)} km/h`, 'Hard going on ridges. New wind slabs are forming.']);
+    const snowing = hrs.slice(0, 8).reduce((s, h) => s + (h.snow || 0), 0);
+    if ((w.visibility != null && w.visibility < 1000) || snowing >= 5) out.push([2, 'Whiteout likely', 'Flat light and poor visibility. Hard to read the slope or find the way down.']);
+    if (w.feels != null && w.feels <= -18) out.push([2, `Feels like ${Math.round(w.feels)}°`, 'Frostbite risk on bare skin within minutes. Cover face and hands.']);
+    if (w.snowDepth != null && w.snowDepth < 0.3) out.push([1, `Thin snow cover, about ${Math.round(w.snowDepth * 100)} cm`, 'Rocks and dwarf pine just under the surface, especially on the way down.']);
+    const storm = hrs.find((h) => h.code >= 95);
+    if (storm) out.push([3, `Thunderstorm expected around ${hhmm(storm.time)}`, 'Be off ridges and summits before then.']);
+    if (w.sun && w.sun.set) { const left = (new Date(w.sun.set) - Date.now()) / 3600e3; if (left > 0 && left < 2.5) out.push([left < 1.5 ? 2 : 1, `Dark in ${left < 1 ? Math.round(left * 60) + ' min' : left.toFixed(1) + ' h'}`, `Sunset at ${hhmm(w.sun.set)}. Have a head torch.`]); }
+    return out.sort((x, y) => y[0] - x[0]);
+  }
+
   function draw() {
-    const on = T.mode() === 'hike' && last;
+    const on = !!last;
     box.hidden = !on; if (!on) return;
+    const hike = T.mode() === 'hike';
     box.textContent = '';
-    box.append(el('h4', 'hikeH', 'Dangers for hikers'));
-    const list = dangers(last.w, last.spot);
+    const head = el('div', 'secHead'); head.append(el('h4', '', hike ? 'Dangers for hikers' : 'Dangers for ski touring')); box.append(head);
+    const list = hike ? dangers(last.w, last.spot) : skiDangers(last.w, last.spot);
     if (!list.length) box.append(el('p', 'hikeOk', 'Nothing notable in the next 12 hours.'));
     list.forEach(([sev, title, text]) => {
       const r = el('div', `hikeRow s${sev}`); r.append(el('i', 'hikeDot'), el('b', '', title), el('span', '', text)); box.append(r);
     });
-    const b = bears(last.spot);
+    const b = hike ? bears(last.spot) : null;
     if (b) {
       const r = el('div', 'hikeRow bear'); r.append(el('i', 'hikeDot'), el('b', '', `Bear country · ${b.level.toLowerCase()} activity this month`),
         el('span', '', `${b.text} Make noise, hike in a group, keep food packed away. If you see one, back away slowly and call 112.`));
@@ -76,7 +109,11 @@
     const w = el('a', 'link hikeWarn', 'Official weather warnings (Meteo Romania) ›'); w.href = 'https://www.meteoromania.ro/avertizari/'; w.target = '_blank'; w.rel = 'noopener';
     box.append(w);
   }
+  document.addEventListener('tura:spot', () => { last = null; lastAv = null; box.hidden = true; });
   document.addEventListener('tura:weather', (e) => { last = e.detail; draw(); });
+  document.addEventListener('tura:avalanche', (e) => { lastAv = e.detail.a; draw(); });
+  document.addEventListener('tura:skiday', draw);
+  if (T.lastW && T.current() === T.lastW.spot) { last = T.lastW; if (T.lastA && T.lastA.spot === last.spot) lastAv = T.lastA.a; draw(); }
   document.addEventListener('tura:mode', draw);
 
   // ---------- click a marked trail to make a route from it ----------

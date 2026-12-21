@@ -1,9 +1,9 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v32';
+const APP = 'tura-app-v33';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=32', 'app.js?v=32', 'conditions.js?v=32', 'config.js?v=32', 'icons.js?v=32', 'access.js?v=32', 'slope.js?v=32', 'wxdetail.js?v=32', 'route.js?v=32', 'alerts.js?v=32', 'more.js?v=32', 'view3d.js?v=32', 'ux.js?v=32', 'hike.js?v=32', 'models.js?v=32', 'skiday.js?v=32', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=32',
+const SHELL = ['./', 'index.html', 'style.css?v=33', 'app.js?v=33', 'conditions.js?v=33', 'config.js?v=33', 'icons.js?v=33', 'access.js?v=33', 'slope.js?v=33', 'wxdetail.js?v=33', 'route.js?v=33', 'alerts.js?v=33', 'more.js?v=33', 'view3d.js?v=33', 'ux.js?v=33', 'hike.js?v=33', 'models.js?v=33', 'skiday.js?v=33', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=33',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod'];
 const MAX_TILES = 6000;
@@ -61,7 +61,7 @@ self.addEventListener('fetch', (e) => {
 
 // Background alerts (Android, installed app): avalanche level changes and fresh snow.
 self.window = self;
-try { importScripts('conditions.js?v=32', 'alerts.js?v=32'); } catch (e) { /* offline at install */ }
+try { importScripts('conditions.js?v=33', 'alerts.js?v=33'); } catch (e) { /* offline at install */ }
 self.addEventListener('periodicsync', (e) => {
   if (e.tag !== 'tura-alerts' || !self.TuraAlerts) return;
   e.waitUntil((async () => {
