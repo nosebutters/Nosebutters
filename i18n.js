@@ -1,0 +1,182 @@
+/* Romanian option. The app is written in English; when Romanian is on, visible text is swapped
+   using the list below (whole phrases first, then patterns for text with numbers in it).
+   Bulletin text from Meteo Romania is already Romanian and is left as it is. */
+(() => {
+  const T = window.Tura; if (!T) return;
+  const KEY = 'tura.lang';
+  const RO = {
+    // header, tabs, buttons
+    'Saved': 'Salvate', 'Map': 'Hartă', 'Layers': 'Straturi', 'Me': 'Eu', 'Route': 'Traseu', 'Ski': 'Schi', 'Hike': 'Drumeție',
+    'Search a peak, hut, village': 'Caută un vârf, o cabană, un sat', 'Back': 'Înapoi', '‹ Back': '‹ Înapoi', 'Close': 'Închide', 'Open': 'Deschide', 'Call': 'Sună',
+    'Save': 'Salvează', 'Delete': 'Șterge', 'Edit': 'Editează', 'Done': 'Gata', 'Start over': 'De la capăt', 'Undo': 'Anulează', 'Cancel': 'Renunță', 'Show': 'Arată', 'Dismiss': 'Ascunde',
+    'Compare': 'Compară', 'Alerts': 'Alerte', 'Details ›': 'Detalii ›', 'Restore': 'Restaurează', 'Save to file': 'Salvează în fișier', 'Backup': 'Copie de rezervă',
+    '+ Draw': '+ Desenează', 'Load GPX': 'Încarcă GPX', 'GPX ↓': 'GPX ↓', 'Close route': 'Închide traseul', 'Follow trails': 'Urmează potecile', 'Show ▴': 'Arată ▴',
+    'Name this route': 'Numele traseului', 'Name this spot': 'Numele locului', 'Folder': 'Dosar', 'Your notes': 'Notițele tale', 'Approach, parking, conditions': 'Acces, parcare, condiții',
+    'Routes': 'Trasee', 'A–Z': 'A–Z', 'Nearest to map centre': 'Cele mai apropiate de centrul hărții', 'Nearest to me': 'Cele mai apropiate de mine', 'No folder': 'Fără dosar',
+    // layers
+    'Topo': 'Topo', 'Terrain': 'Relief', 'Satellite': 'Satelit', 'Marked hiking trails': 'Trasee marcate', 'Ski pistes and touring routes': 'Pârtii și trasee de tură',
+    'Hill shading': 'Umbrire relief', 'Steep slopes (30°+)': 'Pante abrupte (30°+)', 'Dark mode': 'Mod întunecat', 'Language': 'Limba', 'Show on top': 'Afișează deasupra',
+    // weather
+    'Today, hour by hour': 'Azi, oră cu oră', 'Hour by hour': 'Oră cu oră', 'Next 7 days': 'Următoarele 7 zile', 'Now': 'Acum', 'Today': 'Azi', 'Tomorrow': 'Mâine', 'Yesterday': 'Ieri',
+    'Temperature': 'Temperatură', 'Wind here': 'Vânt aici', 'Snow depth': 'Strat de zăpadă', 'Freezing level': 'Izoterma 0°', 'Visibility': 'Vizibilitate', 'Daylight': 'Lumină naturală',
+    'Feels like': 'Resimțită', 'UV index': 'Indice UV', 'Rain or snow chance today': 'Șanse de precipitații azi', 'Rain': 'Ploaie', 'Snow': 'Ninsoare', 'Wind gusts': 'Rafale',
+    'Clear': 'Senin', 'Mostly clear': 'Mai mult senin', 'Partly cloudy': 'Parțial noros', 'Cloudy': 'Noros', 'Fog': 'Ceață', 'Drizzle': 'Burniță', 'Showers': 'Averse',
+    'Snow showers': 'Averse de ninsoare', 'Thunderstorm': 'Furtună', 'Saved copy': 'Copie salvată', 'Updated just now': 'Actualizat acum',
+    'Compare forecasts': 'Compară prognozele', 'Models agree': 'Modelele sunt de acord', 'Models disagree': 'Modelele nu sunt de acord',
+    'European': 'European', 'German': 'German', 'American': 'American', 'French': 'Francez',
+    'The models agree fairly well, so this forecast is quite reliable.': 'Modelele sunt destul de apropiate, deci prognoza e de încredere.',
+    // avalanche
+    'Avalanche': 'Avalanșe', 'Low': 'Redus', 'Moderate': 'Moderat', 'Considerable': 'Însemnat', 'High': 'Ridicat', 'Very high': 'Foarte ridicat', 'No rating': 'Fără nivel',
+    'Snowpack': 'Strat de zăpadă', 'How often': 'Cât de des', 'Size': 'Mărime', 'Weak': 'Slab', 'Very weak': 'Foarte slab', 'Fair': 'Mediu', 'Good': 'Bun',
+    'Isolated': 'Izolat', 'Some slopes': 'Unele pante', 'Many slopes': 'Multe pante', 'Small': 'Mică', 'Medium': 'Medie', 'Large': 'Mare', 'Very large': 'Foarte mare', 'Extreme': 'Extremă',
+    'All aspects': 'Toate expozițiile', 'All heights': 'Toate altitudinile', 'Full bulletin text': 'Textul complet al buletinului', 'No bulletin here': 'Fără buletin aici',
+    'Wet snow': 'Zăpadă umedă', 'Wind slabs': 'Plăci de vânt', 'New snow': 'Zăpadă proaspătă', 'Weak layers': 'Straturi slabe', 'Gliding snow': 'Alunecare de zăpadă', 'Cornices': 'Cornișe',
+    'Steady tomorrow': 'Stabil mâine', 'Rising tomorrow': 'În creștere mâine', 'Easing tomorrow': 'În scădere mâine', 'Meteo Romania bulletin (PDF)': 'Buletin Meteo România (PDF)',
+    // best day, access, trips
+    'Best day this week': 'Cea mai bună zi din săptămână', 'Access': 'Acces', 'Drive there': 'Condu până acolo', 'Nearest hut': 'Cea mai apropiată cabană', 'Nearest parking': 'Cea mai apropiată parcare',
+    'Emergency': 'Urgență', 'Salvamont': 'Salvamont', 'Mountain rescue · 0725 826 668': 'Salvamont · 0725 826 668', 'Live road reports': 'Rapoarte live de pe drum',
+    'Closures, snow, accidents reported by drivers · Waze': 'Închideri, zăpadă, accidente raportate de șoferi · Waze', 'Traffic and closed roads': 'Trafic și drumuri închise',
+    'Live traffic map around here · Google Maps': 'Harta traficului în zonă · Google Maps', 'Infotrafic news': 'Știri Infotrafic', 'Trip log': 'Jurnal de ture', '+ Log a trip': '+ Adaugă o tură',
+    'No trips yet.': 'Nicio tură încă.', 'Save trip': 'Salvează tura', 'Webcams near here ›': 'Camere web în zonă ›', 'Snow depth map ›': 'Harta stratului de zăpadă ›',
+    // ski day
+    'Ski day': 'Zi de tură', 'Snow quality': 'Calitatea zăpezii', 'New snow, cm a day': 'Zăpadă nouă, cm pe zi', 'Overnight refreeze': 'Înghețul din timpul nopții', 'Timing': 'Program',
+    'Wind-loaded slopes': 'Pante încărcate de vânt', 'Sun on the slopes': 'Soare pe pante', 'Avalanche trend': 'Tendința avalanșelor', 'Take with you': 'Ia cu tine', 'Pack for today': 'De luat azi',
+    'Fallback: nearest ski area': 'Variantă: cea mai apropiată pârtie', 'Webcams ›': 'Camere web ›', 'Slopes open? ›': 'Pârtii deschise? ›', 'Hour · speed · from · feels like': 'Ora · viteză · din · resimțită',
+    'When each face is in the sun today': 'Când e fiecare versant la soare azi', 'Froze last night': 'A înghețat azi-noapte', 'No freeze last night': 'Nu a înghețat azi-noapte',
+    'Powder': 'Zăpadă pufoasă', 'Wind-packed': 'Tasată de vânt', 'Rain crust': 'Crustă de ploaie', 'Wet and heavy': 'Umedă și grea', 'Morning crust': 'Crustă de dimineață',
+    'Spring snow (corn)': 'Zăpadă de primăvară', 'Wet, no refreeze': 'Umedă, fără îngheț', 'A little fresh snow': 'Puțină zăpadă proaspătă', 'Old, firm snow': 'Zăpadă veche, tare',
+    'None obvious': 'Niciuna evidentă', 'Sunny': 'Însorit', 'Sun through cloud': 'Soare printre nori', 'Overcast, little direct sun': 'Înnorat, puțin soare direct', 'in shade all day': 'la umbră toată ziua',
+    'Transceiver, shovel, probe': 'Detector, lopată, sondă', 'Ski crampons': 'Harșeisen', 'Crampons and ice axe for steep parts': 'Colțari și piolet pentru porțiunile abrupte',
+    'Goggles (flat light)': 'Ochelari de schi (lumină plată)', 'Sun cream and sunglasses': 'Cremă și ochelari de soare', 'Head torch (short day)': 'Frontală (zi scurtă)', 'Airbag if you have one': 'Rucsac airbag, dacă ai',
+    // dangers
+    'Dangers for ski touring': 'Pericole pentru tura de schi', 'Dangers for hikers': 'Pericole pentru drumeție', 'Official weather warnings (Meteo Romania) ›': 'Avertizări oficiale (Meteo România) ›',
+    'Nothing notable in the next 12 hours.': 'Nimic deosebit în următoarele 12 ore.', 'Recent bear news near here ›': 'Știri recente despre urși în zonă ›', 'Whiteout likely': 'Probabil vizibilitate zero',
+    'Cornices on the ridges': 'Cornișe pe creste', 'Avalanche danger rising tomorrow': 'Pericolul de avalanșă crește mâine', 'Ice possible on the path': 'Posibil gheață pe potecă', 'A wet day': 'O zi ploioasă',
+    'Hard, icy snow in the morning': 'Zăpadă tare, înghețată dimineața', 'Wet snow, no overnight freeze': 'Zăpadă umedă, fără îngheț peste noapte', 'Thunderstorms tomorrow': 'Furtuni mâine',
+    'No avalanche bulletin for this area': 'Nu există buletin nivologic pentru zona aceasta', 'You have to judge the snowpack yourself.': 'Trebuie să evaluezi singur stratul de zăpadă.',
+    'Hard going on ridges. New wind slabs are forming.': 'Greu pe creste. Se formează plăci de vânt noi.', 'Hard going on ridges and summits.': 'Greu pe creste și vârfuri.',
+    'Be off ridges and summits before then.': 'Coboară de pe creste și vârfuri înainte de atunci.', 'Recent strong wind built overhangs. Stay well back from ridge edges.': 'Vântul puternic a format cornișe. Stai departe de marginea crestei.',
+    'Rocks and dwarf pine just under the surface, especially on the way down.': 'Pietre și jnepeni chiar sub zăpadă, mai ales la coborâre.',
+    'Careful on steep slopes in the aspects and heights named in the bulletin.': 'Atenție pe pantele abrupte cu expozițiile și altitudinile din buletin.',
+    'The wind of the last 48 hours loaded these faces. Watch for cracks and hollow sounds.': 'Vântul din ultimele 48 de ore a încărcat acești versanți. Atenție la fisuri și sunete de gol.',
+    'The wind of the last 48 hours dropped snow on these faces. Slabs are most likely there.': 'Vântul din ultimele 48 de ore a depus zăpadă pe acești versanți. Acolo sunt cele mai probabile plăci.',
+    'Too little wind in the last 48 hours to move much snow.': 'Prea puțin vânt în ultimele 48 de ore pentru a muta zăpada.',
+    'Markings can be buried. Winter boots, gaiters, maybe spikes or snowshoes.': 'Marcajele pot fi acoperite. Bocanci de iarnă, parazăpezi, poate microcolțari sau rachete.',
+    'Easy to lose the path. Keep to the markings.': 'Poteca se pierde ușor. Ține-te de marcaje.', 'Exposed ridges are dangerous in this wind.': 'Crestele expuse sunt periculoase pe vântul acesta.',
+    // route
+    'Distance': 'Distanță', 'Up': 'Urcare', 'Down': 'Coborâre', 'Hiking time ≈': 'Timp de mers ≈', 'Ski tour time ≈': 'Timp de tură ≈', 'Steepest': 'Cea mai abruptă', 'Highest point': 'Punctul cel mai înalt',
+    'Move along the profile to see it on the map': 'Mergi de-a lungul profilului ca să vezi pe hartă', 'Full conditions at the top ›': 'Condițiile complete în vârf ›',
+    'Getting heights…': 'Se încarcă altitudinile…', 'Getting conditions for this route…': 'Se încarcă condițiile traseului…', 'Empty route': 'Traseu gol', 'Route saved': 'Traseu salvat', 'Route deleted': 'Traseu șters',
+    'Click or tap the map to add points. Drag a point to move it, right-click it to remove it.': 'Apasă pe hartă ca să adaugi puncte. Trage un punct ca să-l muți, click dreapta ca să-l ștergi.',
+    'Trail loaded as a route. Press Save to keep it.': 'Poteca a fost încărcată ca traseu. Apasă Salvează ca s-o păstrezi.', 'Looking for a marked trail here…': 'Caut o potecă marcată aici…',
+    // misc
+    'Removed from saved': 'Șters din salvate', 'Link copied': 'Link copiat', 'Could not get your location': 'Nu am putut afla locația ta', 'New version of Tura · tap to refresh': 'Versiune nouă Tura · apasă pentru reîncărcare',
+    'light wind': 'vânt slab', 'moderate wind': 'vânt moderat', 'strong wind': 'vânt puternic', 'stormy wind': 'vânt de furtună',
+    'good visibility': 'vizibilitate bună', 'limited visibility': 'vizibilitate redusă', 'poor visibility': 'vizibilitate slabă',
+    'Wind at ridge height, km/h': 'Vânt pe creastă, km/h', 'Drive there · tap “Me” for the time': 'Condu până acolo · apasă „Eu” pentru durată',
+    'No known seasonal closures': 'Fără închideri sezoniere cunoscute', 'check before you go': 'verifică înainte de plecare',
+    'Webcams near here': 'Camere web în zonă', 'Live pictures from huts, resorts and villages': 'Imagini live de la cabane, stațiuni și sate', 'Snow depth map': 'Harta stratului de zăpadă',
+    'Snow cover around this spot': 'Stratul de zăpadă din jurul locului', 'Closed national roads and winter restrictions (Poliția Română via Digi24)': 'Drumuri naționale închise și restricții de iarnă (Poliția Română prin Digi24)',
+    'No routes yet. Draw one on the map or load a GPX file.': 'Niciun traseu încă. Desenează unul pe hartă sau încarcă un fișier GPX.',
+    'Your spots, routes and trips live only on this device. Save a backup file to keep them safe or to move them to another phone or PC.': 'Locurile, traseele și turele tale sunt doar pe acest dispozitiv. Salvează o copie ca să nu le pierzi sau ca să le muți pe alt telefon sau PC.',
+    'Nearest hut': 'Cea mai apropiată cabană', 'Mountain hut': 'Cabană', 'Parking': 'Parcare', 'Salvamont post': 'Punct Salvamont',
+    'No places found': 'Niciun loc găsit', 'Search needs an internet connection': 'Căutarea are nevoie de internet', 'Unnamed spot': 'Loc fără nume', 'Hide panel': 'Ascunde panoul', 'Show panel': 'Arată panoul'
+  };
+  const DAYS = { Mon: 'Lun', Tue: 'Mar', Wed: 'Mie', Thu: 'Joi', Fri: 'Vin', Sat: 'Sâm', Sun: 'Dum', Monday: 'luni', Tuesday: 'marți', Wednesday: 'miercuri', Thursday: 'joi', Friday: 'vineri', Saturday: 'sâmbătă', Sunday: 'duminică' };
+  const DIR = { N: 'N', NE: 'NE', E: 'E', SE: 'SE', S: 'S', SW: 'SV', W: 'V', NW: 'NV' };
+  // Patterns for text with numbers or names in it.
+  const PAT = [
+    [/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/, (m, d) => DAYS[d]],
+    [/^(Low|Moderate|Considerable|High|Very high) avalanche danger$/, (m, l) => `Pericol de avalanșă ${RO[l].toLowerCase()}`],
+    [/^(\d+) cm in three days on an older base\.$/, (m, n) => `${n} cm în trei zile peste un strat mai vechi.`],
+    [/^(\d+) cm in three days, cold and little wind since\.$/, (m, n) => `${n} cm în trei zile, de atunci frig și vânt slab.`],
+    [/^Only (\d+) cm in the last week\.$/, (m, n) => `Doar ${n} cm în ultima săptămână.`], [/^No new snow for a week\.$/, () => 'Fără zăpadă nouă de o săptămână.'],
+    [/^valid until (\w+)[\s,]+(\d\d:\d\d)$/, (m, d, t) => `valabil până ${DAYS[d] || d} ${t}`],
+    [/^(.+): likely closed now$/, (m, r) => `${r}: probabil închis acum`],
+    [/^Why (\w+): (.+)\. Scored from wind, precipitation, sunshine and avalanche level\.$/, (m, d, w) => `De ce ${d === 'today' ? 'azi' : DAYS[d] || d}: ${w.split(', ').map((x) => WHY[x] || x).join(', ')}. Scor din vânt, precipitații, soare și nivelul de avalanșă.`],
+    [/^Updated (\d+) (min|h) ago$/, (m, n, u) => `Actualizat acum ${n} ${u === 'min' ? 'min' : 'h'}`],
+    [/^Above (\d+) m$/, (m, n) => `Peste ${n} m`], [/^Below (\d+) m$/, (m, n) => `Sub ${n} m`],
+    [/^Wind at ~(\d+) m$/, (m, n) => `Vânt la ~${n} m`], [/^Snow line ≈$/, () => 'Limita zăpezii ≈'], [/^Clouds from ≈$/, () => 'Nori de la ≈'],
+    [/^New snow 24 h$/, () => 'Zăpadă nouă 24 h'], [/^Wind, gusts (\d+)$/, (m, n) => `Vânt, rafale ${n}`],
+    [/^(.+), gusts (\d+)$/, (m, w, n) => `${RO[w] || w}, rafale ${n}`],
+    [/^Daylight (\d\d:\d\d)–(\d\d:\d\d)$/, (m, a, b) => `Lumină ${a}–${b}`],
+    [/^(\d+) cm last 7 days$/, (m, n) => `${n} cm în ultimele 7 zile`],
+    [/^(\d+) cm last 3 days · (\d+) cm coming in 3 days$/, (m, a, b) => `${a} cm în ultimele 3 zile · ${b} cm în următoarele 3`],
+    [/^Start (\d\d:\d\d) · turn back (\d\d:\d\d)$/, (m, a, b) => `Pornire ${a} · întoarcere ${b}`],
+    [/^Turn back because two hours before dark\.$/, () => 'Întoarce-te cu două ore înainte de întuneric.'],
+    [/^Turn back because gusts reach (\d+) km\/h\.$/, (m, n) => `Întoarce-te: rafalele ajung la ${n} km/h.`],
+    [/^Turn back because the snow turns wet in the sun\.$/, () => 'Întoarce-te: zăpada se înmoaie la soare.'],
+    [/^Turn back because heavy snowfall starts\.$/, () => 'Întoarce-te: începe ninsoarea puternică.'],
+    [/^(Strong|Moderate|Light), up to (\d+)$/, (m, a, n) => `${{ Strong: 'Puternic', Moderate: 'Moderat', Light: 'Slab' }[a]}, până la ${n}`],
+    [/^Strong gusts up to (\d+) km\/h$/, (m, n) => `Rafale puternice de până la ${n} km/h`], [/^Storm gusts up to (\d+) km\/h$/, (m, n) => `Rafale de furtună de până la ${n} km/h`],
+    [/^Thunderstorm expected around (\d\d:\d\d)$/, (m, t) => `Furtună așteptată în jurul orei ${t}`],
+    [/^Fresh wind slabs on (.+) slopes$/, (m, d) => `Plăci de vânt noi pe versanții ${d.split(', ').map((x) => DIR[x] || x).join(', ')}`],
+    [/^Avalanche danger (\d): (.+)$/, (m, n, w) => `Pericol de avalanșă ${n}: ${(RO[w.replace(/^./, (c) => c.toUpperCase())] || w).toLowerCase()}`],
+    [/^Thin snow cover, about (\d+) cm$/, (m, n) => `Strat subțire de zăpadă, cam ${n} cm`],
+    [/^Snow on the ground, about (\d+) cm$/, (m, n) => `Zăpadă pe jos, cam ${n} cm`],
+    [/^Feels like (-?\d+)°$/, (m, n) => `Resimțită ${n}°`], [/^Freezing above about (\d+) m\.$/, (m, n) => `Îngheț peste aproximativ ${n} m.`],
+    [/^Dark in (.+)$/, (m, t) => `Se întunecă în ${t}`], [/^Sunset at (\d\d:\d\d)\. Have a head torch\.$/, (m, t) => `Apusul la ${t}. Ia frontala.`],
+    [/^Last night: (.+) · Tonight: (.+)$/, (m, a, b) => `Azi-noapte: ${fz(a)} · Diseară: ${fz(b)}`],
+    [/^Level (\d), (.+)$/, (m, n, t) => `Nivel ${n}, ${trend(t)}`], [/^(Up|Down) from (\d) to (\d), (.+)$/, (m, u, a, b, t) => `${u === 'Up' ? 'Crește' : 'Scade'} de la ${a} la ${b}, ${trend(t)}`],
+    [/^(\d+) km away in a straight line$/, (m, n) => `La ${n} km în linie dreaptă`],
+    [/^Bear country · (.+) activity this month$/, (m, l) => `Zonă cu urși · activitate ${{ low: 'redusă', medium: 'medie', raised: 'crescută', high: 'ridicată' }[l] || l} luna aceasta`],
+    [/^Steepest · (\d+) m over 30°$/, (m, n) => `Cea mai abruptă · ${n} m peste 30°`], [/^(.+) at the top$/, (m, w) => `${RO[w] || w} în vârf`],
+    [/^new snow 24 h$/, () => 'zăpadă nouă 24 h'], [/^snow depth$/, () => 'strat de zăpadă'], [/^wind (N|NE|E|SE|S|SW|W|NW)$/, (m, d) => `vânt ${DIR[d]}`]
+  ];
+  const WHY = { 'storm gusts': 'rafale de furtună', 'strong gusts': 'rafale puternice', gusty: 'vânt în rafale', 'likely rain/snow': 'probabil precipitații', fog: 'ceață', thunderstorms: 'furtuni', sunny: 'însorit', 'calm and dry': 'calm și uscat', 'fresh snow from the day before': 'zăpadă proaspătă din ziua dinainte', 'fresh snow on the path': 'zăpadă proaspătă pe potecă' };
+  const fz = (t) => t.replace('froze hard', 'îngheț puternic').replace('light freeze', 'îngheț slab').replace('no freeze', 'fără îngheț');
+  const trend = (t) => ({ 'rising tomorrow': 'crește mâine', 'easing tomorrow': 'scade mâine', 'steady tomorrow': 'stabil mâine', 'no trend given': 'fără tendință' }[t] || t);
+
+  const back = new WeakMap();   // original English for each node, so switching back works
+  function one(p) {
+    if (RO[p]) return RO[p];
+    for (const [re, fn] of PAT) { const m = p.match(re); if (m) return fn(...m); }
+    const n = p.match(/^Nearest hut$/); return n ? RO[p] : p;
+  }
+  function tr(s) {
+    const k = s.trim(); if (!k) return null;
+    if (RO[k]) return s.replace(k, RO[k]);
+    for (const [re, fn] of PAT) { const m = k.match(re); if (m) return s.replace(k, fn(...m)); }
+    // Text made of parts ("Rodnei · 2303 m · Saved"): translate each part.
+    if (k.includes(' · ')) {
+      let changed = false;
+      const out = k.split(' · ').map((p) => { const t = one(p); if (t !== p) changed = true; return t; }).join(' · ');
+      if (changed) return s.replace(k, out);
+    }
+    return null;
+  }
+  let on = false, busy = false;
+  const ATTRS = ['placeholder', 'title', 'aria-label'];
+  function walk(root) {
+    if (!on || busy) return; busy = true;
+    try {
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentElement.tagName)) || n.parentElement.closest('.avyMore, .leaflet-control-attribution') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+      for (let n = w.nextNode(); n; n = w.nextNode()) { const t = tr(n.nodeValue); if (t && t !== n.nodeValue) { back.set(n, n.nodeValue); n.nodeValue = t; } }
+      (root.querySelectorAll ? root.querySelectorAll('[placeholder],[title],[aria-label]') : []).forEach((e) => ATTRS.forEach((a) => {
+        const v = e.getAttribute(a); if (!v) return; const t = tr(v); if (t && t !== v) { e.dataset['en' + a.replace('-', '')] = v; e.setAttribute(a, t); }
+      }));
+    } finally { busy = false; }
+  }
+  const mo = new MutationObserver((list) => {
+    if (!on || busy) return;
+    const roots = new Set();
+    list.forEach((m) => { if (m.type === 'characterData') roots.add(m.target.parentElement); else m.addedNodes.forEach((n) => roots.add(n.nodeType === 3 ? n.parentElement : n)); });
+    roots.forEach((r) => r && r.isConnected && walk(r));
+  });
+  function set(v) {
+    on = v; localStorage.setItem(KEY, v ? 'ro' : 'en'); document.documentElement.lang = v ? 'ro' : 'en';
+    if (v) { walk(document.body); mo.observe(document.body, { childList: true, subtree: true, characterData: true }); }
+    else location.reload();   // simplest way back to the original English
+  }
+
+  // Language switch in the Layers panel.
+  const row = T.el('div', 'ovRow langRow'); row.append(T.el('span', '', 'Language'));
+  const seg = T.el('div', 'langSeg');
+  [['en', 'English'], ['ro', 'Română']].forEach(([k, lab]) => { const b = T.el('button', '', lab); b.type = 'button'; b.dataset.k = k; b.onclick = () => { if ((k === 'ro') !== on) set(k === 'ro'); paint(); }; seg.append(b); });
+  const paint = () => seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.k === 'ro') === on));
+  row.append(seg);
+  const add = () => { T.layerPanel.append(row); paint(); };
+  add(); new MutationObserver(() => { if (!T.layerPanel.contains(row)) add(); }).observe(T.layerPanel, { childList: true });
+  if (localStorage.getItem(KEY) === 'ro') set(true);
+  window.TuraLang = { set, on: () => on };
+})();

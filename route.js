@@ -204,7 +204,7 @@
       follow.append(cb, el('span', '', 'Follow trails')); follow.title = 'Each new point is joined to the last one along marked paths';
       tools.append(follow,
         btn('Undo', () => { const n = route.steps && route.steps.length ? route.steps.pop() : 1; route.pts.splice(-n, n); route.ele = null; recalc(); }),
-        btn('Clear', () => { route.pts = []; route.steps = []; route.ele = null; recalc(); }),
+        btn('Start over', () => { route.pts = []; route.steps = []; route.ele = null; recalc(); }),
         btn('Done', () => { editing = false; T.busy = false; map.getContainer().classList.remove('drawing'); recalc(); }, 'rb main'));
     } else {
       tools.append(btn('Edit', () => startEditing()));

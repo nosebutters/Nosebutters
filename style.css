@@ -744,3 +744,7 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 /* Side-by-side boxes end on the same line */
 @media (min-width: 1024px) { #sheet > #avy, #sheet > #access, #sheet > #bestDays { align-self: stretch; } }
 @media (min-width: 1024px) { #sheet > #avy { display: flex; flex-direction: column; } #sheet > #avy > * { flex: none; } #sheet > #avy > #avyLink { margin-top: auto; } }
+.langRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.langSeg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.langSeg button { border: 0; background: none; padding: 6px 10px; font: inherit; font-size: 13px; color: var(--ink2); cursor: pointer; }
+.langSeg button.on { background: var(--ground); color: var(--ink); font-weight: 600; }

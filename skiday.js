@@ -154,7 +154,7 @@
     // Snow history bars
     const bars = el('div', 'sdBars'); const max = Math.max(5, ...r.bars.map((b) => b.v));
     r.bars.forEach((b) => { const c = el('div', 'sdBar' + (b.past ? '' : b.today ? ' today' : ' next')); const f = el('i'); f.style.height = `${Math.round((b.v / max) * 34) + (b.v > 0 ? 2 : 0)}px`;
-      c.append(el('small', '', b.v >= 0.5 ? String(Math.round(b.v)) : ''), f, el('span', '', b.today ? 'Now' : new Date(b.d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'narrow' }))); bars.append(c); });
+      c.append(el('small', '', b.v >= 0.5 ? String(Math.round(b.v)) : ''), f, el('span', '', b.today ? 'Now' : new Date(b.d + 'T12:00').toLocaleDateString(document.documentElement.lang === 'ro' ? 'ro-RO' : 'en-GB', { weekday: 'narrow' }))); bars.append(c); });
     grid.append(tile(IC.chart(), 'New snow, cm a day', `${Math.round(r.s7)} cm last 7 days`, `${Math.round(r.s72)} cm last 3 days · ${Math.round(r.next72)} cm coming in 3 days`, bars));
 
     const fz = (t) => (t == null ? '–' : t <= -2 ? `froze hard (${Math.round(t)}°)` : t <= 0 ? `light freeze (${Math.round(t)}°)` : `no freeze (${Math.round(t)}°)`);
