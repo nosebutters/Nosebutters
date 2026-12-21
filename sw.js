@@ -1,11 +1,11 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v6';
+const APP = 'tura-app-v7';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=6', 'app.js?v=6', 'conditions.js?v=6', 'icons.js?v=6', 'access.js?v=6', 'slope.js?v=6', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=6',
+const SHELL = ['./', 'index.html', 'style.css?v=7', 'app.js?v=7', 'conditions.js?v=7', 'icons.js?v=7', 'access.js?v=7', 'slope.js?v=7', 'wxdetail.js?v=7', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=7',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
-const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'server.arcgisonline.com', 'elevation-tiles-prod'];
+const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod'];
 const MAX_TILES = 3000;
 
 self.addEventListener('install', (e) => {

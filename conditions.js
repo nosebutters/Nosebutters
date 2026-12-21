@@ -178,5 +178,32 @@ window.Conditions = (() => {
     };
   }
 
-  return { weather, avalanche, LEVEL_NAMES };
+  // Full 7-day hourly forecast for the detailed weather screen.
+  async function detail(lat, lng) {
+    const url = 'https://api.open-meteo.com/v1/forecast'
+      + `?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}`
+      + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,snowfall,weather_code,'
+      + 'cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height,visibility,is_day'
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,'
+      + 'precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset'
+      + '&forecast_days=7&timezone=auto';
+    const j = await (await fetch(url)).json();
+    if (j.error) throw new Error(j.reason);
+    const H = j.hourly;
+    const hours = H.time.map((t, i) => ({
+      time: t, temp: H.temperature_2m[i], feels: H.apparent_temperature[i], prob: H.precipitation_probability[i],
+      precip: H.precipitation[i], snow: H.snowfall[i], code: H.weather_code[i], cloud: H.cloud_cover[i],
+      wind: H.wind_speed_10m[i], gust: H.wind_gusts_10m[i], dir: H.wind_direction_10m[i],
+      frz: H.freezing_level_height[i], vis: H.visibility[i], isDay: H.is_day[i]
+    }));
+    const D = j.daily;
+    const days = D.time.map((d, i) => ({
+      date: d, code: D.weather_code[i], word: wxWord(D.weather_code[i]), max: D.temperature_2m_max[i], min: D.temperature_2m_min[i],
+      precip: D.precipitation_sum[i], snow: D.snowfall_sum[i], prob: D.precipitation_probability_max[i],
+      wind: D.wind_speed_10m_max[i], gust: D.wind_gusts_10m_max[i], rise: D.sunrise[i], set: D.sunset[i]
+    }));
+    return { hours, days, elevation: j.elevation, now: j.current_weather ? j.current_weather.time : null };
+  }
+
+  return { weather, avalanche, detail, wxWord, LEVEL_NAMES };
 })();

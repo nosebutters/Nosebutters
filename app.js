@@ -7,63 +7,105 @@
   const VIEW = 'tura.view.v1';
 
   // ---------- map ----------
-  const layers = {
-    Topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-      maxZoom: 17, subdomains: 'abc',
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opentopomap.org">OpenTopoMap</a>'
-    }),
-    Ski: L.layerGroup([
-      L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, subdomains: 'abc' }),
-      L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png', {
-        maxZoom: 18, attribution: '© OpenStreetMap, OpenTopoMap, <a href="https://www.opensnowmap.org">OpenSnowMap</a>'
-      })
-    ]),
-    Photo: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 18, attribution: 'Imagery © Esri'
-    })
+  const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  const bases = {
+    topo: { name: 'Topo', layer: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18, maxNativeZoom: 17, subdomains: 'abc', attribution: `${OSM}, <a href="https://opentopomap.org">OpenTopoMap</a>` }) },
+    terrain: { name: 'Terrain', layer: L.layerGroup([
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18, attribution: 'Map © Esri' })]) },
+    satellite: { name: 'Satellite', layer: L.layerGroup([
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18, attribution: 'Imagery © Esri' }),
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18 })]) }
   };
-  const order = Object.keys(layers);
+  const slope = new SlopeLayer();
+  const overlays = {
+    trails: { name: 'Marked hiking trails', layer: L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', {
+      maxZoom: 18, opacity: 0.85, attribution: '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>' }) },
+    ski: { name: 'Ski pistes and touring routes', layer: L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png', {
+      maxZoom: 18, attribution: '<a href="https://www.opensnowmap.org">OpenSnowMap</a>' }) },
+    shade: { name: 'Hill shading', layer: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 18, maxNativeZoom: 16, opacity: 0.35, className: 'shade', attribution: 'Hillshade © Esri' }) },
+    slope: { name: 'Steep slopes (30°+)', layer: slope }
+  };
 
   const saved = JSON.parse(localStorage.getItem(VIEW) || 'null');
   const map = L.map('map', { zoomControl: false, attributionControl: true })
     // Default view: Romanian Carpathians.
     .setView(saved ? [saved.lat, saved.lng] : [45.6, 24.9], saved ? saved.z : 7);
-  let layerName = (saved && layers[saved.layer]) ? saved.layer : 'Topo';
-  layers[layerName].addTo(map);
-  $('layerBtn').textContent = layerName;
+  let baseId = (saved && bases[saved.base]) ? saved.base : 'topo';
+  let onIds = (saved && Array.isArray(saved.over)) ? saved.over.filter((k) => overlays[k]) : ['trails'];
+  bases[baseId].layer.addTo(map);
 
   const rememberView = () => {
     const c = map.getCenter();
-    localStorage.setItem(VIEW, JSON.stringify({ lat: c.lat, lng: c.lng, z: map.getZoom(), layer: layerName }));
+    localStorage.setItem(VIEW, JSON.stringify({ lat: c.lat, lng: c.lng, z: map.getZoom(), base: baseId, over: onIds }));
   };
   map.on('moveend', rememberView);
 
-  $('layerBtn').onclick = () => {
-    map.removeLayer(layers[layerName]);
-    layerName = order[(order.indexOf(layerName) + 1) % order.length];
-    layers[layerName].addTo(map);
-    $('layerBtn').textContent = layerName;
-    rememberView();
-  };
-
-  // Hide the map buttons while a panel covers the bottom of the screen.
-  const syncCtl = () => { $('mapCtl').hidden = !($('sheet').hidden && $('list').hidden); };
-
-  // Steep-slope overlay
-  const slope = new SlopeLayer();
+  // Steep-slope colour key
   const slopeKey = document.createElement('div');
   slopeKey.className = 'slopeKey'; slopeKey.hidden = true;
   [['#f5e400', '30°'], ['#ff9900', '35°'], ['#ff2d2d', '40°'], ['#a020f0', '45°+']].forEach(([c, t]) => {
     const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = c; s.append(i, t); slopeKey.append(s);
   });
   document.body.append(slopeKey);
-  $('slopeBtn').onclick = () => {
-    const on = !map.hasLayer(slope);
-    if (on) { slope.addTo(map); if (map.getZoom() < 12) { map.setZoom(12); toast('Zoomed in to show slopes'); } }
-    else map.removeLayer(slope);
-    $('slopeBtn').classList.toggle('on', on);
-    slopeKey.hidden = !on;
-  };
+
+  function applyOverlays() {
+    Object.entries(overlays).forEach(([k, o]) => {
+      const want = onIds.includes(k);
+      if (want && !map.hasLayer(o.layer)) o.layer.addTo(map);
+      if (!want && map.hasLayer(o.layer)) map.removeLayer(o.layer);
+    });
+    // keep overlays above the base map
+    Object.values(overlays).forEach((o) => map.hasLayer(o.layer) && o.layer.bringToFront && o.layer.bringToFront());
+    slopeKey.hidden = !onIds.includes('slope');
+  }
+  applyOverlays();
+
+  // Layers panel
+  const panel = document.createElement('div');
+  panel.id = 'layerPanel'; panel.hidden = true;
+  function drawPanel() {
+    panel.textContent = '';
+    const h1 = document.createElement('span'); h1.className = 'lbl'; h1.textContent = 'Map';
+    const row = document.createElement('div'); row.className = 'baseRow';
+    Object.entries(bases).forEach(([k, b]) => {
+      const btn = document.createElement('button'); btn.type = 'button';
+      btn.className = 'baseBtn ' + k + (k === baseId ? ' on' : '');
+      const sw = document.createElement('i'); const t = document.createElement('span'); t.textContent = b.name;
+      btn.append(sw, t);
+      btn.onclick = () => {
+        map.removeLayer(bases[baseId].layer); baseId = k; bases[k].layer.addTo(map);
+        applyOverlays(); rememberView(); drawPanel();
+      };
+      row.append(btn);
+    });
+    const h2 = document.createElement('span'); h2.className = 'lbl'; h2.textContent = 'Show on top';
+    panel.append(h1, row, h2);
+    Object.entries(overlays).forEach(([k, o]) => {
+      const lab = document.createElement('label'); lab.className = 'ovRow';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = onIds.includes(k);
+      cb.onchange = () => {
+        onIds = cb.checked ? [...onIds, k] : onIds.filter((x) => x !== k);
+        applyOverlays(); rememberView();
+        if (k === 'slope' && cb.checked && map.getZoom() < 12) { map.setZoom(12); toast('Zoomed in to show slopes'); }
+      };
+      const t = document.createElement('span'); t.textContent = o.name;
+      lab.append(t, cb);
+      panel.append(lab);
+    });
+  }
+  drawPanel();
+  document.body.append(panel);
+  $('layerBtn').textContent = 'Layers';
+  $('layerBtn').onclick = (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; };
+  map.on('click movestart', () => { panel.hidden = true; });
+
+  // Hide the map buttons while a panel covers the bottom of the screen.
+  const syncCtl = () => { $('mapCtl').hidden = !($('sheet').hidden && $('list').hidden); if (!$('mapCtl').hidden) return; panel.hidden = true; };
 
   const pinIcon = (cls) => L.divIcon({ className: '', html: `<div class="pin ${cls}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
 
@@ -342,6 +384,10 @@
       $('avyText').textContent = 'Avalanche report needs an internet connection.';
     });
   }
+
+  const openDetail = () => { if (current) WxDetail.open(current); };
+  $('wxBlock').addEventListener('click', openDetail);
+  $('wxBlock').addEventListener('keydown', (e) => { if (e.key === 'Enter') openDetail(); });
 
   function setSaveBtn(on) {
     $('saveSpot').classList.toggle('on', on);

@@ -8,9 +8,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="vendor/inter.css?v=6">
+  <link rel="stylesheet" href="vendor/inter.css?v=7">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <div id="map"></div>
@@ -22,8 +22,7 @@
   <ul id="results" hidden></ul>
 
   <div id="mapCtl">
-    <button id="layerBtn" type="button" title="Map style">Topo</button>
-    <button id="slopeBtn" type="button" title="Show steep slopes">Slope</button>
+    <button id="layerBtn" type="button" title="Map layers">Layers</button>
     <button id="locBtn" type="button" title="My location">Me</button>
   </div>
 
@@ -37,18 +36,19 @@
     </header>
     <p class="sub"><span class="chip" id="spotChip" hidden></span><span id="spotAlt">–</span> · <span id="spotPos">–</span></p>
 
-    <div class="block">
+    <div class="block tappable" id="wxBlock" role="button" tabindex="0" aria-label="Open detailed weather">
+      <div class="blockHead"><span class="lbl">Weather here</span><span class="more">Details ›</span></div>
       <div class="nums">
         <div><span class="ico" id="icTemp"></span><span class="lbl">Temp</span><b id="wxTemp">–</b></div>
         <div><span class="ico" id="icWind"></span><span class="lbl">Wind</span><b id="wxWind">–</b></div>
-        <div><span class="ico" id="icSnow"></span><span class="lbl">New snow 24h</span><b id="wxSnow">–</b></div>
-        <div><span class="ico" id="icFrz"></span><span class="lbl">Freezing level</span><b id="wxFrz">–</b></div>
+        <div><span class="ico" id="icSnow"></span><span class="lbl">New snow</span><b id="wxSnow">–</b></div>
+        <div><span class="ico" id="icFrz"></span><span class="lbl">0° level</span><b id="wxFrz">–</b></div>
       </div>
       <div class="nums nums2">
         <div><span class="ico" id="icDepth"></span><span class="lbl">Snow depth</span><b id="wxDepth">–</b></div>
         <div><span class="ico" id="icVis"></span><span class="lbl">Visibility</span><b id="wxVis">–</b></div>
-        <div><span class="ico" id="icCloud"></span><span class="lbl">Cloud base ≈</span><b id="wxCloud">–</b></div>
-        <div><span class="ico" id="icSnowLine"></span><span class="lbl">Snow line ≈</span><b id="wxSnowLine">–</b></div>
+        <div><span class="ico" id="icCloud"></span><span class="lbl">Clouds from</span><b id="wxCloud">–</b></div>
+        <div><span class="ico" id="icSnowLine"></span><span class="lbl">Snow line</span><b id="wxSnowLine">–</b></div>
       </div>
       <div class="lines">
         <div class="line"><span class="ico" id="icSun"></span><span id="wxSun">–</span></div>
@@ -96,6 +96,23 @@
     <p id="emptyList" class="muted">Nothing saved yet. Search a place, or press and hold on the map to drop a pin.</p>
   </section>
 
+  <section id="wxDetail" class="screen" hidden>
+    <header class="screenHead">
+      <button type="button" id="wxBack" class="back">‹ Back</button>
+      <div class="screenTitle"><b id="wxdName"></b><small id="wxdSub"></small></div>
+    </header>
+    <div class="screenBody">
+      <div class="dayChips" id="wxdChips"></div>
+      <div class="chartWrap"><div class="chart" id="wxdChart"></div></div>
+      <div class="legend"><span><i class="lt"></i>Temperature</span><span><i class="lr"></i>Rain</span><span><i class="ls"></i>Snow</span><span><i class="lw"></i>Wind gusts</span></div>
+      <h3 id="wxdDayTitle">Hour by hour</h3>
+      <div class="hourTable" id="wxdTable"></div>
+      <h3>Next 7 days</h3>
+      <ol class="week" id="wxdWeek"></ol>
+      <p class="muted small">Forecast from Open-Meteo for this spot's height (<span id="wxdEle"></span>).</p>
+    </div>
+  </section>
+
   <nav id="tabs">
     <button type="button" id="tabMap" class="on">Map</button>
     <button type="button" id="tabSaved">Saved</button>
@@ -104,10 +121,11 @@
   <div id="toast" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="icons.js?v=6"></script>
-  <script src="conditions.js?v=6"></script>
-  <script src="access.js?v=6"></script>
-  <script src="slope.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="icons.js?v=7"></script>
+  <script src="conditions.js?v=7"></script>
+  <script src="access.js?v=7"></script>
+  <script src="slope.js?v=7"></script>
+  <script src="wxdetail.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
