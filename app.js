@@ -523,8 +523,8 @@
     let gotW = false, gotA = false;
     if (old && Date.now() - old.at < 3 * 86400e3) {
       try {
-        if (old.w) { renderWeather(old.w, spot); setUpdated(old.at, true); }
-        if (old.a) { if (old.a.until) old.a.until = new Date(old.a.until); renderAvalanche(old.a, spot); }
+        if (old.w) { renderWeather(old.w, spot); setUpdated(old.at, true); window.Tura.lastW = { spot, w: old.w }; document.dispatchEvent(new CustomEvent('tura:weather', { detail: { spot, w: old.w } })); }
+        if (old.a) { if (old.a.until) old.a.until = new Date(old.a.until); renderAvalanche(old.a, spot); window.Tura.lastA = { spot, a: old.a }; }
       } catch (e) { console.error(e); }
     }
     Conditions.weather(spot.lat, spot.lng).then((w) => {
