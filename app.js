@@ -162,6 +162,7 @@
   let openedAt = 0;
   function openSpot(spot) {
     openedAt = Date.now();
+    if (document.body.classList.contains('folded')) $('panelToggle').click();
     closeList();
     current = spot;
     const isSaved = spots.some((s) => s.id === spot.id);
@@ -577,9 +578,19 @@
   // On a wide screen the side panel is never empty: with no card open it shows the saved list.
   const desk = matchMedia('(min-width: 1024px)');
   if (desk.matches) $('emptyList').textContent = 'Nothing saved yet. Search a place, or right-click the map to drop a pin.';
+  // Fold the side panel away to see the whole map (remembered between visits).
+  const setFold = (on) => {
+    document.body.classList.toggle('folded', on);
+    localStorage.setItem('tura.fold', on ? '1' : '');
+    $('panelToggle').textContent = on ? '›' : '‹';
+    $('panelToggle').title = on ? 'Show panel' : 'Hide panel';
+    setTimeout(() => map.invalidateSize({ pan: false }), 220);
+  };
+  $('panelToggle').onclick = () => setFold(!document.body.classList.contains('folded'));
+  if (localStorage.getItem('tura.fold')) setFold(true);
   const deskFill = () => { if (desk.matches && $('sheet').hidden && $('list').hidden) openList(); };
   desk.addEventListener('change', () => { map.invalidateSize(); deskFill(); });
-  $('deskSaved').onclick = () => { closeSheet(); openList(); };
+  $('deskSaved').onclick = () => { if (document.body.classList.contains('folded')) setFold(false); closeSheet(); openList(); };
   $('closeSheet').onclick = () => { closeSheet(); deskFill(); };
   function setTab(name) {
     $('tabMap').classList.toggle('on', name === 'Map');
