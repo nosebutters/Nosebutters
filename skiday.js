@@ -43,7 +43,9 @@
   }
 
   function work(j, spot, av) {
-    const H = j.hourly, D = j.daily, nowS = j.current.time, alt = spot.alt || j.elevation || 0;
+    // Missing fields read as empty lists, so one absent value can't break the block.
+    const safe = (o) => new Proxy(o, { get: (t, k) => t[k] || [] });
+    const H = safe(j.hourly), D = safe(j.daily), nowS = j.current.time, alt = spot.alt || j.elevation || 0;
     const ci = Math.max(0, H.time.findIndex((t) => t >= nowS.slice(0, 13)));
     const today = nowS.slice(0, 10), di = D.time.indexOf(today);
     const rng = (a, b) => { const o = []; for (let i = Math.max(0, a); i < Math.min(H.time.length, b); i++) o.push(i); return o; };
@@ -140,8 +142,8 @@
   }
   function draw() {
     const on = T.mode() === 'ski' && data && cur;
-    sec.hidden = !on; if (!on) { if (data && cur) { window.TuraSki = { spot: cur, r: work(data, cur, av) }; } return; }
-    const r = work(data, cur, av);
+    sec.hidden = !on; if (!on) { if (data && cur) { try { window.TuraSki = { spot: cur, r: work(data, cur, av) }; } catch (e) { /* ignore */ } } return; }
+    let r; try { r = work(data, cur, av); } catch (e) { console.error(e); sec.hidden = true; return; }
     window.TuraSki = { spot: cur, r }; document.dispatchEvent(new CustomEvent('tura:skiday'));
     sec.textContent = '';
     const head = el('div', 'secHead'); head.append(el('h4', '', 'Ski day')); sec.append(head);
