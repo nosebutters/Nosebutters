@@ -733,7 +733,7 @@
 
   // Shared with the feature modules (route.js, more.js).
   window.Tura = {
-    map, busy: false, toast, el, ico, sq, persist, openSpot, closeSheet, openList,
+    map, busy: false, fold: (on) => { if (desk.matches) setFold(on); }, toast, el, ico, sq, persist, openSpot, closeSheet, openList,
     spots: () => spots, current: () => current,
     base: () => ({ id: baseId, layer: bases[baseId].layer }), bases: () => bases,
     layerPanel: panel

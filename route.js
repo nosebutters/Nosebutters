@@ -176,11 +176,11 @@
     let bands = '';
     for (let i = 1; i < s.length; i++) {
       const c = bandColor(s[i - 1].slope);
-      if (c) bands += `<rect x="${x(s[i - 1].d).toFixed(1)}" y="${H - 10}" width="${Math.max(1, x(s[i].d) - x(s[i - 1].d)).toFixed(1)}" height="8" fill="${c}"/>`;
+      if (c) bands += `<rect x="${x(s[i - 1].d).toFixed(1)}" y="${H - 10}" width="${Math.max(1, x(s[i].d) - x(s[i - 1].d)).toFixed(1)}" height="8" fill="${c}" stroke="none"/>`;
     }
     const wrap = el('div', 'rprof');
     wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${path}" fill="rgba(30,127,214,.15)" stroke="#1E7FD6" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`
-      + `<rect x="${P}" y="${H - 10}" width="${W - 2 * P}" height="8" fill="#eef2f6"/>${bands}<line class="cur" x1="0" x2="0" y1="0" y2="${H - 12}" stroke="#0f2a44" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0"/></svg>`
+      + `<rect x="${P}" y="${H - 10}" width="${W - 2 * P}" height="8" fill="#eef2f6" stroke="none"/>${bands}<line class="cur" x1="0" x2="0" y1="0" y2="${H - 12}" stroke="#0f2a44" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0"/></svg>`
       + `<div class="rlab"><span>${Math.round(hi)} m</span><span>${Math.round(lo)} m</span></div>`
       + '<div class="rkey"><i style="background:#fcbf49"></i>30°<i style="background:#f77f00"></i>35°<i style="background:#d62828"></i>40°<i style="background:#7b2cbf"></i>45°+</div>';
     const svg = wrap.querySelector('svg'), cur = wrap.querySelector('.cur');
@@ -203,7 +203,7 @@
   function startEditing() {
     editing = true; T.busy = true;
     map.getContainer().classList.add('drawing');
-    T.closeSheet(); $('list').hidden = true;
+    T.closeSheet(); $('list').hidden = true; T.fold(true);
     recalc();
   }
   function newRoute() {
@@ -229,7 +229,7 @@
   function openRoute(r) {
     route = { ...r, pts: r.pts.map((p) => [...p]) };
     editing = false; T.busy = false;
-    T.closeSheet(); $('list').hidden = true;
+    T.closeSheet(); $('list').hidden = true; T.fold(true);
     map.fitBounds(L.latLngBounds(route.pts), { padding: [40, 40] });
     recalc(); drawSavedLines();
   }

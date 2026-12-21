@@ -556,3 +556,10 @@ textarea::placeholder { color: var(--ink2); }
   #sheet > #bestDays { grid-column: 1; grid-row: 5; }
   #sheet > #access { grid-column: 2; grid-row: 5 / span 2; }
 }
+
+/* Leaflet draws lines in its own svg: keep the global icon size off it */
+.leaflet-pane svg, .leaflet-pane > svg { width: auto; height: auto; }
+.chip, .rb { flex: none; white-space: nowrap; }
+.listActs { flex: none; flex-wrap: nowrap; }
+#list header h2 { flex: 1; min-width: 0; }
+button.chip, label.chip { width: auto; margin-right: 0; vertical-align: baseline; box-shadow: none; }
