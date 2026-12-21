@@ -748,3 +748,9 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .langSeg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .langSeg button { border: 0; background: none; padding: 6px 10px; font: inherit; font-size: 13px; color: var(--ink2); cursor: pointer; }
 .langSeg button.on { background: var(--ground); color: var(--ink); font-weight: 600; }
+/* Keep the bottom sections at the bottom on wide screens, whatever is hidden above them */
+@media (min-width: 1280px) {
+  #sheet > #hikeBox { grid-row: 8; } #sheet > #tripsBox { grid-row: 9; } #sheet > .sec:not([id]) { grid-row: 10; }
+  #sheet { grid-template-rows: auto auto auto auto auto auto auto auto auto auto 1fr; }
+  #sheet > #skiDay[hidden] { display: none; }
+}
