@@ -8,9 +8,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="vendor/inter.css?v=8">
+  <link rel="stylesheet" href="vendor/inter.css?v=9">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <div id="map"></div>
@@ -30,62 +30,52 @@
     <div class="grab"></div>
     <header>
       <input id="spotName" aria-label="Name" placeholder="Name this spot">
+      <button id="shareSpot" type="button" class="saveBtn ghostBtn" aria-label="Share this spot" title="Share"></button>
       <button id="saveSpot" type="button" class="saveBtn" aria-label="Save" title="Save">
         <svg viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/></svg>
       </button>
     </header>
-    <p class="sub"><span class="chip" id="spotChip" hidden></span><span id="spotAlt">–</span> · <span id="spotPos">–</span></p>
+    <p class="sub"><span id="spotSub">–</span> <span class="pos" id="spotPos"></span></p>
+    <p class="summary" id="spotSummary"></p>
 
-    <div class="block tappable" id="wxBlock" role="button" tabindex="0" aria-label="Open detailed weather">
-      <div class="blockHead"><span class="lbl">Weather here</span><span class="more">Details ›</span></div>
-      <div class="nums">
-        <div><span class="ico" id="icTemp"></span><span class="lbl">Temp</span><b id="wxTemp">–</b></div>
-        <div><span class="ico" id="icWind"></span><span class="lbl">Wind</span><b id="wxWind">–</b></div>
-        <div><span class="ico" id="icSnow"></span><span class="lbl">New snow</span><b id="wxSnow">–</b></div>
-        <div><span class="ico" id="icFrz"></span><span class="lbl">0° level</span><b id="wxFrz">–</b></div>
-      </div>
-      <div class="nums nums2">
-        <div><span class="ico" id="icDepth"></span><span class="lbl">Snow depth</span><b id="wxDepth">–</b></div>
-        <div><span class="ico" id="icVis"></span><span class="lbl">Visibility</span><b id="wxVis">–</b></div>
-        <div><span class="ico" id="icCloud"></span><span class="lbl">Clouds from</span><b id="wxCloud">–</b></div>
-        <div><span class="ico" id="icSnowLine"></span><span class="lbl">Snow line</span><b id="wxSnowLine">–</b></div>
-      </div>
-      <div class="lines">
-        <div class="line"><span class="ico" id="icSun"></span><span id="wxSun">–</span></div>
-        <div class="line"><span class="ico" id="icWindUp"></span><span id="wxWindUp">–</span></div>
-      </div>
-      <span class="lbl hoursLbl">Next 24 hours · wind km/h, with gusts when strong</span>
+    <div class="sec tappable" id="wxBlock" role="button" tabindex="0" aria-label="Open detailed weather">
+      <div class="secHead"><h4>Today, hour by hour</h4><span class="more">Details ›</span></div>
       <div class="hours" id="wxHours"></div>
+      <div class="grid2" id="wxGrid"></div>
       <ol class="days" id="wxDays"></ol>
     </div>
 
-    <div class="block" id="avy">
-      <span class="lbl">Avalanche danger</span>
-      <div class="avyHead">
-        <span class="avyIcon" id="avyIcon"></span>
-        <b class="avyNum" id="avyNum">–</b>
-        <div class="avyRight">
-          <div class="avyBar" id="avyBar"><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="avyName" id="avyName">Loading…</div>
+    <div class="sec" id="avy">
+      <div class="secHead"><h4>Avalanche</h4><span class="trend" id="avyTrend"></span></div>
+      <div class="avyGlance">
+        <div class="avySq" id="avySq">–</div>
+        <div class="avyInfo">
+          <b id="avyName">Loading…</b>
+          <span id="avyWhere"></span>
         </div>
+        <span class="avyRose" id="avyRose"></span>
       </div>
+      <div class="pills" id="avyChips"></div>
       <div class="avyMeta" id="avyMeta"></div>
-      <ul class="probs" id="avyProbs"></ul>
       <p class="avyText" id="avyText"></p>
       <details class="avyMore" id="avyMore" hidden><summary>Full bulletin text</summary><p id="avyMoreText"></p></details>
       <a class="row" id="avyLink" target="_blank" rel="noopener" hidden><span id="avyLinkText">Full bulletin</span><span class="link">Open</span></a>
     </div>
 
-    <textarea id="spotNotes" rows="3" placeholder="Notes: approach, parking, conditions"></textarea>
-    <div class="block" id="access">
-      <span class="lbl">Getting there and safety</span>
+    <div class="sec" id="access">
+      <div class="secHead"><h4>Access</h4></div>
       <div id="closures"></div>
-      <a id="driveLink" class="row" target="_blank" rel="noopener"><span class="withIco"><span class="ico" id="icCar"></span><span id="driveText">Drive there</span></span><span class="link">Route</span></a>
-      <a id="parkRow" class="row" target="_blank" rel="noopener" hidden><span class="withIco"><span class="ico" id="icPark"></span><span id="parkText"></span></span><span class="link">Route</span></a>
-      <a id="hutRow" class="row" href="#" hidden><span class="withIco"><span class="ico" id="icHut"></span><span id="hutText"></span></span><span class="link">Show</span></a>
-      <a id="rescueRow" class="row" href="tel:+40725826668"><span class="withIco"><span class="ico" id="icRescue"></span><span>Salvamont <small class="muted">0725 826 668</small></span></span><span class="link">Call</span></a>
-      <a id="sosRow" class="row" href="tel:112"><span class="withIco"><span class="ico" id="icSos"></span><span>Emergency <small class="muted">112</small></span></span><span class="link">Call</span></a>
-      <a class="row" id="roadsLink" href="https://www.cnair.ro/" target="_blank" rel="noopener"><span class="withIco"><span class="ico" id="icRoads"></span><span>Road conditions (CNAIR)</span></span><span class="link">Open</span></a>
+      <a id="driveLink" class="arow" target="_blank" rel="noopener"><span class="ai" id="icCar"></span><span class="at"><b id="driveText">Drive there</b><small id="roadText">Road status: check before you go</small></span><span class="link">Route</span></a>
+      <a id="parkRow" class="arow" target="_blank" rel="noopener" hidden><span class="ai" id="icPark"></span><span class="at"><b id="parkText"></b><small>Nearest parking</small></span><span class="link">Route</span></a>
+      <a id="hutRow" class="arow" href="#" hidden><span class="ai" id="icHut"></span><span class="at"><b id="hutText"></b><small id="hutSub">Nearest hut</small></span><span class="link">Show</span></a>
+      <a id="rescueRow" class="arow" href="tel:+40725826668"><span class="ai" id="icRescue"></span><span class="at"><b>Salvamont</b><small>Mountain rescue · 0725 826 668</small></span><span class="link">Call</span></a>
+      <a id="sosRow" class="arow" href="tel:112"><span class="ai" id="icSos"></span><span class="at"><b>112</b><small>Emergency</small></span><span class="link">Call</span></a>
+      <a class="arow" id="roadsLink" href="https://www.cnair.ro/" target="_blank" rel="noopener"><span class="ai" id="icRoads"></span><span class="at"><b>Road conditions</b><small>CNAIR, national roads</small></span><span class="link">Open</span></a>
+    </div>
+
+    <div class="sec">
+      <div class="secHead"><h4>Your notes</h4></div>
+      <textarea id="spotNotes" rows="3" placeholder="Approach, parking, conditions"></textarea>
     </div>
   </section>
 
@@ -121,12 +111,12 @@
   <div id="toast" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="config.js?v=8"></script>
-  <script src="icons.js?v=8"></script>
-  <script src="conditions.js?v=8"></script>
-  <script src="access.js?v=8"></script>
-  <script src="slope.js?v=8"></script>
-  <script src="wxdetail.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="config.js?v=9"></script>
+  <script src="icons.js?v=9"></script>
+  <script src="conditions.js?v=9"></script>
+  <script src="access.js?v=9"></script>
+  <script src="slope.js?v=9"></script>
+  <script src="wxdetail.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

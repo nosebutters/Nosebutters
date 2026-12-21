@@ -2,9 +2,9 @@
 window.Icons = (() => {
   'use strict';
   const C = {
-    sun: '#f5a623', moon: '#f2c94c', cloud: '#9aaabb', dark: '#6b7c8f',
-    rain: '#2f80ed', snow: '#4fb6e8', storm: '#8e5bd6', fog: '#a9b6c3',
-    warm: '#e4572e', cold: '#2f80ed', wind: '#14a3a3', ice: '#4fb6e8'
+    sun: '#E08A00', moon: '#E0A800', cloud: '#8AA3BC', dark: '#5B7A99',
+    rain: '#1E7FD6', snow: '#1E7FD6', storm: '#8e5bd6', fog: '#a9b6c3',
+    warm: '#D64545', cold: '#1E7FD6', wind: '#0E9488', ice: '#1E7FD6'
   };
   const svg = (body, vb = '0 0 24 24') => `<svg class="ic" viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 
@@ -110,5 +110,26 @@ window.Icons = (() => {
   const warn = () => svg(`<path d="M12 3 22.5 21h-21z" fill="#ffb020" stroke="#c77700" stroke-width="1" stroke-linejoin="round"/><line x1="12" y1="9.5" x2="12" y2="14.5" stroke="#0f2a44" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.3" fill="#0f2a44"/>`);
   const windUp = () => svg(`<path d="M2 21 9 9l3.5 5L16 6l6 15z" fill="#d5dee7"/><g fill="none" stroke="${C.wind}" stroke-width="1.8" stroke-linecap="round"><path d="M10 3h7a2 2 0 1 0-2-2"/><path d="M6 6h6"/></g>`);
 
-  return { sunrise, depth, eye, cloudBase, snowLine, phone, hut, parking, rescue, warn, windUp, weather, thermo, wind, snowflake, freezing, car, dangerMountain, problem, aspects, elevation, trend, DANGER };
+  // ---- design D: stroke icons, one colour each ----
+  const S = (col, body) => svg(`<g fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g>`);
+  const line = {
+    temp: (t) => S(t <= 0 ? '#1E7FD6' : '#D64545', '<path d="M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>'),
+    wind: () => S('#0E9488', '<path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 14h15a3 3 0 1 1-3 3"/><path d="M3 19h7"/>'),
+    windUp: () => S('#0E9488', '<path d="M3 13h9a3 3 0 1 0-3-3"/><path d="M3 18h12"/><path d="M18 21V7"/><path d="M15 10l3-3 3 3"/>'),
+    snow: () => S('#1E7FD6', '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>'),
+    depth: () => S('#1E7FD6', '<path d="M3 15c3-2 6 2 9 0s6 2 9 0"/><path d="M3 20h18"/><path d="M12 3v9"/><path d="M9.5 9.5 12 12l2.5-2.5"/>'),
+    freezing: () => S('#D64545', '<path d="M8 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M15 8h6M15 12h4"/>'),
+    vis: () => S('#6B5BD6', '<path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    sun: () => S('#E08A00', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+    cloud: () => S('#5B7A99', '<path d="M7 18h10.5a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6-1.2A4.6 4.6 0 0 0 7 18z"/><path d="M3 21h18" stroke-dasharray="2 3"/>'),
+    snowLine: () => S('#1E7FD6', '<path d="M2 20 9 8l4 6 3-4 6 10z"/><path d="M1 13h22" stroke-dasharray="3 2"/>'),
+    car: () => S('#2E9E5B', '<path d="M5 17H3v-5l2.5-6h13L21 12v5h-2"/><path d="M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 12h14"/>'),
+    phone: () => S('#D64545', '<path d="M6.6 3h3l1.5 4.5-2 1.5a12 12 0 0 0 5.9 5.9l1.5-2L21 14.4v3c0 1.4-1.2 2.6-2.6 2.5C10.6 19.5 4.5 13.4 4 5.6 4 4.2 5.2 3 6.6 3z"/>'),
+    hut: () => S('#A0622D', '<path d="M3 12 12 4l9 8"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M10 20v-5h4v5"/>'),
+    parking: () => S('#1E7FD6', '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9.5 17V7h3.5a3 3 0 0 1 0 6H9.5"/>'),
+    road: () => S('#E08A00', '<path d="M12 3 22 21H2z"/><path d="M12 10v5"/><path d="M12 18h.01"/>'),
+    share: () => S('#0f2a44', '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>')
+  };
+
+  return { line, sunrise, depth, eye, cloudBase, snowLine, phone, hut, parking, rescue, warn, windUp, weather, thermo, wind, snowflake, freezing, car, dangerMountain, problem, aspects, elevation, trend, DANGER };
 })();
