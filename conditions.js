@@ -151,7 +151,7 @@ window.Conditions = (() => {
         aspects: p.aspects || [],
         elevation: e,
         where: e.lowerBound ? `Above ${e.lowerBound} m` : e.upperBound ? `Below ${e.upperBound} m` : 'All heights',
-        size: p.avalancheSize, frequency: p.frequency
+        size: p.avalancheSize, frequency: p.frequency, stability: p.snowpackStability
       };
     }).sort((x, y) => y.level - x.level);
 

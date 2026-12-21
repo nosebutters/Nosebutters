@@ -113,6 +113,9 @@ window.Icons = (() => {
   // ---- design D: stroke icons, one colour each ----
   const S = (col, body) => svg(`<g fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g>`);
   const line = {
+    stability: () => S('#6B5BD6', '<path d="M3 8l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4"/><path d="M3 16l9 4 9-4"/>'),
+    often: () => S('#0E9488', '<circle cx="6" cy="17" r="1.6"/><circle cx="12" cy="11" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="17" cy="16" r="1.6"/><circle cx="8" cy="8" r="1.6"/>'),
+    size: () => S('#D64545', '<path d="M3 20 12 5l9 15z"/><path d="M8 20l4-7 4 7"/>'),
     temp: (t) => S(t <= 0 ? '#1E7FD6' : '#D64545', '<path d="M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>'),
     wind: () => S('#0E9488', '<path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 14h15a3 3 0 1 1-3 3"/><path d="M3 19h7"/>'),
     windUp: () => S('#0E9488', '<path d="M3 13h9a3 3 0 1 0-3-3"/><path d="M3 18h12"/><path d="M18 21V7"/><path d="M15 10l3-3 3 3"/>'),

@@ -193,9 +193,11 @@ textarea::placeholder { color: var(--ink2); }
 .avyBar i.l3 { background: #ff9900; } .avyBar i.l4 { background: #ff0000; }
 .avyBar i.l5 { background: repeating-linear-gradient(45deg, #000 0 4px, #ff0000 4px 8px); }
 .avyBar i[class^="l"] { box-shadow: inset 0 0 0 1px rgba(15, 42, 68, .25); }
-.avyMeta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 14px; }
-.avyMeta span { display: inline-flex; align-items: center; gap: 6px; }
-.avyMeta .ic { width: 18px; height: 18px; }
+.avyMeta { display: grid; gap: 6px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--ground); }
+.avyMeta[hidden] { display: none; }
+.htier { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+.htier .sq { width: 26px; height: 26px; display: grid; }
+.htier b { font-weight: 600; }
 .sq { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-size: 13px; font-weight: 700; color: var(--ink); box-shadow: inset 0 0 0 1px rgba(15, 42, 68, .25); }
 .sq.l5 { color: #fff; }
 .probs { list-style: none; margin: 12px 0 0; padding: 0; }
@@ -376,3 +378,23 @@ textarea::placeholder { color: var(--ink2); }
 .savedNow { display: flex; align-items: center; gap: 8px; flex: none; }
 .savedNow .wi { width: 24px; height: 24px; }
 .savedNow .tmp { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 2.2em; text-align: right; }
+
+/* avalanche: split mountain + problem cards */
+.avySq.pyr { background: none !important; box-shadow: none; border-radius: 0; }
+.avySq.pyr svg { width: 60px; height: 52px; }
+#avyChips { display: grid; gap: 10px; margin-top: 12px; }
+.prob { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 10px; }
+.prob .ph { display: grid; grid-template-columns: 22px 1fr 26px; gap: 10px; align-items: center; }
+.prob .ph .pi { width: 22px; height: 22px; }
+.prob .ph b { font-size: 15px; font-weight: 600; }
+.prob .ph .sq { width: 26px; height: 26px; display: grid; }
+.prob .pb { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; }
+.prob .pr { width: 44px; height: 44px; display: block; }
+.prob .pr svg { width: 44px; height: 44px; }
+.prob .pw b { display: block; font-size: 14px; font-weight: 600; }
+.prob .pw small { display: block; font-size: 12px; color: var(--ink2); }
+.prob .pf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.prob .pf > div { display: grid; grid-template-columns: 18px 1fr; column-gap: 6px; align-items: center; min-width: 0; }
+.prob .pf .fi { width: 18px; height: 18px; grid-row: span 2; }
+.prob .pf span:not(.fi) { font-size: 11px; color: var(--ink2); }
+.prob .pf b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

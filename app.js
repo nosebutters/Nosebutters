@@ -157,7 +157,9 @@
     } catch { return null; }
   }
 
+  let openedAt = 0;
   function openSpot(spot) {
+    openedAt = Date.now();
     closeList();
     current = spot;
     const isSaved = spots.some((s) => s.id === spot.id);
@@ -167,10 +169,12 @@
     $('spotName').value = spot.name || '';
     $('spotNotes').value = spot.notes || '';
     $('spotPos').textContent = fmtPos(spot.lat, spot.lng);
-    setSaveBtn(isSaved);
+    // Show the card first, so a failure in any loader can never keep it hidden.
     $('sheet').hidden = false;
-    syncCtl();
-    loadConditions(spot);
+    $('sheet').classList.remove('full');
+    try { setSaveBtn(isSaved); } catch (e) { console.error(e); }
+    try { syncCtl(); } catch (e) { console.error(e); }
+    try { Promise.resolve(loadConditions(spot)).catch((e) => console.error(e)); } catch (e) { console.error(e); }
 
     if (spot.alt == null) {
       fetchAltitude(spot.lat, spot.lng).then((alt) => {
@@ -191,6 +195,18 @@
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const ico = (html, cls) => { const e = el('span', cls); e.innerHTML = html; return e; }; // html comes only from icons.js
   const sq = (lvl) => { const e = el('span', 'sq l' + lvl, lvl || '–'); e.style.background = Icons.DANGER[lvl] || ''; e.style.color = DANGER_TEXT[lvl]; return e; };
+  const LEVEL_NAME = ['', 'Low', 'Moderate', 'Considerable', 'High', 'Very high'];
+  const STAB = { good: 'Good', fair: 'Fair', poor: 'Weak', very_poor: 'Very weak' };
+  const FREQ = { none: 'Rare', few: 'Isolated', some: 'Some slopes', many: 'Many slopes' };
+  const SIZE = { 1: 'Small', 2: 'Medium', 3: 'Large', 4: 'Very large', 5: 'Extreme', small: 'Small', medium: 'Medium', large: 'Large', very_large: 'Very large', extreme: 'Extreme' };
+  const pyramid = (up, down) => {
+    // Mountain split at the forecasters' height; numbers are the levels.
+    const c = (l) => Icons.DANGER[l] || '#d5dee7';
+    return `<svg viewBox="0 0 60 52" width="60" height="52"><path d="M30 2 L50 32 H10 Z" fill="${c(up)}"/><path d="M10 32 H50 L58 50 H2 Z" fill="${c(down)}"/>`
+      + '<path d="M30 2 L58 50 H2 Z" fill="none" stroke="#0f2a44" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 32 H50" stroke="#0f2a44" stroke-width="1.2" stroke-dasharray="3 2"/>'
+      + `<text x="30" y="27" text-anchor="middle" font-size="14" font-weight="700" stroke="none" fill="${DANGER_TEXT[up]}">${up}</text>`
+      + `<text x="30" y="46.5" text-anchor="middle" font-size="12" font-weight="700" stroke="none" fill="${DANGER_TEXT[down]}">${down}</text></svg>`;
+  };
   const PROB_ICON = { new_snow: 'snow', wind_slab: 'wind', wet_snow: 'depth', persistent_weak_layers: 'snowLine', gliding_snow: 'depth', cornices: 'snowLine' };
 
   // Per-spot facts that the header line and summary are built from.
@@ -215,6 +231,7 @@
     facts = {};
     ['wxHours', 'wxGrid', 'wxDays', 'avyChips', 'avyMeta', 'avyText', 'avyWhere', 'avyTrend', 'spotSummary'].forEach((id) => ($(id).textContent = ''));
     $('avySq').textContent = '–'; $('avySq').style.background = ''; $('avySq').style.color = '';
+    $('avySq').classList.remove('pyr'); $('avyMeta').hidden = true;
     $('avyRose').innerHTML = '';
     $('avyName').textContent = 'Loading…';
     $('avyMore').hidden = true; $('avyLink').hidden = true;
@@ -305,22 +322,49 @@
     $('avyWhere').textContent = top ? `${top.where} · ${asp}` : a.region;
     if (top) $('avyRose').innerHTML = roseIn(top.aspects, col);
 
-    const seen = new Set();
+    // Danger by height, like the bulletin: a mountain split at the height,
+    // each half in its danger colour, with an aligned row for each half.
+    const split = a.splitAt && a.above !== a.below;
+    const sqEl = $('avySq');
+    sqEl.classList.toggle('pyr', !!split);
+    if (split) { sqEl.innerHTML = pyramid(a.above, a.below); sqEl.style.background = ''; }
+    $('avyRose').hidden = true;
+    $('avyWhere').textContent = a.region;
+    const meta = $('avyMeta');
+    meta.hidden = !split;
+    if (split) {
+      [[a.above, `Above ${a.splitAt} m`], [a.below, `Below ${a.splitAt} m`]].forEach(([l, w]) => {
+        const r = el('div', 'htier');
+        r.append(sq(l), el('span', '', w), el('b', '', LEVEL_NAME[l] || 'No rating'));
+        meta.append(r);
+      });
+    }
+
+    // One card per avalanche problem: icon, name, level, aspects rose,
+    // height, and stability / how often / size, each with an icon.
     a.problems.forEach((p) => {
-      if (seen.has(p.type)) return;
-      seen.add(p.type);
-      const c = el('span', 'pill');
-      c.append(ico(Icons.line[PROB_ICON[p.type] || 'snow'](), 'pi'), p.name);
-      c.title = [p.where, p.aspects.join(', ')].filter(Boolean).join(' · ');
+      const c = el('div', 'prob');
+      const head = el('div', 'ph');
+      head.append(ico(Icons.line[PROB_ICON[p.type] || 'snow'](), 'pi'), el('b', '', p.name), sq(p.level));
+      const body = el('div', 'pb');
+      const rose = el('span', 'pr'); rose.innerHTML = roseIn(p.aspects, Icons.DANGER[p.level] || '#d5dee7');
+      const where = el('div', 'pw');
+      const asp = p.aspects.length && p.aspects.length < 8 ? p.aspects.join(' ') : 'All aspects';
+      where.append(el('b', '', p.where), el('small', '', asp));
+      body.append(rose, where);
+      const facts3 = el('div', 'pf');
+      [['stability', 'Snowpack', STAB[p.stability]], ['often', 'How often', FREQ[p.frequency]], ['size', 'Size', SIZE[p.size]]]
+        .forEach(([icn, lab, val]) => {
+          if (!val) return;
+          const f = el('div');
+          f.append(ico(Icons.line[icn](), 'fi'), el('span', '', lab), el('b', '', val));
+          facts3.append(f);
+        });
+      c.append(head, body);
+      if (facts3.children.length) c.append(facts3);
       $('avyChips').append(c);
     });
 
-    const meta = $('avyMeta');
-    if (a.splitAt && a.above !== a.below) {
-      const s1 = el('span'); s1.append(`Above ${a.splitAt} m`, sq(a.above));
-      const s2 = el('span'); s2.append('Below', sq(a.below));
-      meta.append(s1, s2);
-    }
     if (a.tendency) $('avyTrend').textContent = `${a.tendency[0].toUpperCase() + a.tendency.slice(1)} tomorrow`;
 
     const bits = [a.region];
@@ -470,7 +514,13 @@
     openSpot({ id: crypto.randomUUID(), lat: e.latlng.lat, lng: e.latlng.lng, name: '', notes: '', alt: null });
   });
   // Tapping the map closes whatever panel is open.
-  map.on('click', () => { hideResults(); closeSheet(); showMapTab(); });
+  // A tap that ends right after a card opened (long press, or picking a search result
+  // as the keyboard closes) must not close it again.
+  map.on('click', () => {
+    hideResults();
+    if (Date.now() - openedAt < 800) return;
+    closeSheet(); showMapTab();
+  });
 
   // ---------- saved list ----------
   // Today's temperature and avalanche level for every saved spot, in one weather call.
@@ -541,6 +591,11 @@
     const hit = spots.find((s) => Math.abs(s.lat - lat) < 1e-4 && Math.abs(s.lng - lng) < 1e-4);
     openSpot(hit || { id: crypto.randomUUID(), lat, lng, name, notes: '', alt: null });
   };
+  // Keep the keyboard open while a result is pressed, so the list doesn't jump
+  // under the finger when the keyboard closes and the tap lands on the map instead.
+  results.addEventListener('mousedown', (e) => e.preventDefault());
+  results.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') resultDownAt = Date.now(); });
+  let resultDownAt = 0;
   function showResults(items, emptyMsg) {
     results.textContent = '';
     results.hidden = false;
