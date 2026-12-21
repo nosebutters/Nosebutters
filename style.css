@@ -463,3 +463,96 @@ textarea::placeholder { color: var(--ink2); }
   body.folded .sheet, body.folded .screen { box-shadow: none; }
   body.folded .deskTabs { top: 20px; left: 500px; }
 }
+
+/* ---------- shared chips ---------- */
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.chip.main { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip.ghost { border-color: transparent; color: var(--ink2); }
+.chip.wide { width: 100%; justify-content: center; margin-top: 8px; }
+.chip.toggle input { margin: 0; accent-color: var(--ink); }
+.small { font-size: 12px; }
+.listHead { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; }
+.listHead h3 { margin: 0; font-size: 16px; }
+.listActs { display: flex; gap: 8px; flex-wrap: wrap; }
+#list header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.routeRows { list-style: none; margin: 8px 0 0; padding: 0; }
+.routeRows li { display: flex; align-items: center; gap: 12px; }
+.routeRows .si { width: 22px; height: 22px; }
+
+/* ---------- route bar ---------- */
+.leaflet-container.drawing { cursor: crosshair; }
+#mapCtl #routeBtn { background: var(--ink); color: #fff; }
+.routeBar { position: fixed; z-index: 1150; left: 0; right: 0; bottom: var(--bottom); max-height: 62vh; overflow: auto;
+  background: var(--paper); border-radius: 20px 20px 0 0; padding: 12px 16px 14px; box-shadow: 0 -4px 20px rgba(15, 42, 68, .18); }
+.rhead { display: flex; gap: 10px; align-items: center; }
+.rname { flex: 1; min-width: 0; border: 0; font-size: 18px; font-weight: 700; outline: none; padding: 4px 0; }
+.rx { width: 34px; height: 34px; border: 0; border-radius: 17px; background: var(--ground); font-size: 18px; }
+.rhint { margin: 8px 0; font-size: 14px; }
+.rstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin: 10px 0; }
+.rstats > div { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; align-items: center; }
+.rstats .si { width: 20px; height: 20px; grid-row: span 2; }
+.rstats b { font-size: 16px; white-space: nowrap; }
+.rstats small { font-size: 11px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rprof { position: relative; }
+.rprof svg { width: 100%; height: 110px; display: block; touch-action: none; }
+.rlab { position: absolute; top: 2px; left: 6px; height: 84px; display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: var(--ink2); pointer-events: none; }
+.rkey { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--ink2); margin-top: 4px; }
+.rkey i { width: 12px; height: 8px; border-radius: 2px; display: inline-block; margin-left: 6px; }
+.rtip { font-size: 12px; color: var(--ink2); margin-top: 2px; }
+.rtools { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.rb { height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); font-size: 14px; font-weight: 600; }
+.rb.main { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* ---------- best day ---------- */
+.bestStrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; margin: 10px 0 6px; }
+.bd { display: grid; justify-items: center; gap: 4px; padding: 6px 0; border-radius: 10px; }
+.bd.top { background: var(--ground); box-shadow: inset 0 0 0 1.5px #2E9E5B; }
+.bd small { font-size: 11px; color: var(--ink2); }
+.bd .wi { width: 22px; height: 22px; }
+.bd i { width: 14px; border-radius: 4px; display: block; }
+.bd b { font-size: 13px; }
+
+/* ---------- trips ---------- */
+.secHead .chip { margin-left: auto; }
+.trip { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+.tripTop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tripTop .chip { margin-left: auto; height: 26px; }
+.trip p { margin: 6px 0 0; white-space: pre-wrap; }
+.tripPics { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: 8px; }
+.tripPics img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
+.tripForm { display: grid; gap: 8px; margin: 10px 0; padding: 12px; border-radius: 12px; background: var(--ground); }
+.tripForm label { display: grid; gap: 4px; }
+.tripForm input, .tripForm textarea { border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #fff; }
+
+/* ---------- compare ---------- */
+.cmpTable { display: grid; gap: 0; overflow-x: auto; }
+.cmpRow { display: grid; grid-template-columns: minmax(120px, 1.6fr) 44px 70px 70px 80px 110px 90px; gap: 8px; align-items: center; padding: 10px 4px; border-top: 1px solid var(--line); min-width: 620px; cursor: pointer; }
+.cmpRow:hover { background: var(--ground); }
+.cmpHead { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink2); border-top: 0; cursor: default; }
+.cmpHead:hover { background: none; }
+.cmpName b, .cmpName small { display: block; }
+.cmpNow { display: flex; gap: 6px; align-items: center; }
+.cmpNow .wi { width: 22px; height: 22px; }
+.cmpWeek { display: flex; gap: 3px; }
+.cmpWeek i { width: 12px; height: 18px; border-radius: 3px; display: block; }
+.cmpBest { font-weight: 700; }
+
+/* ---------- alerts ---------- */
+.alertBanner { position: fixed; z-index: 1300; top: 70px; left: 12px; right: 12px; background: var(--paper); border-radius: 16px; padding: 8px; box-shadow: 0 6px 24px rgba(15, 42, 68, .25); display: grid; gap: 4px; }
+.alertRow { display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: left; padding: 8px; border-radius: 10px; font-size: 14px; }
+.alertRow:hover { background: var(--ground); }
+.alertRow .si { width: 22px; height: 22px; }
+
+@media (min-width: 1024px) {
+  .routeBar { left: calc(var(--pw) + 16px); right: 100px; bottom: 16px; border-radius: 18px; max-width: 760px; }
+  body.folded .routeBar { left: 16px; }
+  .alertBanner { left: calc(var(--pw) + 16px); right: auto; width: 420px; top: 16px; }
+  .screen#cmpScreen { width: auto; right: 0; }
+  #sheet > #bestDays { grid-column: 1; }
+  #sheet > #tripsBox { grid-column: 1 / -1; }
+}
+@media (min-width: 1280px) {
+  #sheet > #wxBlock { grid-row: 4; }
+  #sheet > #bestDays { grid-column: 1; grid-row: 5; }
+  #sheet > #access { grid-column: 2; grid-row: 5 / span 2; }
+}

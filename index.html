@@ -8,9 +8,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="vendor/inter.css?v=15">
+  <link rel="stylesheet" href="vendor/inter.css?v=16">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
   <div id="map"></div>
@@ -74,7 +74,9 @@
       <a id="hutRow" class="arow" href="#" hidden><span class="ai" id="icHut"></span><span class="at"><b id="hutText"></b><small id="hutSub">Nearest hut</small></span><span class="link">Show</span></a>
       <a id="rescueRow" class="arow" href="tel:+40725826668"><span class="ai" id="icRescue"></span><span class="at"><b>Salvamont</b><small>Mountain rescue · 0725 826 668</small></span><span class="link">Call</span></a>
       <a id="sosRow" class="arow" href="tel:112"><span class="ai" id="icSos"></span><span class="at"><b>112</b><small>Emergency</small></span><span class="link">Call</span></a>
-      <a class="arow" id="roadsLink" href="https://www.cnair.ro/" target="_blank" rel="noopener"><span class="ai" id="icRoads"></span><span class="at"><b>Road conditions</b><small>CNAIR, national roads</small></span><span class="link">Open</span></a>
+      <a class="arow" id="roadsLink" target="_blank" rel="noopener"><span class="ai" id="icRoads"></span><span class="at"><b>Live road reports</b><small>Closures, snow, accidents reported by drivers · Waze</small></span><span class="link">Open</span></a>
+      <a class="arow" id="trafficLink" target="_blank" rel="noopener"><span class="ai" id="icTraffic"></span><span class="at"><b>Traffic and closed roads</b><small>Live traffic map around here · Google Maps</small></span><span class="link">Open</span></a>
+      <a class="arow" id="infoLink" href="https://www.digi24.ro/eticheta/infotrafic" target="_blank" rel="noopener"><span class="ai" id="icInfo"></span><span class="at"><b>Infotrafic news</b><small>Closed national roads and winter restrictions (Poliția Română via Digi24)</small></span><span class="link">Open</span></a>
     </div>
 
     <div class="sec">
@@ -115,12 +117,15 @@
   <div id="toast" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="config.js?v=15"></script>
-  <script src="icons.js?v=15"></script>
-  <script src="conditions.js?v=15"></script>
-  <script src="access.js?v=15"></script>
-  <script src="slope.js?v=15"></script>
-  <script src="wxdetail.js?v=15"></script>
-  <script src="app.js?v=15"></script>
+  <script src="config.js?v=16"></script>
+  <script src="icons.js?v=16"></script>
+  <script src="conditions.js?v=16"></script>
+  <script src="access.js?v=16"></script>
+  <script src="slope.js?v=16"></script>
+  <script src="wxdetail.js?v=16"></script>
+  <script src="app.js?v=16"></script>
+  <script src="route.js?v=16"></script>
+  <script src="alerts.js?v=16"></script>
+  <script src="more.js?v=16"></script>
 </body>
 </html>

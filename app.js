@@ -389,12 +389,14 @@
     $('icHut').innerHTML = L.hut();
     $('icRescue').innerHTML = L.phone();
     $('icSos').innerHTML = L.phone();
-    $('icRoads').innerHTML = L.road();
+    $('icRoads').innerHTML = L.road(); $('icTraffic').innerHTML = L.car(); $('icInfo').innerHTML = L.road();
+    $('roadsLink').href = `https://www.waze.com/live-map/directions?to=ll.${spot.lat.toFixed(5)}%2C${spot.lng.toFixed(5)}`;
+    $('trafficLink').href = `https://www.google.com/maps/@${spot.lat.toFixed(5)},${spot.lng.toFixed(5)},12z/data=!5m1!1e1`;
     $('parkRow').hidden = true; $('hutRow').hidden = true;
     $('driveText').textContent = 'Drive there';
     $('driveLink').href = gmaps(spot.lat, spot.lng);
     const ro = Access.inRomania(spot.lat, spot.lng);
-    $('roadsLink').hidden = !ro;
+    $('infoLink').hidden = !ro;
     $('rescueRow').hidden = !ro;
 
     const box = $('closures');

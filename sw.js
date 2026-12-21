@@ -1,12 +1,12 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v15';
+const APP = 'tura-app-v16';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=15', 'app.js?v=15', 'conditions.js?v=15', 'config.js?v=15', 'icons.js?v=15', 'access.js?v=15', 'slope.js?v=15', 'wxdetail.js?v=15', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=15',
+const SHELL = ['./', 'index.html', 'style.css?v=16', 'app.js?v=16', 'conditions.js?v=16', 'config.js?v=16', 'icons.js?v=16', 'access.js?v=16', 'slope.js?v=16', 'wxdetail.js?v=16', 'route.js?v=16', 'alerts.js?v=16', 'more.js?v=16', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=16',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod'];
-const MAX_TILES = 3000;
+const MAX_TILES = 6000;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(APP).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -14,7 +14,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) =>
-    Promise.all(keys.filter((k) => k !== APP && k !== TILES && k !== DATA).map((k) => caches.delete(k))))
+    Promise.all(keys.filter((k) => ![APP, TILES, DATA, 'tura-state'].includes(k)).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -57,4 +57,22 @@ self.addEventListener('fetch', (e) => {
       return res;
     }).catch(() => caches.match(e.request, { ignoreSearch: true })));
   }
+});
+
+// Background alerts (Android, installed app): avalanche level changes and fresh snow.
+self.window = self;
+try { importScripts('conditions.js?v=16', 'alerts.js?v=16'); } catch (e) { /* offline at install */ }
+self.addEventListener('periodicsync', (e) => {
+  if (e.tag !== 'tura-alerts' || !self.TuraAlerts) return;
+  e.waitUntil((async () => {
+    const spots = await TuraAlerts.readJson(TuraAlerts.SPOTS_URL, []);
+    const msgs = await TuraAlerts.check(spots);
+    await Promise.all(msgs.map((m) => self.registration.showNotification('Tura', { body: m.text, icon: 'icons/icon-192.png', tag: `${m.kind}-${m.spot.id}`, data: { lat: m.spot.lat, lng: m.spot.lng, name: m.spot.name } })));
+  })());
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const d = e.notification.data || {};
+  const url = d.lat != null ? `./#spot=${d.lat},${d.lng},${encodeURIComponent(d.name || '')}` : './';
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((cs) => (cs[0] ? cs[0].navigate(url).then((c) => c && c.focus()) : self.clients.openWindow(url))));
 });
