@@ -72,6 +72,8 @@
   document.addEventListener('tura:avalanche', (e) => {
     if (e.detail.a && e.detail.a.kind === 'rating') { const was = avyLevel; avyLevel = e.detail.a.level; snap.avy = avyLevel; if (avyLevel >= 3 && was !== avyLevel && lastSpot) drawBest(lastSpot); }
   });
+  // A spot opened from a shared link is already showing before this file loads.
+  if (T.current()) { lastSpot = T.current(); drawBest(lastSpot); setTimeout(() => { drawTrips(lastSpot); drawLinks(lastSpot); }, 0); }
   const snap = {};
   document.addEventListener('tura:weather', (e) => { snap.temp = e.detail.w.temp; snap.snow24 = e.detail.w.snow24; snap.depth = e.detail.w.snowDepth; snap.word = e.detail.w.word; });
 

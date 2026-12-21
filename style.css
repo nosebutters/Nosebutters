@@ -581,3 +581,16 @@ body.is3d .northArrow, body.is3d .leaflet-control-container { display: none; }
   .northArrow { top: 16px; }
   #view3d .maplibregl-ctrl-top-right { top: 8px; }
 }
+
+/* ---------- desktop card, take 2: weather across the top, then two columns ---------- */
+@media (min-width: 1280px) {
+  #sheet > #wxBlock { grid-column: 1 / -1; grid-row: 4; }
+  #sheet > #avy { grid-column: 1; grid-row: 5 / span 2; }
+  #sheet > #bestDays { grid-column: 2; grid-row: 5; }
+  #sheet > #access { grid-column: 2; grid-row: 6; }
+  #sheet > .sec:not([id]), #sheet > #tripsBox { grid-column: 1 / -1; grid-row: auto; }
+  #sheet #wxGrid.grid2 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #sheet #wxDays { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  #sheet .sec:empty { display: none; }
+  #sheet { grid-template-rows: auto auto auto auto auto 1fr; }
+}
