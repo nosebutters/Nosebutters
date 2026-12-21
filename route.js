@@ -89,13 +89,13 @@
 
     // Long imported tracks: sample every 50 m; drawn routes every 30 m.
     let total = 0; for (let i = 1; i < pts.length; i++) total += dist(pts[i - 1], pts[i]);
-    const step = Math.max(30, total / 700);
+    const step = Math.max(30, total / 300);
     let s, ele;
     if (route.ele && route.ele.length === pts.length && pts.length > 30) { s = pts; ele = route.ele; }
     else {
       s = densify(pts, step);
-      // Trail-following routes have very many short pieces: keep at most ~600 samples.
-      if (s.length > 600) { const k = s.length / 600, t = []; for (let i = 0; i < 600; i++) t.push(s[Math.floor(i * k)]); t.push(s[s.length - 1]); s = t; }
+      // Trail-following routes have very many short pieces: keep at most ~300 samples (the heights service counts every point).
+      if (s.length > 300) { const k = s.length / 300, t = []; for (let i = 0; i < 300; i++) t.push(s[Math.floor(i * k)]); t.push(s[s.length - 1]); s = t; }
       loadingEle = true; drawBar(true);
       try { ele = await elevations(s); } catch { ele = null; }
       if (seq !== calcSeq) return;
@@ -195,7 +195,7 @@
       bar.append(grid);
       if (st.hasEle) { bar.append(profile()); if (!editing) bar.append(conditions()); }
       else if (loading || loadingEle) bar.append(el('p', 'muted rhint', 'Getting heights…'));
-      else bar.append(el('p', 'muted rhint', 'Heights need an internet connection'));
+      else bar.append(el('p', 'muted rhint', "Couldn't get heights just now. Try again in a minute."));
     }
     const tools = el('div', 'rtools');
     if (editing) {
@@ -349,13 +349,18 @@
       const mine = route; pending++; drawBar(true);
       const url = `https://brouter.de/brouter?lonlats=${prev[1].toFixed(6)},${prev[0].toFixed(6)}|${lng.toFixed(6)},${lat.toFixed(6)}&profile=hiking-mountain&alternativeidx=0&format=geojson`;
       fetch(url).then((x) => (x.ok ? x.json() : Promise.reject())).then((j) => {
-        const co = j.features[0].geometry.coordinates.slice(1).map((c) => [c[1], c[0]]);
+        const all = j.features[0].geometry.coordinates;
+        const co = all.slice(1).map((c) => [c[1], c[0]]);
         if (!co.length) throw new Error('empty');
+        // The trail router already knows the heights, so no second request is needed.
+        if (all.every((c) => Number.isFinite(c[2]))) { co.ele = all.slice(1).map((c) => c[2]); co.ele0 = all[0][2]; }
         return co;
       }).catch(() => { toast('No trail found there, joined with a straight line'); return [[lat, lng]]; }).then((co) => {
         pending--;
         if (route !== mine || !editing) return;
-        route.pts.push(...co); route.steps.push(co.length); route.ele = null;
+        const known = co.ele && (route.pts.length === 1 || (route.ele && route.ele.length === route.pts.length));
+        const ele = known ? (route.pts.length === 1 ? [co.ele0] : route.ele).concat(co.ele) : null;
+        route.pts.push(...co); route.steps.push(co.length); route.ele = ele;
         recalc();
       });
       return true;

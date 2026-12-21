@@ -680,6 +680,9 @@
   // On a wide screen the side panel is never empty: with no card open it shows the saved list.
   const desk = matchMedia('(min-width: 1024px)');
   if (desk.matches) $('emptyList').textContent = 'Nothing saved yet. Search a place, or right-click the map to drop a pin.';
+  // The map changes width when the side panel does (slim list, wide card, folded).
+  if (window.ResizeObserver) { let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => map.invalidateSize({ pan: false }), 60); }).observe($('map')); }
+
   // Fold the side panel away to see the whole map (remembered between visits).
   const setFold = (on) => {
     document.body.classList.toggle('folded', on);
@@ -843,7 +846,7 @@
   // Ski / Hike switch on the map.
   const modeBtn = el('button', '', ''); modeBtn.type = 'button'; modeBtn.id = 'modeBtn';
   const drawMode = () => { modeBtn.textContent = mode === 'hike' ? 'Hike' : 'Ski'; modeBtn.title = `Showing ${mode === 'hike' ? 'hiking' : 'ski touring'} info. Click to switch.`; };
-  modeBtn.onclick = () => { window.Tura.setMode(mode === 'hike' ? 'ski' : 'hike'); drawMode(); toast(mode === 'hike' ? 'Hiking mode: trails, rain, UV, hiking times' : 'Ski mode: pistes, snow, ski tour times'); };
+  modeBtn.onclick = () => { window.Tura.setMode(mode === 'hike' ? 'ski' : 'hike'); drawMode(); toast(mode === 'hike' ? 'Hiking mode: click a marked trail to load it as a route' : 'Ski mode: pistes, snow, ski tour times'); };
   drawMode(); document.body.classList.toggle('hike', mode === 'hike');
   $('mapCtl').append(modeBtn);
 

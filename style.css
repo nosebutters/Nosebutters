@@ -673,3 +673,25 @@ body.dark .ghostBtn svg, body.dark .ghostBtn svg * { stroke: var(--ink); } body.
 /* Ski / Hike switch: two skis, or a boot print path */
 #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21 16 3M10 21 21 3'/%3E%3Cpath d='M8 12l5 2M12 9l4 1.5'/%3E%3C/svg%3E"); }
 body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='4.5' r='2'/%3E%3Cpath d='M12 8l-3 5 3 3v5M12 8l3 4 3 1M9 13l-2 8M19 9v12'/%3E%3C/svg%3E"); }
+
+/* Saved list is a slim side panel; only a spot card (or a full screen) uses the wide one */
+@media (min-width: 1024px) {
+  body:has(#sheet[hidden]):not(:has(.screen:not([hidden]))) { --pw: 420px; }
+  #map, .deskHead, #search, .deskTabs, #panelToggle, #view3d { transition: left .18s ease, width .18s ease; }
+}
+/* Hiking dangers */
+.hikeBox { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); cursor: default; }
+.hikeH { margin: 0 0 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }
+.hikeRow { display: grid; grid-template-columns: 14px 1fr; column-gap: 10px; row-gap: 2px; padding: 7px 0; }
+.hikeRow .hikeDot { grid-row: span 3; width: 10px; height: 10px; border-radius: 5px; margin-top: 5px; background: #9fb1c4; }
+.hikeRow.s1 .hikeDot { background: #f2c230; } .hikeRow.s2 .hikeDot { background: #f77f00; } .hikeRow.s3 .hikeDot { background: #d62828; }
+.hikeRow.bear .hikeDot { background: #8a5a2b; }
+.hikeRow b { font-size: 15px; } .hikeRow span { font-size: 13px; color: var(--ink2); line-height: 1.35; }
+.hikeRow a, .hikeWarn { font-size: 13px; font-weight: 600; color: #1E7FD6; text-decoration: none; }
+.hikeWarn { display: inline-block; margin-top: 6px; }
+.hikeOk { margin: 0 0 4px; font-size: 14px; color: var(--ink2); }
+@media (min-width: 1024px) {
+  body:not(.folded):has(#sheet[hidden]):not(:has(.screen:not([hidden]))) #search,
+  body:not(.folded):has(#sheet[hidden]):not(:has(.screen:not([hidden]))) #results { left: 112px; width: calc(var(--pw) - 112px - 92px); }
+  body:not(.folded):has(#sheet[hidden]):not(:has(.screen:not([hidden]))) .deskTabs { left: calc(var(--pw) - 84px); }
+}
