@@ -795,6 +795,13 @@
     grab.addEventListener('click', () => sheet.classList.toggle('full'));
   })();
 
+  // Mouse wheel over the hourly strip moves it sideways (no swiping on a PC).
+  $('wxHours').addEventListener('wheel', (e) => {
+    const h = $('wxHours');
+    if (h.scrollWidth <= h.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    h.scrollLeft += e.deltaY; e.preventDefault();
+  }, { passive: false });
+
   // Every link that leaves the app opens in a new tab (phone calls and in-app links stay put).
   document.addEventListener('click', (e) => {
     const link = e.target.closest && e.target.closest('a[href]');

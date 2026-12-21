@@ -594,3 +594,21 @@ body.is3d .northArrow, body.is3d .leaflet-control-container { display: none; }
   #sheet .sec:empty { display: none; }
   #sheet { grid-template-rows: auto auto auto auto auto 1fr; }
 }
+
+/* ---------- route conditions ---------- */
+.rcond { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.rcrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px 12px; }
+.rc { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; align-items: center; }
+.rc .si { width: 22px; height: 22px; grid-row: span 2; }
+.rc b { font-size: 15px; } .rc small { font-size: 11px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ravy { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 14px; }
+.ravy > b { flex-basis: 100%; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink2); }
+.ravy small { flex-basis: 100%; font-size: 12px; }
+.rav { display: inline-flex; gap: 6px; align-items: center; }
+.rav .sq { display: inline-grid; }
+.rwarn { color: #b42318; font-weight: 600; }
+.rcond > .rb { justify-self: start; }
+@media (max-width: 1023px) { #sheet:not([hidden]) ~ #routeBar, #list:not([hidden]) ~ #routeBar { display: none; } }
+@media (min-width: 1280px) {
+  #sheet #wxHours { grid-auto-columns: calc((100% - 11 * 6px) / 12); scrollbar-width: none; }
+}

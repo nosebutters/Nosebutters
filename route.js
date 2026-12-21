@@ -152,6 +152,7 @@
       cell('freezing', st.hasEle ? `${Math.round(st.max)} m` : '…', 'Highest point');
       bar.append(grid);
       if (st.hasEle) bar.append(profile());
+      if (st.hasEle && !editing) bar.append(conditions());
       else if (loading) bar.append(el('p', 'muted rhint', 'Getting heights…'));
       else bar.append(el('p', 'muted rhint', 'Heights need an internet connection'));
     }
@@ -165,6 +166,57 @@
     }
     tools.append(btn('GPX ↓', exportGpx), btn(route.saved ? 'Delete' : 'Save', route.saved ? deleteRoute : saveRoute, route.saved ? 'rb' : 'rb main'));
     bar.append(tools);
+  }
+
+  // Weather and avalanche danger for the route, taken at its highest point.
+  let condKey = '', condData = null;
+  function conditions() {
+    const box = el('div', 'rcond');
+    const top = samples.reduce((a, b) => (b.ele > a.ele ? b : a));
+    const lo = Math.min(...samples.map((p) => p.ele)), hi = top.ele;
+    const key = `${top.lat.toFixed(3)},${top.lng.toFixed(3)}`;
+    const C = window.Conditions;
+    const draw = () => {
+      box.textContent = '';
+      const { w, a } = condData;
+      const row = el('div', 'rcrow');
+      const chip = (icon, big, small) => { const c = el('div', 'rc'); c.append(icon, el('b', '', big), el('small', '', small)); row.append(c); };
+      if (w) {
+        chip(T.ico(Icons.weather(w.code, w.isDay), 'si'), `${Math.round(w.temp)}°`, `${w.word} at the top`);
+        chip(T.ico(Icons.line.wind(), 'si'), `${Math.round(w.wind)} km/h`, w.gust >= 40 ? `gusts ${Math.round(w.gust)}` : `wind ${w.windDir}`);
+        chip(T.ico(Icons.line.snow(), 'si'), `${Math.round(w.snow24)} cm`, 'new snow 24 h');
+        if (w.snowDepth != null) chip(T.ico(Icons.line.depth(), 'si'), `${Math.round(w.snowDepth * 100)} cm`, 'snow depth');
+      }
+      box.append(row);
+      if (a && a.kind === 'rating') {
+        const av = el('div', 'ravy');
+        const split = a.splitAt && a.above !== a.below ? +a.splitAt : null;
+        // Which danger levels the route actually passes through.
+        const parts = [];
+        if (split && lo < split && hi > split) parts.push([a.below, `below ${split} m`], [a.above, `above ${split} m`]);
+        else parts.push([split ? (hi > split ? a.above : a.below) : a.level, `${Math.round(lo)}–${Math.round(hi)} m`]);
+        av.append(el('b', '', `Avalanche · ${a.region}`));
+        parts.forEach(([l, where]) => { const s = el('span', 'rav'); s.append(T.sq(l), el('span', '', `${C.LEVEL_NAMES[l] || 'No rating'} ${where}`)); av.append(s); });
+        const probs = [...new Set(a.problems.filter((p) => !(p.elevation.lowerBound && hi < +p.elevation.lowerBound) && !(p.elevation.upperBound && lo > +p.elevation.upperBound)).map((p) => p.name))];
+        if (probs.length) av.append(el('small', 'muted', `On this route: ${probs.join(', ').toLowerCase()}`));
+        const st = stats();
+        if (st && st.steepM > 0 && Math.max(...parts.map((p) => p[0])) >= 3) av.append(el('small', 'rwarn', `Careful: ${Math.round(st.steepM)} m of this route is steeper than 30° with danger ${Math.max(...parts.map((p) => p[0]))}.`));
+        box.append(av);
+      } else if (a && a.note) box.append(el('small', 'muted', `Avalanche: ${a.note}`));
+      const more = btn('Full conditions at the top ›', () => {
+        T.openSpot({ id: crypto.randomUUID(), lat: top.lat, lng: top.lng, name: `${route.name || 'Route'} · top`, notes: '', alt: Math.round(top.ele) });
+      }, 'rb');
+      box.append(more);
+    };
+    if (condKey === key && condData) { draw(); return box; }
+    box.append(el('p', 'muted rhint', 'Getting conditions for this route…'));
+    condKey = key; condData = null;
+    Promise.all([C.weather(top.lat, top.lng).catch(() => null), C.avalanche(top.lat, top.lng).catch(() => null)]).then(([w, a]) => {
+      if (condKey !== key) return;
+      condData = { w, a };
+      if (box.isConnected) draw(); else if (route && !editing) drawBar();
+    });
+    return box;
   }
 
   // Height profile with the steep parts coloured underneath.
