@@ -44,6 +44,8 @@
     // Default view: Romanian Carpathians.
     .setView(saved ? [saved.lat, saved.lng] : [45.6, 24.9], saved ? saved.z : 7);
   let baseId = (saved && bases[saved.base]) ? saved.base : (bases.mapy ? 'mapy' : 'topo');
+  // Switch to the Mapy map once, the first time a key is available.
+  if (bases.mapy && !localStorage.getItem('tura.mapyOn')) { baseId = 'mapy'; localStorage.setItem('tura.mapyOn', '1'); }
   let onIds = (saved && Array.isArray(saved.over)) ? saved.over.filter((k) => overlays[k]) : ['trails'];
   bases[baseId].layer.addTo(map);
 
