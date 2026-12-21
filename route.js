@@ -94,9 +94,12 @@
     if (route.ele && route.ele.length === pts.length && pts.length > 30) { s = pts; ele = route.ele; }
     else {
       s = densify(pts, step);
-      drawBar(true);
+      // Trail-following routes have very many short pieces: keep at most ~600 samples.
+      if (s.length > 600) { const k = s.length / 600, t = []; for (let i = 0; i < 600; i++) t.push(s[Math.floor(i * k)]); t.push(s[s.length - 1]); s = t; }
+      loadingEle = true; drawBar(true);
       try { ele = await elevations(s); } catch { ele = null; }
       if (seq !== calcSeq) return;
+      loadingEle = false;
     }
     let d = 0;
     samples = s.map((p, i) => { if (i) d += dist(s[i - 1], p); return { lat: p[0], lng: p[1], d, ele: ele ? ele[i] : null, slope: 0 }; });
@@ -144,7 +147,7 @@
   const fmtH = (h) => { const m = Math.round(h * 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 
   // ---------- the route bar ----------
-  let mini = false;
+  let mini = false, loadingEle = false;
   document.addEventListener('tura:mode', () => { if (route) drawBar(); });
   const bar = el('section', 'routeBar'); bar.id = 'routeBar'; bar.hidden = true;
   document.body.append(bar);
@@ -191,7 +194,7 @@
       cell('freezing', st.hasEle ? `${Math.round(st.max)} m` : '…', 'Highest point');
       bar.append(grid);
       if (st.hasEle) { bar.append(profile()); if (!editing) bar.append(conditions()); }
-      else if (loading) bar.append(el('p', 'muted rhint', 'Getting heights…'));
+      else if (loading || loadingEle) bar.append(el('p', 'muted rhint', 'Getting heights…'));
       else bar.append(el('p', 'muted rhint', 'Heights need an internet connection'));
     }
     const tools = el('div', 'rtools');
