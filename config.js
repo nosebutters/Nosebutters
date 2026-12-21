@@ -11,3 +11,6 @@ window.TURA_FIREBASE = {
   messagingSenderId: '978516719457',
   appId: '1:978516719457:web:aae2ba69d4aad545717720'
 };
+
+// Google sign-in button (OAuth web client of the same Firebase project; public by design).
+window.TURA_GOOGLE_CLIENT_ID = '978516719457-l7t6iid917k2l8lo6odaphv9qtqur8f4.apps.googleusercontent.com';

@@ -1,9 +1,9 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v50';
+const APP = 'tura-app-v51';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=50', 'app.js?v=50', 'conditions.js?v=50', 'config.js?v=50', 'icons.js?v=50', 'access.js?v=50', 'slope.js?v=50', 'wxdetail.js?v=50', 'route.js?v=50', 'alerts.js?v=50', 'more.js?v=50', 'view3d.js?v=50', 'ux.js?v=50', 'vendor/qrcode.js', 'hike.js?v=50', 'models.js?v=50', 'skiday.js?v=50', 'i18n.js?v=50', 'sync.js?v=50', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=50',
+const SHELL = ['./', 'index.html', 'style.css?v=51', 'app.js?v=51', 'conditions.js?v=51', 'config.js?v=51', 'icons.js?v=51', 'access.js?v=51', 'slope.js?v=51', 'wxdetail.js?v=51', 'route.js?v=51', 'alerts.js?v=51', 'more.js?v=51', 'view3d.js?v=51', 'ux.js?v=51', 'vendor/qrcode.js', 'hike.js?v=51', 'models.js?v=51', 'skiday.js?v=51', 'i18n.js?v=51', 'sync.js?v=51', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=51',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/favicon.svg?v=2', 'manifest.webmanifest'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod'];
 const MAX_TILES = 6000;
@@ -61,7 +61,7 @@ self.addEventListener('fetch', (e) => {
 
 // Background alerts (Android, installed app): avalanche level changes and fresh snow.
 self.window = self;
-try { importScripts('conditions.js?v=50', 'alerts.js?v=50'); } catch (e) { /* offline at install */ }
+try { importScripts('conditions.js?v=51', 'alerts.js?v=51'); } catch (e) { /* offline at install */ }
 self.addEventListener('periodicsync', (e) => {
   if (e.tag !== 'tura-alerts' || !self.TuraAlerts) return;
   e.waitUntil((async () => {

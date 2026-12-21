@@ -780,3 +780,4 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .listHead h3 { white-space: nowrap; }
 .listHead .listActs { margin-left: auto; justify-content: flex-end; }
 .listHead .listActs { max-width: 100%; flex-wrap: wrap; min-width: 0; }
+.gisSlot { min-height: 40px; display: flex; align-items: center; }

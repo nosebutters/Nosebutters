@@ -129,6 +129,33 @@
     return fb;
   }
   let lastErr = localStorage.getItem('tura.sync.err') || '';
+  const logErr = (code, e) => { lastErr = code; localStorage.setItem('tura.sync.err', `${new Date().toISOString()} ${code} ${(e && e.message) || ''}`); };
+  // Google's own "Sign in with Google" button. It hands back a Google ID token, which Firebase accepts.
+  // This avoids the separate Firebase sign-in window, which some browsers lose or block.
+  const CLIENT_ID = window.TURA_GOOGLE_CLIENT_ID;
+  let gis = null;
+  function loadGis() {
+    if (gis) return gis;
+    gis = new Promise((res, rej) => {
+      const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+      sc.onload = () => {
+        if (!window.google || !google.accounts) { gis = null; return rej(new Error('gsi')); }
+        google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onCredential, use_fedcm_for_button: true, use_fedcm_for_prompt: true, auto_select: false, itp_support: true });
+        res(window.google);
+      };
+      sc.onerror = () => { gis = null; rej(new Error('gsi')); };
+      document.head.append(sc);
+    });
+    return gis;
+  }
+  async function onCredential(r) {
+    setState('syncing');
+    try {
+      await load();
+      await fb.auth.signInWithCredential(fb.au, fb.auth.GoogleAuthProvider.credential(r.credential));
+      localStorage.removeItem('tura.sync.err');
+    } catch (e) { console.warn('sign-in', e); logErr((e && e.code) || String(e), e); setState('off'); toast("Couldn't sign in just now. Try again in a minute."); }
+  }
   async function signIn() {
     setState('syncing'); lastErr = '';
     const stuck = setTimeout(() => { if (!user && state === 'syncing') setState('off'); }, 120000);
@@ -140,7 +167,7 @@
     } catch (e) {
       console.warn('sign-in', e);
       const code = (e && e.code) || String(e);
-      if (!/cancelled-popup-request/.test(code)) { lastErr = code; localStorage.setItem('tura.sync.err', `${new Date().toISOString()} ${code} ${(e && e.message) || ''}`); }
+      if (!/cancelled-popup-request/.test(code)) logErr(code, e);
       setState(user ? 'on' : 'off');
       if (code === 'auth/popup-blocked') toast('Your browser blocked the sign-in window. Allow pop-ups and try again.');
       else if (!/cancelled|closed/.test(code)) toast("Couldn't sign in just now. Try again in a minute.");
@@ -150,11 +177,16 @@
     await flush();
     localStorage.removeItem(ON);
     if (fb) await fb.auth.signOut(fb.au);
+    if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
     toast('Signed out. Your saved items stay on this device.');
   }
 
   // ---------- the Account box in the Saved list ----------
   function setState(s) { state = s; drawBox(); }
+  function popupBtn() {
+    const b = el('button', 'chip main', state === 'syncing' ? 'Signing in…' : 'Sign in with Google'); b.type = 'button'; b.onclick = signIn; b.disabled = state === 'syncing';
+    return b;
+  }
   function drawBox() {
     const list = $('list'); if (!list) return;
     let box = $('accountBox');
@@ -166,11 +198,17 @@
     const acts = el('div', 'listActs');
     if (user) {
       const b = el('button', 'chip ghost', 'Sign out'); b.type = 'button'; b.onclick = signOut; acts.append(b);
+    } else if (CLIENT_ID && state !== 'syncing') {
+      const slot = el('div', 'gisSlot'); acts.append(slot);
+      loadGis().then((g) => {
+        const dark = document.body.classList.contains('dark');
+        g.accounts.id.renderButton(slot, { type: 'standard', theme: dark ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'signin_with', logo_alignment: 'left', locale: document.documentElement.lang === 'ro' ? 'ro' : 'en' });
+      }).catch(() => { slot.replaceWith(popupBtn()); });
     } else {
-      const b = el('button', 'chip main', state === 'syncing' ? 'Signing in…' : 'Sign in with Google'); b.type = 'button'; b.onclick = signIn; b.disabled = state === 'syncing'; acts.append(b);
+      acts.append(popupBtn());
     }
     head.append(acts); box.append(head);
-    if (!user && state === 'syncing') box.append(el('p', 'small syncHint', 'A Google window has opened. Pick your account there. If you can\'t see it, look for it behind this window or in the taskbar.'));
+    if (!user && state === 'syncing' && !CLIENT_ID) box.append(el('p', 'small syncHint', 'A Google window has opened. Pick your account there. If you can\'t see it, look for it behind this window or in the taskbar.'));
     const msg = user
       ? (state === 'error' ? `Signed in as ${user.email}. Sync is having trouble, it will retry.` : `Signed in as ${user.email}. Spots, routes and trip notes sync to your other devices${state === 'syncing' ? ' (syncing…)' : ''}. Trip photos stay on this device.`)
       : 'Sign in with the same Google account on your PC and phone to keep your spots, routes and trip notes the same on both.';
