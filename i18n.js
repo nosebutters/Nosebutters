@@ -10,7 +10,7 @@
     'Search a peak, hut, village': 'Caută un vârf, o cabană, un sat', 'Back': 'Înapoi', '‹ Back': '‹ Înapoi', 'Close': 'Închide', 'Open': 'Deschide', 'Call': 'Sună',
     'Save': 'Salvează', 'Delete': 'Șterge', 'Edit': 'Editează', 'Done': 'Gata', 'Start over': 'De la capăt', 'Undo': 'Anulează', 'Cancel': 'Renunță', 'Show': 'Arată', 'Dismiss': 'Ascunde',
     'Compare': 'Compară', 'Alerts': 'Alerte', 'Details ›': 'Detalii ›', 'Restore': 'Restaurează', 'Save to file': 'Salvează în fișier', 'Backup': 'Copie de rezervă',
-    '+ Draw': '+ Desenează', 'Load GPX': 'Încarcă GPX', 'GPX ↓': 'GPX ↓', 'Close route': 'Închide traseul', 'Follow trails': 'Urmează potecile', 'Show ▴': 'Arată ▴',
+    '+ Draw': '+ Desenează', 'Load GPX': 'Încarcă GPX', 'GPX ↓': 'GPX ↓', 'Close route': 'Închide traseul', 'Out and back ⇄': 'Dus-întors ⇄', 'One way': 'Doar dus', 'Come back down the same way you went up': 'Coboară pe același drum pe care ai urcat', 'Follow trails': 'Urmează potecile', 'Show ▴': 'Arată ▴',
     'Name this route': 'Numele traseului', 'Name this spot': 'Numele locului', 'Folder': 'Dosar', 'Your notes': 'Notițele tale', 'Approach, parking, conditions': 'Acces, parcare, condiții',
     'Routes': 'Trasee', 'A–Z': 'A–Z', 'Nearest to map centre': 'Cele mai apropiate de centrul hărții', 'Nearest to me': 'Cele mai apropiate de mine', 'No folder': 'Fără dosar',
     // layers

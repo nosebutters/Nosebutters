@@ -253,6 +253,25 @@
     } else {
       tools.append(btn('Edit', () => startEditing()));
     }
+    // Out and back: add the same way back down to the start (press again to make it one way).
+    if (route.pts.length >= 2 && !pending) {
+      const ob = btn(route.backFrom ? 'One way' : 'Out and back ⇄', () => {
+        if (route.backFrom) {
+          route.pts = route.pts.slice(0, route.backFrom); if (route.ele) route.ele = route.ele.slice(0, route.backFrom);
+          route.steps = null; delete route.backFrom;
+        } else {
+          const n = route.pts.length; route.backFrom = n;
+          const back = route.pts.slice(0, -1).reverse().map((p) => [...p]);
+          route.pts = route.pts.concat(back);
+          route.ele = route.ele && route.ele.length === n ? route.ele.concat(route.ele.slice(0, -1).reverse()) : null;
+          route.steps = null;
+        }
+        if (route.saved) { const r = routes.find((x) => x.id === route.id); if (r) { r.pts = route.pts; r.ele = route.ele; if (route.backFrom) r.backFrom = route.backFrom; else delete r.backFrom; saveRoutes(); drawSavedLines(); } }
+        recalc();
+      });
+      ob.title = 'Come back down the same way you went up';
+      tools.append(ob);
+    }
     if (!editing) tools.append(btn('Close route', closeRoute));
     tools.append(btn('GPX ↓', exportGpx), btn(route.saved ? 'Delete' : 'Save', route.saved ? deleteRoute : saveRoute, route.saved ? 'rb' : 'rb main'));
     bar.append(tools);
@@ -365,7 +384,7 @@
     if (!route || route.pts.length < 2) return toast('Add at least two points');
     route.name = route.name.trim() || `Route ${new Date().toLocaleDateString()}`;
     route.saved = true;
-    routes = routes.filter((r) => r.id !== route.id).concat([{ id: route.id, name: route.name, pts: route.pts, ele: route.ele, saved: true }]);
+    routes = routes.filter((r) => r.id !== route.id).concat([{ id: route.id, name: route.name, pts: route.pts, ele: route.ele, saved: true, ...(route.backFrom ? { backFrom: route.backFrom } : {}) }]);
     saveRoutes(); toast('Route saved'); drawBar(); drawSavedLines();
   }
   function deleteRoute() {
@@ -387,6 +406,7 @@
   function addPoint(lat, lng) {
     if (!editing || !route) return false;
     if (!route.steps) route.steps = route.pts.map(() => 1);
+    delete route.backFrom;
     // Trail-following clicks wait for the one before, so each piece starts where the last one ended.
     if (snap && (pending || route.pts.length)) {
       const mine = route; pending++; drawBar(true);
