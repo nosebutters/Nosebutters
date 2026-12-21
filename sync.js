@@ -211,7 +211,7 @@
     if (!user && state === 'syncing' && !CLIENT_ID) box.append(el('p', 'small syncHint', 'A Google window has opened. Pick your account there. If you can\'t see it, look for it behind this window or in the taskbar.'));
     const msg = user
       ? (state === 'error' ? `Signed in as ${user.email}. Sync is having trouble, it will retry.` : `Signed in as ${user.email}. Spots, routes and trip notes sync to your other devices${state === 'syncing' ? ' (syncing…)' : ''}. Trip photos stay on this device.`)
-      : 'Sign in with the same Google account on your PC and phone to keep your spots, routes and trip notes the same on both.';
+      : 'Not signed in yet. Tap the Google button to sign in. Use the same Google account on your PC and phone to keep your spots, routes and trip notes the same on both.';
     box.append(el('p', 'muted small', msg));
   }
   document.addEventListener('tura:list', drawBox);
