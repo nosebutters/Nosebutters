@@ -91,6 +91,9 @@
   panel.id = 'layerPanel'; panel.hidden = true;
   function drawPanel() {
     panel.textContent = '';
+    const px = document.createElement('button'); px.type = 'button'; px.className = 'panelX'; px.textContent = '×'; px.title = 'Close'; px.setAttribute('aria-label', 'Close layers');
+    px.onclick = () => { panel.hidden = true; };
+    panel.append(px);
     const h1 = document.createElement('span'); h1.className = 'lbl'; h1.textContent = 'Map';
     const row = document.createElement('div'); row.className = 'baseRow';
     Object.entries(bases).forEach(([k, b]) => {
@@ -124,6 +127,9 @@
   $('layerBtn').textContent = 'Layers';
   $('layerBtn').onclick = (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; };
   map.on('click movestart', () => { panel.hidden = true; });
+  // Click anywhere outside the panel, or press Esc, to close it.
+  document.addEventListener('pointerdown', (e) => { if (!panel.hidden && !panel.contains(e.target) && !$('layerBtn').contains(e.target)) panel.hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') panel.hidden = true; });
 
   // Hide the map buttons while a panel covers the bottom of the screen.
   const syncCtl = () => { $('mapCtl').hidden = !matchMedia('(min-width: 1024px)').matches && !($('sheet').hidden && $('list').hidden); if (!$('mapCtl').hidden) return; panel.hidden = true; };
