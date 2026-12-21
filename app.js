@@ -795,6 +795,15 @@
     grab.addEventListener('click', () => sheet.classList.toggle('full'));
   })();
 
+  // Every link that leaves the app opens in a new tab (phone calls and in-app links stay put).
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest && e.target.closest('a[href]');
+    if (!link) return;
+    let u; try { u = new URL(link.href, location.href); } catch { return; }
+    if (!/^https?:$/.test(u.protocol) || u.origin === location.origin) return;
+    link.target = '_blank'; link.rel = 'noopener';
+  }, true);
+
   // ---------- offline / install ----------
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 })();

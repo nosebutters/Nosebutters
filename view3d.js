@@ -1,0 +1,89 @@
+/* 3D view: the same map draped over the real terrain. Tilt and turn it with
+   the right mouse button (or two fingers); the compass always points north. */
+(() => {
+  'use strict';
+  const T = window.Tura; if (!T) return;
+  const { map, el, toast } = T;
+  const $ = (id) => document.getElementById(id);
+  const KEY = (window.TURA_CONFIG || {}).MAPY_KEY;
+  let gl = null, box = null, markers = [];
+
+  const load = () => new Promise((res, rej) => {
+    if (window.maplibregl) return res();
+    const css = el('link'); css.rel = 'stylesheet'; css.href = 'vendor/maplibre-gl.css'; document.head.append(css);
+    const s = el('script'); s.src = 'vendor/maplibre-gl.js'; s.onload = res; s.onerror = rej; document.head.append(s);
+  });
+
+  function style() {
+    const sat = T.base().id === 'satellite';
+    const tiles = sat ? ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']
+      : KEY ? [`https://api.mapy.com/v1/maptiles/outdoor/256/{z}/{x}/{y}?apikey=${encodeURIComponent(KEY)}`]
+        : ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'];
+    const attribution = sat ? 'Imagery © Esri' : KEY ? '<a href="https://api.mapy.com/copyright" target="_blank" rel="noopener">© Seznam.cz a.s. and others</a>'
+      : '© OpenStreetMap, OpenTopoMap';
+    const dem = { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: 'Terrain: Mapzen, AWS' };
+    return {
+      version: 8,
+      sources: { base: { type: 'raster', tiles, tileSize: 256, maxzoom: 17, attribution }, dem, dem2: dem },
+      layers: [
+        { id: 'bg', type: 'background', paint: { 'background-color': '#dfe8f0' } },
+        { id: 'base', type: 'raster', source: 'base' },
+        { id: 'shade', type: 'hillshade', source: 'dem2', paint: { 'hillshade-exaggeration': 0.25, 'hillshade-shadow-color': '#0f2a44' } }
+      ],
+      terrain: { source: 'dem', exaggeration: 1.3 },
+      sky: { 'sky-color': '#9cc7ee', 'horizon-color': '#e8f1f8', 'fog-color': '#e8f1f8', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.2 }
+    };
+  }
+
+  function drawMarkers() {
+    markers.forEach((m) => m.remove()); markers = [];
+    T.spots().forEach((s) => {
+      const d = el('div', 'pin saved'); d.title = s.name; d.style.cursor = 'pointer';
+      d.onclick = (e) => { e.stopPropagation(); T.openSpot(s); };
+      markers.push(new maplibregl.Marker({ element: d }).setLngLat([s.lng, s.lat]).addTo(gl));
+    });
+    const c = T.current();
+    if (c && !T.spots().some((s) => s.id === c.id)) markers.push(new maplibregl.Marker({ element: el('div', 'pin temp') }).setLngLat([c.lng, c.lat]).addTo(gl));
+  }
+
+  async function open() {
+    try { await load(); } catch { return toast('3D needs an internet connection'); }
+    if (!box) {
+      box = el('div'); box.id = 'view3d';
+      const hint = el('div', 'hint3d', 'Drag to move · right-drag or two fingers to tilt and turn');
+      box.append(el('div', 'gl'), hint);
+      if (KEY) { const a = el('a', 'mapyLogo3d'); a.href = 'https://mapy.com/'; a.target = '_blank'; a.rel = 'noopener'; const i = el('img'); i.src = 'https://api.mapy.com/img/api/logo.svg'; i.alt = 'Mapy.com'; a.append(i); box.append(a); }
+      document.body.append(box);
+      setTimeout(() => hint.remove(), 6000);
+    }
+    box.hidden = false; document.body.classList.add('is3d');
+    btn.textContent = '2D'; btn.title = 'Back to the flat map';
+    const c = map.getCenter();
+    if (gl) { gl.remove(); gl = null; }
+    try {
+      gl = new maplibregl.Map({ container: box.querySelector('.gl'), style: style(), center: [c.lng, c.lat], zoom: Math.max(9, map.getZoom() - 1), pitch: 62, bearing: 0, maxPitch: 80, attributionControl: { compact: true } });
+    } catch { box.hidden = true; document.body.classList.remove('is3d'); btn.textContent = '3D'; gl = null; return toast('3D is not supported on this device'); }
+    gl.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }), 'top-right');
+    gl.on('load', drawMarkers);
+    gl.on('contextmenu', () => {}); // right-drag turns the view
+  }
+  function close() {
+    if (!gl) return;
+    const c = gl.getCenter();
+    map.setView([c.lat, c.lng], Math.round(gl.getZoom() + 1), { animate: false });
+    gl.remove(); gl = null;
+    box.hidden = true; document.body.classList.remove('is3d');
+    btn.textContent = '3D'; btn.title = '3D view';
+  }
+  document.addEventListener('tura:spot', (e) => { if (gl) { drawMarkers(); gl.easeTo({ center: [e.detail.lng, e.detail.lat], duration: 600 }); } });
+  document.addEventListener('tura:spots', () => { if (gl) drawMarkers(); });
+
+  const btn = el('button', '', '3D'); btn.type = 'button'; btn.id = 'btn3d'; btn.title = '3D view';
+  btn.onclick = (e) => { e.stopPropagation(); if (gl) close(); else open(); };
+  $('mapCtl').insertBefore(btn, $('layerBtn'));
+
+  // Flat map: north is always up; a small arrow says so.
+  const n = el('div', 'northArrow'); n.title = 'North is up';
+  n.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3l5 16-5-3.5L7 19z" fill="#D64545" stroke="#0f2a44" stroke-width="1.2"/></svg><b>N</b>';
+  document.body.append(n);
+})();
