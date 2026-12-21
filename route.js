@@ -387,31 +387,40 @@
   function addPoint(lat, lng) {
     if (!editing || !route) return false;
     if (!route.steps) route.steps = route.pts.map(() => 1);
-    const prev = route.pts[route.pts.length - 1];
-    if (snap && prev && dist(prev, [lat, lng]) < 30000) {
-      // Ask the BRouter hiking router for the path between the last point and this one.
+    // Trail-following clicks wait for the one before, so each piece starts where the last one ended.
+    if (snap && (pending || route.pts.length)) {
       const mine = route; pending++; drawBar(true);
-      const url = `https://brouter.de/brouter?lonlats=${prev[1].toFixed(6)},${prev[0].toFixed(6)}|${lng.toFixed(6)},${lat.toFixed(6)}&profile=hiking-mountain&alternativeidx=0&format=geojson`;
-      fetch(url).then((x) => (x.ok ? x.json() : Promise.reject())).then((j) => {
-        const all = j.features[0].geometry.coordinates;
-        const co = all.slice(1).map((c) => [c[1], c[0]]);
-        if (!co.length) throw new Error('empty');
-        // The trail router already knows the heights, so no second request is needed.
-        if (all.every((c) => Number.isFinite(c[2]))) { co.ele = all.slice(1).map((c) => c[2]); co.ele0 = all[0][2]; }
-        return co;
-      }).catch(() => { toast('No trail found there, joined with a straight line'); return [[lat, lng]]; }).then((co) => {
-        pending--;
-        if (route !== mine || !editing) return;
-        const known = co.ele && (route.pts.length === 1 || (route.ele && route.ele.length === route.pts.length));
-        const ele = known ? (route.pts.length === 1 ? [co.ele0] : route.ele).concat(co.ele) : null;
-        route.pts.push(...co); route.steps.push(co.length); route.ele = ele;
-        recalc();
-      });
+      queue = queue.then(() => snapTo(mine, lat, lng)).finally(() => { pending--; if (route === mine) recalc(); });
       return true;
     }
     route.pts.push([lat, lng]); route.steps.push(1); route.ele = null;
     recalc();
     return true;
+  }
+  let queue = Promise.resolve();
+  async function snapTo(mine, lat, lng) {
+    if (route !== mine || !editing) return;
+    const prev = route.pts[route.pts.length - 1];
+    if (!prev || dist(prev, [lat, lng]) >= 30000) { route.pts.push([lat, lng]); route.steps.push(1); route.ele = null; return; }
+    {
+      // Ask the BRouter hiking router for the path between the last point and this one.
+      const url = `https://brouter.de/brouter?lonlats=${prev[1].toFixed(6)},${prev[0].toFixed(6)}|${lng.toFixed(6)},${lat.toFixed(6)}&profile=hiking-mountain&alternativeidx=0&format=geojson`;
+      let co;
+      try {
+        const c = new AbortController(); const t = setTimeout(() => c.abort(), 12000);
+        const x = await fetch(url, { signal: c.signal }); clearTimeout(t);
+        if (!x.ok) throw new Error('router');
+        const j = await x.json();
+        const all = j.features[0].geometry.coordinates;
+        co = all.slice(1).map((q) => [q[1], q[0]]);
+        if (!co.length) throw new Error('empty');
+        if (all.every((q) => Number.isFinite(q[2]))) { co.ele = all.slice(1).map((q) => q[2]); co.ele0 = all[0][2]; }
+      } catch (e) { toast('No trail found there, joined with a straight line'); co = [[lat, lng]]; }
+      if (route !== mine || !editing) return;
+      const known = co.ele && (route.pts.length === 1 || (route.ele && route.ele.length === route.pts.length));
+      const ele = known ? (route.pts.length === 1 ? [co.ele0] : route.ele).concat(co.ele) : null;
+      route.pts.push(...co); route.steps.push(co.length); route.ele = ele;
+    }
   }
   map.on('click', (e) => { addPoint(e.latlng.lat, e.latlng.lng); });
 
