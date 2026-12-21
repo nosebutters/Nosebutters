@@ -46,6 +46,37 @@
     if (c && !T.spots().some((s) => s.id === c.id)) markers.push(new maplibregl.Marker({ element: el('div', 'pin temp') }).setLngLat([c.lng, c.lat]).addTo(gl));
   }
 
+  // Routes in 3D: the open route (with its steep parts) and the saved ones, laid on the terrain.
+  const line = (pts, props) => ({ type: 'Feature', properties: props || {}, geometry: { type: 'LineString', coordinates: pts.map((p) => [p[1], p[0]]) } });
+  function drawRoutes() {
+    if (!gl || !gl.isStyleLoaded() || !window.TuraRoute) return;
+    const st = TuraRoute.state();
+    const cur = st.route && st.route.pts.length ? st.route.pts : [];
+    const data = {
+      r3saved: { type: 'FeatureCollection', features: TuraRoute.routes().filter((r) => !st.route || r.id !== st.route.id).map((r) => line(r.pts)) },
+      r3cur: { type: 'FeatureCollection', features: cur.length > 1 ? [line(cur)] : [] },
+      r3steep: { type: 'FeatureCollection', features: st.steep.map((s) => line(s.pts, { col: s.col })) },
+      r3pts: { type: 'FeatureCollection', features: st.editing ? cur.map((p) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [p[1], p[0]] } })) : [] }
+    };
+    Object.entries(data).forEach(([id, d]) => {
+      if (gl.getSource(id)) return gl.getSource(id).setData(d);
+      gl.addSource(id, { type: 'geojson', data: d });
+      const round = { 'line-cap': 'round', 'line-join': 'round' };
+      if (id === 'r3saved') gl.addLayer({ id, type: 'line', source: id, layout: round, paint: { 'line-color': '#1E7FD6', 'line-width': 3, 'line-dasharray': [2, 2] } });
+      if (id === 'r3cur') gl.addLayer({ id, type: 'line', source: id, layout: round, paint: { 'line-color': '#0f2a44', 'line-width': 4 } });
+      if (id === 'r3steep') gl.addLayer({ id, type: 'line', source: id, layout: round, paint: { 'line-color': ['get', 'col'], 'line-width': 7 } });
+      if (id === 'r3pts') gl.addLayer({ id, type: 'circle', source: id, paint: { 'circle-radius': 5, 'circle-color': '#fff', 'circle-stroke-color': '#0f2a44', 'circle-stroke-width': 2 } });
+    });
+    gl.getCanvas().style.cursor = st.editing ? 'crosshair' : '';
+  }
+  document.addEventListener('tura:route', drawRoutes);
+  document.addEventListener('tura:routeopen', () => {
+    if (!gl) return;
+    const pts = TuraRoute.state().route.pts;
+    const b = pts.reduce((bb, p) => bb.extend([p[1], p[0]]), new maplibregl.LngLatBounds([pts[0][1], pts[0][0]], [pts[0][1], pts[0][0]]));
+    gl.fitBounds(b, { padding: 80, pitch: 55, duration: 800 });
+  });
+
   async function open() {
     try { await load(); } catch { return toast('3D needs an internet connection'); }
     if (!box) {
@@ -64,7 +95,8 @@
       gl = new maplibregl.Map({ container: box.querySelector('.gl'), style: style(), center: [c.lng, c.lat], zoom: Math.max(9, map.getZoom() - 1), pitch: 62, bearing: 0, maxPitch: 80, attributionControl: { compact: true } });
     } catch { box.hidden = true; document.body.classList.remove('is3d'); btn.textContent = '3D'; gl = null; return toast('3D is not supported on this device'); }
     gl.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }), 'top-right');
-    gl.on('load', drawMarkers);
+    gl.on('load', () => { drawMarkers(); drawRoutes(); });
+    gl.on('click', (e) => { if (window.TuraRoute) TuraRoute.addPoint(e.lngLat.lat, e.lngLat.lng); });
     gl.on('contextmenu', () => {}); // right-drag turns the view
   }
   function close() {

@@ -16,6 +16,7 @@
 
   let route = null;     // { id, name, pts: [[lat,lng]], ele: [..] | null, saved }
   let editing = false;  // clicks on the map add points
+  let steepSegs = [];   // [{col, pts}] for the 3D view
   let samples = [];     // [{lat,lng,d,ele,slope}]
   const line = L.polyline([], { color: '#0f2a44', weight: 4, opacity: .85 }).addTo(map);
   const steep = L.layerGroup().addTo(map);
@@ -61,7 +62,7 @@
     line.setLatLngs(pts);
     dots.clearLayers();
     if (editing) pts.forEach((p, i) => L.circleMarker(p, { radius: i === 0 || i === pts.length - 1 ? 6 : 4, color: '#0f2a44', weight: 2, fillColor: '#fff', fillOpacity: 1 }).addTo(dots));
-    steep.clearLayers();
+    steep.clearLayers(); steepSegs = [];
     if (pts.length < 2) { samples = []; drawBar(); return; }
 
     // Long imported tracks: sample every 50 m; drawn routes every 30 m.
@@ -86,7 +87,7 @@
     });
     // Steep stretches on the map.
     let runPts = [], runCol = null;
-    const flush = () => { if (runPts.length > 1) L.polyline(runPts, { color: runCol, weight: 7, opacity: .95 }).addTo(steep); runPts = []; };
+    const flush = () => { if (runPts.length > 1) { L.polyline(runPts, { color: runCol, weight: 7, opacity: .95 }).addTo(steep); steepSegs.push({ col: runCol, pts: runPts }); } runPts = []; };
     samples.forEach((p) => {
       const c = bandColor(p.slope);
       if (c !== runCol) { if (runPts.length) runPts.push([p.lat, p.lng]); flush(); runCol = c; }
@@ -127,6 +128,7 @@
   function btn(label, fn, cls) { const b = el('button', cls || 'rb', label); b.type = 'button'; b.onclick = fn; return b; }
 
   function drawBar(loading) {
+    document.dispatchEvent(new CustomEvent('tura:route'));
     if (!route) { bar.hidden = true; return; }
     bar.hidden = false;
     bar.textContent = '';
@@ -231,14 +233,17 @@
     editing = false; T.busy = false;
     T.closeSheet(); $('list').hidden = true; T.fold(true);
     map.fitBounds(L.latLngBounds(route.pts), { padding: [40, 40] });
+    document.dispatchEvent(new CustomEvent('tura:routeopen'));
     recalc(); drawSavedLines();
   }
 
-  map.on('click', (e) => {
-    if (!editing || !route) return;
-    route.pts.push([e.latlng.lat, e.latlng.lng]); route.ele = null;
+  function addPoint(lat, lng) {
+    if (!editing || !route) return false;
+    route.pts.push([lat, lng]); route.ele = null;
     recalc();
-  });
+    return true;
+  }
+  map.on('click', (e) => { addPoint(e.latlng.lat, e.latlng.lng); });
 
   // ---------- GPX ----------
   function exportGpx() {
@@ -315,5 +320,6 @@
   rb.onclick = (e) => { e.stopPropagation(); if (route && editing) return; newRoute(); };
   $('mapCtl').prepend(rb);
 
-  window.TuraRoute = { open: openRoute, newRoute, importGpx: () => file.click(), routes: () => routes };
+  window.TuraRoute = { open: openRoute, newRoute, addPoint, importGpx: () => file.click(), routes: () => routes,
+    state: () => ({ route, editing, steep: steepSegs }) };
 })();
