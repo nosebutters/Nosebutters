@@ -205,9 +205,21 @@
   }
 
   document.addEventListener('tura:spot', () => { data = null; av = null; yday = null; sec.hidden = true; window.TuraSki = null; });
-  const onW = async (det) => {
+  // If the forecast service is busy, try again a few times, and say so instead of hiding the box.
+  const onW = async (det, tries = 0) => {
     const spot = det.spot; cur = spot;
-    try { const d = await load(spot); if (cur === spot) { data = d; draw(); } } catch { /* stay hidden */ }
+    try { const d = await load(spot); if (cur === spot) { data = d; draw(); } }
+    catch (e) {
+      if (cur !== spot || data) return;
+      if (T.mode() === 'ski') {
+        sec.hidden = false; sec.textContent = '';
+        const head = el('div', 'secHead'); head.append(el('h4', '', 'Ski day')); sec.append(head);
+        const p = el('p', 'muted small', tries < 3 ? 'Loading ski day info…' : "Couldn't load ski day info. ");
+        if (tries >= 3) { const b = el('button', 'rb', 'Try again'); b.type = 'button'; b.onclick = () => onW(det, 0); p.append(b); }
+        sec.append(p);
+      }
+      if (tries < 3) setTimeout(() => { if (cur === spot && !data) onW(det, tries + 1); }, 4000 * (tries + 1));
+    }
   };
   const onA = async (det) => { av = det.a; draw(); const spot = cur; await yesterday(av); if (cur === spot) draw(); };
   document.addEventListener('tura:weather', (e) => onW(e.detail));
@@ -215,5 +227,5 @@
   // A spot opened from a link is already loading before this file runs.
   if (T.lastW && T.current() === T.lastW.spot) onW(T.lastW);
   if (T.lastA && T.current() === T.lastA.spot) onA(T.lastA);
-  document.addEventListener('tura:mode', draw);
+  document.addEventListener('tura:mode', () => { if (!data && cur && T.mode() === 'ski' && T.lastW && T.lastW.spot === cur) onW(T.lastW); else draw(); });
 })();
