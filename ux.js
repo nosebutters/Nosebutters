@@ -67,7 +67,7 @@
     const b1 = el('button', 'chip', 'Save to file'); b1.type = 'button'; b1.onclick = exportAll;
     const b2 = el('button', 'chip', 'Restore'); b2.type = 'button'; b2.onclick = () => file.click();
     acts.append(b1, b2); head.append(acts);
-    box.append(head, el('p', 'muted small', 'Your spots, routes and trips live only on this device. Save a backup file to keep them safe or to move them to another phone or PC.'));
+    box.append(head, el('p', 'muted small', 'Save a backup file to keep a copy of your spots, routes and trips, or send them to your phone without an account.'));
   });
 
   // ---------- dark mode ----------

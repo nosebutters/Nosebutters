@@ -128,18 +128,23 @@
     });
     return fb;
   }
+  let lastErr = localStorage.getItem('tura.sync.err') || '';
   async function signIn() {
-    setState('syncing');
+    setState('syncing'); lastErr = '';
+    const stuck = setTimeout(() => { if (!user && state === 'syncing') setState('off'); }, 120000);
     try {
       await load();
       const p = new fb.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
       await fb.auth.signInWithPopup(fb.au, p);
+      localStorage.removeItem('tura.sync.err');
     } catch (e) {
       console.warn('sign-in', e);
+      const code = (e && e.code) || String(e);
+      if (!/cancelled-popup-request/.test(code)) { lastErr = code; localStorage.setItem('tura.sync.err', `${new Date().toISOString()} ${code} ${(e && e.message) || ''}`); }
       setState(user ? 'on' : 'off');
-      if (e && e.code === 'auth/popup-blocked') toast('Your browser blocked the sign-in window. Allow pop-ups and try again.');
-      else if (!(e && /cancelled|closed/.test(e.code || ''))) toast("Couldn't sign in just now. Try again in a minute.");
-    }
+      if (code === 'auth/popup-blocked') toast('Your browser blocked the sign-in window. Allow pop-ups and try again.');
+      else if (!/cancelled|closed/.test(code)) toast("Couldn't sign in just now. Try again in a minute.");
+    } finally { clearTimeout(stuck); }
   }
   async function signOut() {
     await flush();
@@ -165,6 +170,7 @@
       const b = el('button', 'chip main', state === 'syncing' ? 'Signing in…' : 'Sign in with Google'); b.type = 'button'; b.onclick = signIn; b.disabled = state === 'syncing'; acts.append(b);
     }
     head.append(acts); box.append(head);
+    if (!user && state === 'syncing') box.append(el('p', 'small syncHint', 'A Google window has opened. Pick your account there. If you can\'t see it, look for it behind this window or in the taskbar.'));
     const msg = user
       ? (state === 'error' ? `Signed in as ${user.email}. Sync is having trouble, it will retry.` : `Signed in as ${user.email}. Spots, routes and trip notes sync to your other devices${state === 'syncing' ? ' (syncing…)' : ''}. Trip photos stay on this device.`)
       : 'Sign in with the same Google account on your PC and phone to keep your spots, routes and trip notes the same on both.';
