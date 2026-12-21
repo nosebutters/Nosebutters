@@ -6,7 +6,7 @@
   const { map, el, toast } = T;
   const $ = (id) => document.getElementById(id);
   const KEY = (window.TURA_CONFIG || {}).MAPY_KEY;
-  let gl = null, box = null, markers = [];
+  let gl = null, box = null, markers = [], ready = false;
 
   const load = () => new Promise((res, rej) => {
     if (window.maplibregl) return res();
@@ -49,7 +49,7 @@
   // Routes in 3D: the open route (with its steep parts) and the saved ones, laid on the terrain.
   const line = (pts, props) => ({ type: 'Feature', properties: props || {}, geometry: { type: 'LineString', coordinates: pts.map((p) => [p[1], p[0]]) } });
   function drawRoutes() {
-    if (!gl || !gl.isStyleLoaded() || !window.TuraRoute) return;
+    if (!gl || !ready || !window.TuraRoute) return;
     const st = TuraRoute.state();
     const cur = st.route && st.route.pts.length ? st.route.pts : [];
     const data = {
@@ -95,7 +95,8 @@
       gl = new maplibregl.Map({ container: box.querySelector('.gl'), style: style(), center: [c.lng, c.lat], zoom: Math.max(9, map.getZoom() - 1), pitch: 62, bearing: 0, maxPitch: 80, attributionControl: { compact: true } });
     } catch { box.hidden = true; document.body.classList.remove('is3d'); btn.textContent = '3D'; gl = null; return toast('3D is not supported on this device'); }
     gl.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }), 'top-right');
-    gl.on('load', () => { drawMarkers(); drawRoutes(); });
+    ready = false;
+    gl.on('load', () => { ready = true; drawMarkers(); drawRoutes(); });
     gl.on('click', (e) => { if (window.TuraRoute) TuraRoute.addPoint(e.lngLat.lat, e.lngLat.lng); });
     gl.on('contextmenu', () => {}); // right-drag turns the view
   }
@@ -103,7 +104,7 @@
     if (!gl) return;
     const c = gl.getCenter();
     map.setView([c.lat, c.lng], Math.round(gl.getZoom() + 1), { animate: false });
-    gl.remove(); gl = null;
+    gl.remove(); gl = null; ready = false;
     box.hidden = true; document.body.classList.remove('is3d');
     btn.textContent = '3D'; btn.title = '3D view';
   }
