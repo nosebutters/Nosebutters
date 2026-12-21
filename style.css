@@ -741,3 +741,6 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .sec.hikeBox .hikeRow { padding: 8px 0; border-top: 1px solid var(--line); } .sec.hikeBox .hikeRow:first-of-type { border-top: 0; }
 @media (min-width: 1024px) { #sheet > #hikeBox { grid-column: 1 / -1; grid-row: auto; } .sec.hikeBox .hikeList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } }
 #wxDetail .modBox { margin: 4px 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; } #wxDetail .modBox summary { pointer-events: none; }
+/* Side-by-side boxes end on the same line */
+@media (min-width: 1024px) { #sheet > #avy, #sheet > #access, #sheet > #bestDays { align-self: stretch; } }
+@media (min-width: 1024px) { #sheet > #avy { display: flex; flex-direction: column; } #sheet > #avy > * { flex: none; } #sheet > #avy > #avyLink { margin-top: auto; } }
