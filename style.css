@@ -285,7 +285,7 @@ textarea::placeholder { color: var(--ink2); }
   background: var(--paper); border-radius: 18px; padding: 14px 16px 8px; box-shadow: 0 6px 24px rgba(15, 42, 68, .25);
 }
 #layerPanel .lbl { margin-bottom: 8px; }
-.baseRow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.baseRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 8px; margin-bottom: 14px; }
 .baseBtn { border: 2px solid transparent; background: none; padding: 0; border-radius: 12px; font-size: 13px; font-weight: 600; display: grid; gap: 4px; justify-items: center; }
 .baseBtn i { width: 100%; height: 48px; border-radius: 10px; display: block; }
 .baseBtn.topo i { background: linear-gradient(135deg, #cfe8b0 0 40%, #f3efe4 40% 70%, #e9c79b 70%); }
@@ -302,3 +302,7 @@ textarea::placeholder { color: var(--ink2); }
 .hrow { grid-template-columns: 38px 22px 58px 68px 58px 38px 50px 44px; gap: 4px; min-width: 0; }
 .hrow .wi { width: 22px; height: 22px; }
 .week li { grid-template-columns: 30px 1fr 68px 58px 66px; }
+
+.baseBtn.mapy i { background: linear-gradient(135deg, #d9ecc4 0 35%, #fbf6ea 35% 65%, #f2b8a0 65%); }
+.mapyLogo img { height: 30px; display: block; }
+.leaflet-bottom.leaflet-left .mapyLogo { margin-bottom: 6px; }
