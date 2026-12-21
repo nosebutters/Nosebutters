@@ -26,15 +26,15 @@
     return {
       version: 8,
       sources: { base: { type: 'raster', tiles, tileSize: 256, maxzoom: 17, attribution }, dem,
-        trails: { type: 'raster', tiles: ['https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 17, attribution: '<a href="https://hiking.waymarkedtrails.org" target="_blank" rel="noopener">Waymarked Trails</a>' },
-        ski: { type: 'raster', tiles: ['https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 17, attribution: '<a href="https://www.opensnowmap.org" target="_blank" rel="noopener">OpenSnowMap</a>' }, ...(lite ? {} : { dem2: dem }) },
+        trails: { type: 'raster', tiles: ['https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 12, maxzoom: 17, attribution: '<a href="https://hiking.waymarkedtrails.org" target="_blank" rel="noopener">Waymarked Trails</a>' },
+        ski: { type: 'raster', tiles: ['https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 12, maxzoom: 17, attribution: '<a href="https://www.opensnowmap.org" target="_blank" rel="noopener">OpenSnowMap</a>' }, ...(lite ? {} : { dem2: dem }) },
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': '#dfe8f0' } },
         { id: 'base', type: 'raster', source: 'base' },
         ...(lite ? [] : [{ id: 'shade', type: 'hillshade', source: 'dem2', paint: { 'hillshade-exaggeration': 0.25, 'hillshade-shadow-color': '#0f2a44' } }]),
         // The same overlays as on the flat map, draped over the terrain.
-        { id: 'ski', type: 'raster', source: 'ski', layout: { visibility: T.overlayIds().includes('ski') ? 'visible' : 'none' } },
-        { id: 'trails', type: 'raster', source: 'trails', paint: { 'raster-opacity': 0.9 }, layout: { visibility: T.overlayIds().includes('trails') ? 'visible' : 'none' } }
+        { id: 'ski', type: 'raster', source: 'ski', minzoom: 11.5, layout: { visibility: T.overlayIds().includes('ski') ? 'visible' : 'none' } },
+        { id: 'trails', type: 'raster', source: 'trails', minzoom: 11.5, paint: { 'raster-opacity': 0.9 }, layout: { visibility: T.overlayIds().includes('trails') ? 'visible' : 'none' } }
       ],
       terrain: { source: 'dem', exaggeration: 1.3 },
       sky: { 'sky-color': '#9cc7ee', 'horizon-color': '#e8f1f8', 'fog-color': '#e8f1f8', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.2 }
