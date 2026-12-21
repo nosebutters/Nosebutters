@@ -587,15 +587,13 @@
   // with your saved spots first. Enter falls back to a wider Nominatim search.
   const pick = (lat, lng, name) => {
     hideResults(); $('q').blur();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     map.setView([lat, lng], 14);
     const hit = spots.find((s) => Math.abs(s.lat - lat) < 1e-4 && Math.abs(s.lng - lng) < 1e-4);
     openSpot(hit || { id: crypto.randomUUID(), lat, lng, name, notes: '', alt: null });
   };
   // Keep the keyboard open while a result is pressed, so the list doesn't jump
   // under the finger when the keyboard closes and the tap lands on the map instead.
-  results.addEventListener('mousedown', (e) => e.preventDefault());
-  results.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') resultDownAt = Date.now(); });
-  let resultDownAt = 0;
   function showResults(items, emptyMsg) {
     results.textContent = '';
     results.hidden = false;
@@ -603,7 +601,7 @@
     items.forEach((it) => {
       const li = el('li', it.saved ? 'savedHit' : '', it.name);
       li.append(el('small', null, it.sub));
-      li.onclick = () => (it.saved ? (hideResults(), map.setView([it.saved.lat, it.saved.lng], 14), openSpot(it.saved)) : pick(it.lat, it.lng, it.name));
+      li.onclick = () => (it.saved ? (hideResults(), $('q').blur(), map.setView([it.saved.lat, it.saved.lng], 14), openSpot(it.saved)) : pick(it.lat, it.lng, it.name));
       results.append(li);
     });
   }
@@ -655,6 +653,9 @@
     e.preventDefault();
     const q = $('q').value.trim();
     if (!q) return;
+    // The keyboard's search key opens the best suggestion straight away.
+    const first = results.hidden ? null : results.querySelector('li:not(.muted)');
+    if (first) { first.click(); return; }
     clearTimeout(typeTimer); typeSeq++;
     $('q').blur();
     showResults([], 'Searching…');
