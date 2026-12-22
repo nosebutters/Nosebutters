@@ -142,9 +142,9 @@
     const h = Math.round(m / 60); if (h < 24) return h === 1 ? '1 hour ago' : `${h} hours ago`;
     const d = Math.round(h / 24); return d === 1 ? '1 day ago' : `${d} days ago`;
   }
-  const pop = L.popup({ className: 'factPop', maxWidth: 270, minWidth: 220, autoPanPaddingTopLeft: [16, 140], autoPanPaddingBottomRight: [16, 40], offset: [0, -12] });
+  const pop = T.bubble({ lift: true });
   async function show(id) {
-    const r = now().find((x) => x.id === id); if (!r) return map.closePopup(pop);
+    const r = now().find((x) => x.id === id); if (!r) return pop.close();
     const box = el('div', 'gFacts repBox'), me = await codeFor(id), mine = r.waiting || (me && r.by === me), voted = me && (r.v || {})[me];
     const head = el('div', 'repHead'), t = el('div'); t.append(el('b', '', nameOf(r.k)), el('small', '', `Seen ${ago(r.s)}`)); head.append(badge(r.k), t); box.append(head);
     if (r.n) { const n = el('p', 'repNote', r.n); n.setAttribute('translate', 'no'); box.append(n); }
@@ -152,39 +152,46 @@
     if (r.yes) box.append(el('small', '', r.yes === 1 ? `Confirmed by 1 person, ${ago(r.seen)}` : `Confirmed by ${r.yes} people, last ${ago(r.seen)}`));
     if (r.gone) box.append(el('small', '', 'One person says it is gone'));
     const acts = el('div', 'repActs'), btn = (label, fn, cls = '') => { const b = el('button', `chip ${cls}`, label); b.type = 'button'; b.onclick = fn; acts.append(b); };
-    if (r.waiting) btn('Remove', () => { queue = queue.filter((q) => q.id !== id); saveQueue(); map.closePopup(pop); draw(); });
+    if (r.waiting) btn('Remove', () => { queue = queue.filter((q) => q.id !== id); saveQueue(); pop.close(); draw(); });
     else {
       const vote = (y) => () => { if (!user()) return askSignIn(); const now0 = Date.now();
         queue = queue.filter((q) => !(q.op === 'vote' && q.id === id));
-        put({ op: 'vote', id, y, t: now0, by: me, ...(y && now0 + lifeOf(r.k) > r.x ? { x: now0 + lifeOf(r.k) } : {}) }); toast('Thanks, noted'); map.closePopup(pop); };
+        put({ op: 'vote', id, y, t: now0, by: me, ...(y && now0 + lifeOf(r.k) > r.x ? { x: now0 + lifeOf(r.k) } : {}) }); toast('Thanks, noted'); pop.close(); };
       btn('Still there', vote(true), voted && voted.y ? 'main' : '');
-      if (mine || admin) btn(mine ? 'Gone, remove it' : 'Delete', () => { put({ op: 'del', id }); map.closePopup(pop); toast('Removed'); });
+      if (mine || admin) btn(mine ? 'Gone, remove it' : 'Delete', () => { put({ op: 'del', id }); pop.close(); toast('Removed'); });
       if (!mine) btn('Gone', vote(false), voted && !voted.y ? 'main' : '');
     }
-    box.append(acts); pop.setLatLng([r.lat, r.lng]).setContent(box).openOn(map);
+    box.append(acts); pop.place(L.latLng(r.lat, r.lng), box);
   }
-  function askSignIn() { map.closePopup(pop); toast('Sign in first: Saved list, Account', { label: 'Open', run: () => { T.openList(); setTimeout(() => { const a = document.getElementById('accountBox'); if (a) a.scrollIntoView({ block: 'center' }); }, 300); } }); }
+  // Signing in happens right here, on top of the map (flat or 3D).
+  function askSignIn(sent) {
+    pop.close(); top(sent ? 'One last step' : 'Sign in first');
+    const slot = el('div', 'gisSlot');
+    panel.append(el('p', 'repWhere', sent ? 'Sign in with Google and your report is sent. It is kept on this device until then.' : 'Sign in with Google to answer reports from other people.'), slot, el('p', 'small muted', 'You only do this once. Other people never see your name or email.'));
+    window.TuraSync.button(slot); asking = true;
+  }
+  let asking = false;
 
   // ---------- making a report ----------
   const panel = el('section', 'repPanel'); panel.hidden = true; document.body.append(panel);
   let spotPin = null, draft = null;
   const desk = matchMedia('(min-width: 1024px)');
-  function finish() { panel.hidden = true; document.body.classList.remove('reporting'); if (spotPin) spotPin.remove(); spotPin = null; if (draft) { draft = null; T.busy = false; } }
+  function finish() { asking = false; panel.hidden = true; document.body.classList.remove('reporting'); if (spotPin) spotPin.remove(); spotPin = null; if (draft) { draft = null; T.busy = false; } }
   function inView() { // keep the pin in the part of the map the panel leaves free
-    if (!spotPin) return; const p = map.latLngToContainerPoint(spotPin.getLatLng()), s = map.getSize(), top = 90, bottom = desk.matches ? s.y - 60 : panel.getBoundingClientRect().top - 40;
+    if (!spotPin) return; const p = spotPin.point(), s = map.getSize(), top = 90, bottom = desk.matches ? s.y - 60 : panel.getBoundingClientRect().top - 40;
     if (p.x > 40 && p.x < s.x - 100 && p.y > top && p.y < bottom) return;
-    map.panBy([p.x - s.x / 2, p.y - (top + Math.max(top + 40, bottom)) / 2]);
+    spotPin.center([0, (top + Math.max(top + 40, bottom)) / 2 - s.y / 2]);
   }
-  function move(at) { draft.at = L.latLng(at); spotPin.setLatLng(at); inView(); }
+  function move(at) { draft.at = L.latLng(at); spotPin.move(draft.at); inView(); }
   function start(at) {
     if (T.busy && !draft) return toast('Close the route first');
     if (panel.hidden) { T.closeSheet(); T.showMap(); }
-    map.closePopup(); T.layerPanel.hidden = true;
+    map.closePopup(); pop.close(); T.layerPanel.hidden = true;
     draft = { at: at ? L.latLng(at) : null, k: null, ago: 0 }; T.busy = true; document.body.classList.add('reporting');
     pick();
     if (!at && navigator.geolocation) navigator.geolocation.getCurrentPosition((p) => {
       if (!draft || draft.at || draft.moved) return; const g = L.latLng(p.coords.latitude, p.coords.longitude); draft.gps = g;
-      if (spotPin) { if (map.getZoom() < 14) map.setView(g, 15, { animate: false }); move(g); draft.where(true); }
+      if (spotPin) { spotPin.move(g); draft.at = null; T.goTo(g, T.zoom() < 14 ? 15 : 0); draft.where(true); }
     }, () => {}, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   }
   function top(title, back) {
@@ -210,21 +217,22 @@
     const note = el('textarea'); note.rows = 2; note.maxLength = 200; note.placeholder = 'Add a note (optional)'; note.value = draft.n || ''; note.oninput = () => { draft.n = note.value; };
     const go = el('button', 'repSend', 'Send report'); go.type = 'button'; go.onclick = submit;
     panel.append(where, el('span', 'lbl', 'Seen'), seen, note, go, el('p', 'small muted', 'Everyone can see the place and the note, but not your name.'));
-    const fixed = draft.at || draft.gps, at = fixed || map.getCenter();
-    if (draft.gps && !draft.at && map.getZoom() < 14) map.setView(at, 15, { animate: false });
+    const fixed = draft.at || draft.gps, at = fixed || T.center();
+    if (draft.gps && !draft.at && T.zoom() < 14) T.goTo(at, 15);
     const b = badge(draft.k, 'placing');
-    spotPin = L.marker(at, { draggable: true, icon: L.divIcon({ className: 'repPin', html: b.outerHTML, iconSize: [42, 42], iconAnchor: [21, 21] }), zIndexOffset: 2000 }).addTo(map);
-    spotPin.on('dragend', () => { draft.moved = true; draft.at = spotPin.getLatLng(); draft.where(false); });
+    spotPin = T.dragPin(at, b, 42, (a) => { draft.moved = true; draft.at = a; draft.where(false); });
     draft.where(!!draft.gps && !draft.at); setTimeout(inView, 50);
   }
-  map.on('click', (e) => { if (draft && spotPin) { draft.moved = true; move(e.latlng); draft.where(false); } });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && draft) finish(); });
+  // A tap while making a report moves the pin. Says whether it used the tap.
+  const tap = (at) => { if (!draft) return false; if (spotPin) { draft.moved = true; move(at); draft.where(false); } return true; };
+  map.on('click', (e) => tap(e.latlng));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) finish(); });
   async function submit() {
-    if (map.getZoom() < 11 && !draft.gps) { map.setZoomAround(spotPin.getLatLng(), 13); return toast('Zoomed in: check that the pin is in the right place'); }
-    const at = spotPin.getLatLng().wrap(), s = Date.now() - draft.ago * HOUR, id = crypto.randomUUID();
+    if (T.zoom() < 11 && !draft.gps) { T.goTo(spotPin.at(), 13); return toast('Zoomed in: check that the pin is in the right place'); }
+    const at = spotPin.at().wrap(), s = Date.now() - draft.ago * HOUR, id = crypto.randomUUID();
     const q = { op: 'add', id, k: draft.k, lat: +at.lat.toFixed(5), lng: +at.lng.toFixed(5), n: (draft.n || '').trim().slice(0, 200), s, x: s + lifeOf(draft.k) };
     finish(); T.showLayer('reports'); put(q);
-    if (!user()) return askSignIn();
+    if (!user()) return askSignIn(true);
     toast(navigator.onLine ? 'Thanks. Your report is on its way.' : "Saved. It will be sent when there's a signal.");
   }
 
@@ -240,10 +248,10 @@
     admin = false; const u = user();
     if (u) try { const r = await fetch(`${API}${BASE}/admins/${u.uid}?key=${CFG.apiKey}`, { headers: { Authorization: `Bearer ${await u.getIdToken()}` } }); admin = r.ok; } catch { /* offline */ }
   }
-  document.addEventListener('tura:user', () => { whoAmI(); send(); });
+  document.addEventListener('tura:user', () => { whoAmI(); send(); if (user() && asking) { finish(); toast(queue.length ? 'Signed in. Your report is on its way.' : 'Signed in'); } });
   window.addEventListener('online', () => { send(); read(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { send(); read(); } });
   setInterval(() => { if (!document.hidden) { read(); draw(); } }, 5 * 6e4);
-  window.TuraReports = { start, near, show, kinds: KINDS, badge, now };
+  window.TuraReports = { start, tap, near, show, kinds: KINDS, badge, now };
   draw(); setTimeout(() => read(true), 1500);
 })();

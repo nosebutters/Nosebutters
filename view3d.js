@@ -6,7 +6,7 @@
   const { map, el, toast } = T;
   const $ = (id) => document.getElementById(id);
   const KEY = (window.TURA_CONFIG || {}).MAPY_KEY;
-  let gl = null, box = null, markers = [], ready = false;
+  let gl = null, box = null, markers = [], repMarkers = [], ready = false;
 
   const load = () => new Promise((res, rej) => {
     if (window.maplibregl) return res();
@@ -108,8 +108,13 @@
     } catch { box.hidden = true; document.body.classList.remove('is3d'); btn.textContent = '3D'; gl = null; return toast('3D is not supported on this device'); }
     gl.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }), 'top-right');
     ready = false;
-    gl.on('load', () => { ready = true; drawMarkers(); drawRoutes(); });
-    gl.on('click', (e) => { if (window.TuraRoute) TuraRoute.addPoint(e.lngLat.lat, e.lngLat.lng); });
+    gl.on('load', () => { ready = true; drawMarkers(); drawRoutes(); drawReports(); });
+    gl.on('click', (e) => {
+      if (window.TuraReports && TuraReports.tap(L.latLng(e.lngLat.lat, e.lngLat.lng))) return;
+      if (window.TuraRoute && TuraRoute.state().editing) return TuraRoute.addPoint(e.lngLat.lat, e.lngLat.lng);
+      if (T.busy || T.noPin || gl.getZoom() < 10 || gl.isMoving()) return;
+      T.facts(L.latLng(e.lngLat.lat, e.lngLat.lng));
+    });
     box.oncontextmenu = (e) => e.preventDefault(); // right-drag turns the view
   }
   function close() {
@@ -120,6 +125,51 @@
     box.hidden = true; document.body.classList.remove('is3d');
     btn.textContent = '3D'; btn.title = '3D view';
   }
+  // For the parts of the app that put things on the map: they work the same on the flat map and in 3D.
+  T.is3d = () => !!gl;
+  T.center = () => { const c = gl ? gl.getCenter() : map.getCenter(); return L.latLng(c.lat, c.lng); };
+  T.zoom = () => (gl ? gl.getZoom() + 1 : map.getZoom());
+  T.goTo = (at, z) => { if (gl) gl.easeTo({ center: [at.lng, at.lat], ...(z ? { zoom: z - 1 } : {}), duration: 700 }); else if (z) map.setView(at, z, { animate: false }); else map.panTo(at); };
+  // A small card at a place. place(at, content) opens it, close() shuts it.
+  T.bubble = (opts = {}) => {
+    const flat = L.popup({ className: 'factPop', maxWidth: 270, minWidth: 210, autoPanPaddingTopLeft: [16, 140], autoPanPaddingBottomRight: [16, 40], offset: [0, opts.lift ? -12 : 7] });
+    let deep = null;
+    return {
+      place(at, content) {
+        this.close();
+        if (gl) {
+          deep = new maplibregl.Popup({ className: 'factPop', maxWidth: '290px', offset: opts.lift ? 18 : 6, focusAfterOpen: false }).setLngLat([at.lng, at.lat]).setDOMContent(content).addTo(gl);
+          if (gl.project([at.lng, at.lat]).y < 330) gl.easeTo({ center: [at.lng, at.lat], offset: [0, 60], duration: 500 }); // room for the card
+        }
+        else flat.setLatLng(at).setContent(content).openOn(map);
+      },
+      update() { if (!deep) flat.update(); },
+      close() { if (deep) { deep.remove(); deep = null; } map.closePopup(flat); }
+    };
+  };
+  // A pin that can be dragged. Returns { at(), move(at), remove(), point() }.
+  T.dragPin = (at, node, size, moved) => {
+    if (gl) {
+      const m = new maplibregl.Marker({ element: node, draggable: true }).setLngLat([at.lng, at.lat]).addTo(gl), g = gl;
+      const get = () => { const c = m.getLngLat(); return L.latLng(c.lat, c.lng); };
+      m.on('dragend', () => moved(get()));
+      return { at: get, move: (a) => m.setLngLat([a.lng, a.lat]), remove: () => m.remove(), point: () => g.project(m.getLngLat()), center: (off) => { if (gl === g) g.easeTo({ center: m.getLngLat(), offset: off, duration: 500 }); } };
+    }
+    const m = L.marker(at, { draggable: true, icon: L.divIcon({ className: 'repPin', html: node.outerHTML, iconSize: [size, size], iconAnchor: [size / 2, size / 2] }), zIndexOffset: 2000 }).addTo(map);
+    m.on('dragend', () => moved(m.getLatLng()));
+    return { at: () => m.getLatLng(), move: (a) => m.setLatLng(a), remove: () => m.remove(), point: () => map.latLngToContainerPoint(m.getLatLng()), center: (off) => { const p = map.latLngToContainerPoint(m.getLatLng()), s = map.getSize(); map.panBy([p.x - s.x / 2 - off[0], p.y - s.y / 2 - off[1]]); } };
+  };
+  function drawReports() {
+    repMarkers.forEach((m) => m.remove()); repMarkers = [];
+    if (!gl || !window.TuraReports || !T.overlayIds().includes('reports')) return;
+    TuraReports.now().forEach((r) => {
+      const d = TuraReports.badge(r.k, r.waiting ? 'waiting' : ''); d.style.cursor = 'pointer';
+      d.onclick = (e) => { e.stopPropagation(); if (!T.busy) TuraReports.show(r.id); };
+      repMarkers.push(new maplibregl.Marker({ element: d }).setLngLat([r.lng, r.lat]).addTo(gl));
+    });
+  }
+  document.addEventListener('tura:reports', drawReports);
+  document.addEventListener('tura:overlays', drawReports);
   document.addEventListener('tura:spot', (e) => { if (gl) { drawMarkers(); gl.easeTo({ center: [e.detail.lng, e.detail.lat], duration: 600 }); } });
   document.addEventListener('tura:spots', () => { if (gl) drawMarkers(); });
 

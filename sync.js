@@ -212,6 +212,12 @@
     const b = el('button', 'chip main', state === 'syncing' ? 'Signing in…' : 'Sign in with Google'); b.type = 'button'; b.onclick = signIn; b.disabled = state === 'syncing';
     return b;
   }
+  function googleButton(slot) {
+    loadGis().then((g) => {
+      const dark = document.body.classList.contains('dark');
+      g.accounts.id.renderButton(slot, { type: 'standard', theme: dark ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'signin_with', logo_alignment: 'left', locale: document.documentElement.lang === 'ro' ? 'ro' : 'en' });
+    }).catch(() => { slot.replaceWith(popupBtn()); });
+  }
   function drawBox() {
     const list = $('list'); if (!list) return;
     let box = $('accountBox');
@@ -224,11 +230,7 @@
     if (user) {
       const b = el('button', 'chip ghost', 'Sign out'); b.type = 'button'; b.onclick = signOut; acts.append(b);
     } else if (CLIENT_ID && state !== 'syncing') {
-      const slot = el('div', 'gisSlot'); acts.append(slot);
-      loadGis().then((g) => {
-        const dark = document.body.classList.contains('dark');
-        g.accounts.id.renderButton(slot, { type: 'standard', theme: dark ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'signin_with', logo_alignment: 'left', locale: document.documentElement.lang === 'ro' ? 'ro' : 'en' });
-      }).catch(() => { slot.replaceWith(popupBtn()); });
+      const slot = el('div', 'gisSlot'); acts.append(slot); googleButton(slot);
     } else {
       acts.append(popupBtn());
     }
@@ -245,5 +247,5 @@
 
   setTimeout(dedupe, 0);
   if (localStorage.getItem(ON) === '1') load().catch((e) => { console.warn('sync load', e); setState('error'); });
-  window.TuraSync = { signIn, signOut, user: () => user, state: () => state, flush };
+  window.TuraSync = { button: googleButton, signIn, signOut, user: () => user, state: () => state, flush };
 })();

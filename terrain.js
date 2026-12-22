@@ -38,12 +38,12 @@
 
   // ---------- tap for terrain facts ----------
   const SIDE = { N: 'Faces north', NE: 'Faces north-east', E: 'Faces east', SE: 'Faces south-east', S: 'Faces south', SW: 'Faces south-west', W: 'Faces west', NW: 'Faces north-west' };
-  const pop = L.popup({ className: 'factPop', closeButton: true, maxWidth: 270, minWidth: 210, autoPanPaddingTopLeft: [16, 140], autoPanPaddingBottomRight: [16, 40] });
+  const pop = T.bubble();
   let asked = 0;
   async function facts(at, note) {
     const my = ++asked, box = el('div', 'gFacts');
     box.append(el('small', 'muted', 'Getting heights…'));
-    pop.setLatLng(at).setContent(box).openOn(map);
+    pop.place(at, box);
     let p, r = null;
     try { p = await G.pointAt(at.lat, at.lng); } catch { if (my === asked) { box.textContent = ''; box.append(el('small', 'muted', 'No terrain data without a signal here.')); } return; }
     if (my !== asked) return;
@@ -53,9 +53,9 @@
       cell(p.dir ? arrow : line.length(), p.dir || '–', p.dir ? SIDE[p.dir] : 'Nearly flat'));
     const av = el('p', 'fAvy'); av.hidden = true;
     const more = el('button', 'fMore', 'Full conditions here ›'); more.type = 'button';
-    more.onclick = () => { map.closePopup(pop); T.openSpot({ id: crypto.randomUUID(), lat: at.lat, lng: at.lng, name: '', notes: '', alt: p.height }); };
+    more.onclick = () => { pop.close(); T.openSpot({ id: crypto.randomUUID(), lat: at.lat, lng: at.lng, name: '', notes: '', alt: p.height }); };
     box.textContent = ''; box.append(grid, av); if (note) box.append(el('small', 'muted', note)); box.append(more);
-    if (window.TuraReports) { const rep = el('button', 'fMore', 'Report a danger here ›'); rep.type = 'button'; rep.onclick = () => TuraReports.start(at); box.append(rep); }
+    if (window.TuraReports) { const rep = el('button', 'fMore', 'Report a danger here ›'); rep.type = 'button'; rep.onclick = () => { pop.close(); TuraReports.start(at); }; box.append(rep); }
     pop.update();
     if (p.deg < 30) return;
     try { r = await G.reportAt(at.lat, at.lng); } catch { return; }
@@ -76,8 +76,8 @@
     timer = setTimeout(() => facts(e.latlng), 260);
   });
   map.on('zoomstart', () => clearTimeout(timer));
-  document.addEventListener('tura:spot', () => map.closePopup(pop));
-  document.addEventListener('tura:routeopen', () => map.closePopup(pop));
+  document.addEventListener('tura:spot', () => pop.close());
+  document.addEventListener('tura:routeopen', () => pop.close());
   // On foot, called once the search for a trail came back empty.
-  T.facts = (at, note) => { if (!covered && Date.now() - twice > 4000) facts(at, note); };
+  T.facts = (at, note) => { if (T.is3d()) return facts(at); if (!covered && Date.now() - twice > 4000) facts(at, note); };
 })();
