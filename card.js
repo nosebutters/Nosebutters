@@ -65,7 +65,7 @@
       s -= g >= 70 ? 6 : g >= 50 ? 4 : g >= 35 ? 2 : 0;
       if (h.code >= 95) s -= 6;
       if (h.code === 45 || h.code === 48) s -= 4;
-      else if (h.vis != null) s -= h.vis < 1000 ? 4 : h.vis < 5000 ? 2 : 0;
+      else if (h.vis != null) s -= h.vis < 1000 ? 5 : h.vis < 5000 ? 2 : 0;
       if ((h.rain || 0) >= 0.1 || (h.snow || 0) >= 0.1) s -= (h.rain || 0) >= 2 || (h.snow || 0) >= 1 ? 4 : 2;
       if (h.code >= 3) s -= 1;
       if (ski && h.temp >= 2 && h.code <= 2 && +hh(h.time) >= 11 && w.snowDepth >= 0.2) s -= 3; // the sun softens the snow
