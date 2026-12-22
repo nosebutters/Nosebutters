@@ -141,8 +141,8 @@
     if (fb) return fb;
     const [app, auth, fs] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
     const a = app.initializeApp(CFG);
-    const au = auth.getAuth(a);
-    await auth.setPersistence(au, auth.browserLocalPersistence);
+    // One fixed place for the sign-in. Moving it between two stores on every start could lose it when the page reloads halfway.
+    const au = auth.initializeAuth(a, { persistence: [auth.browserLocalPersistence, auth.indexedDBLocalPersistence], popupRedirectResolver: auth.browserPopupRedirectResolver });
     fb = { auth, au, fs, db: fs.getFirestore(a) };
     auth.onAuthStateChanged(au, (u) => {
       if (unsub) { unsub(); unsub = null; }
