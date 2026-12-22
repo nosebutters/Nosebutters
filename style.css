@@ -369,7 +369,9 @@ textarea::placeholder { color: var(--ink2); }
 
 /* avalanche: split mountain + problem cards */
 .avySq.pyr { background: none !important; box-shadow: none; border-radius: 0; }
-.avySq.pyr svg { width: 60px; height: 52px; }
+.avySq.pyr { width: 64px; height: 58px; } .avySq.pyr svg { width: 64px; height: 58px; display: block; }
+.hz { stroke: rgba(15, 42, 68, .25); stroke-width: 1; } body.dark .hz { stroke: rgba(232, 238, 245, .3); } /* same thin edge as the level badges */
+.wheel .off { fill: var(--line); stroke: none; } .wheel text { font-size: 10px; font-weight: 700; text-anchor: middle; fill: var(--ink2); stroke: none; }
 #avy { container-type: inline-size; }
 .avyGlance { flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: var(--ground); }
 .avyGlance:has(.avyMeta:not([hidden])) .avyInfo { display: none; }
@@ -377,15 +379,14 @@ textarea::placeholder { color: var(--ink2); }
 .avyGlance .htier { grid-template-columns: 26px auto 1fr; } .avyGlance .htier span:not(.sq) { color: var(--ink2); }
 .avyGlance .trend { flex: 1 0 100%; font-size: 13px; } .avyGlance .trend:empty { display: none; }
 #avyChips { display: block; margin-top: 4px; }
-.prob { display: grid; grid-template-columns: 52px 1fr 26px; gap: 10px 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.prob .pr, .prob .pr svg { width: 52px; height: 58px; display: block; }
+.prob { display: grid; grid-template-columns: 56px 1fr 26px; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.prob .pr, .prob .wheel { width: 56px; height: 66px; display: block; }
 .prob .pw { min-width: 0; }
-.prob .pw b { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; margin-bottom: 2px; }
-.prob .pw .pi, .prob .pw .pi svg { width: 20px; height: 20px; flex: none; display: block; }
+.prob .pw b { display: block; font-size: 15px; font-weight: 600; margin-bottom: 2px; }
 .prob .pw > span { display: block; font-size: 14px; } .prob .pw small { display: block; font-size: 13px; color: var(--ink2); }
 .prob > .sq { width: 26px; height: 26px; display: grid; grid-column: 3; grid-row: 1; }
 .prob .pf { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; }
-.prob .pf > div { display: grid; grid-template-columns: 22px auto; column-gap: 8px; align-items: center; }
+.prob .pf > div { display: grid; grid-template-columns: 22px auto; column-gap: 12px; align-items: center; justify-content: start; }
 .prob .pf .fi, .prob .pf .fi svg { width: 22px; height: 22px; display: block; } .prob .pf .fi { grid-row: span 2; }
 .prob .pf span:not(.fi) { font-size: 12px; color: var(--ink2); white-space: nowrap; }
 .prob .pf b { font-size: 14px; font-weight: 600; white-space: nowrap; }
@@ -394,7 +395,7 @@ textarea::placeholder { color: var(--ink2); }
   .prob .pf { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
 }
 @container (min-width: 680px) {
-  .prob { grid-template-columns: 52px minmax(130px, 1fr) minmax(440px, 2.6fr) 26px; column-gap: 16px; }
+  .prob { grid-template-columns: 56px minmax(130px, 1fr) minmax(440px, 2.6fr) 26px; column-gap: 16px; }
   .prob > .sq { grid-column: 4; }
   .prob .pf { grid-column: 3; grid-row: 1; }
 }
@@ -599,12 +600,9 @@ body.is3d .northArrow, body.is3d .leaflet-control-container { display: none; }
 /* ---------- dark mode ---------- */
 body.dark { --rain: #7C9BFF; --snow: #55D0F2; --snowT: #55D0F2; --ink: #e8eef5; --ink2: #9fb1c4; --line: #26394e; --ground: #15263a; --paper: #0d1b2a; color-scheme: dark; }
 body.dark #spotName, body.dark .rname, body.dark textarea, body.dark input { color: var(--ink); background-color: transparent; }
-body.dark .sq, body.dark .avySq:not(.pyr) { box-shadow: none; }
+body.dark .sq, body.dark .avySq:not(.pyr) { box-shadow: none; } body.dark .sq.l5 { box-shadow: inset 0 0 0 1px rgba(232, 238, 245, .5); }
 body.dark .saveBtn.on { color: var(--paper); }
 body.dark .leaflet-control-attribution, body.dark .maplibregl-ctrl-attrib { background: rgba(13, 27, 42, .8); color: var(--ink2); }
-body.dark .pr svg path[fill="#fff"] { fill: #0d1b2a; }
-body.dark .pr svg path, body.dark .avySq.pyr svg path { stroke: #9fb1c4; }
-body.dark .pr svg text { fill: #9fb1c4; }
 body.dark .rprof svg rect[fill="#eef2f6"] { fill: #15263a; }
 body.dark .rprof svg .cur { stroke: #e8eef5; }
 body.dark .northArrow svg path { stroke: #e8eef5; }
@@ -690,7 +688,7 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .sdW { display: flex; flex-direction: column; gap: 1px; padding: 4px 0; border-radius: 8px; background: var(--paper); } .sdW.past { opacity: .45; }
 .sdW span, .sdW small, .sdW em { font-size: 10px; color: var(--ink2); font-style: normal; } .sdW b { font-size: 14px; }
 .sdW.mid b { color: #E08A00; } .sdW.hi b { color: #D64545; }
-.sdTile.withRose { padding-right: 76px; } .sdRose { position: absolute; right: 12px; top: 12px; width: 56px; height: 56px; } .sdRose svg { width: 56px; height: 56px; }
+.sdTile.withRose { padding-right: 76px; } .sdRose, .sdRose svg { width: 56px; height: 66px; display: block; } .sdRose { position: absolute; right: 12px; top: 10px; }
 .sdSun { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 6px; } .sdSun span { display: flex; gap: 6px; align-items: baseline; } .sdSun b { width: 14px; font-size: 13px; } .sdSun small { font-size: 12px; color: var(--ink2); }
 .sdTrend { display: flex; gap: 14px; margin-top: 6px; align-items: flex-end; } .sdTrend span { display: flex; flex-direction: column; align-items: center; gap: 3px; } .sdTrend small { font-size: 11px; color: var(--ink2); }
 .sdArrow { font-size: 20px; line-height: 24px; } .sdNo { font-style: normal; color: var(--ink2); line-height: 24px; }
@@ -704,7 +702,6 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .langSeg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .langSeg button { border: 0; background: none; padding: 6px 10px; font: inherit; font-size: 13px; color: var(--ink2); cursor: pointer; }
 .langSeg button.on { background: var(--ground); color: var(--ink); font-weight: 600; }
-.sdRose { color: var(--ink); }
 /* Send to phone */
 .sendOv { position: fixed; inset: 0; z-index: 3000; background: rgba(15, 42, 68, .45); display: grid; place-items: center; padding: 16px; }
 .sendBox { position: relative; width: min(380px, 100%); background: var(--paper); color: var(--ink); border-radius: 20px; padding: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, .3); }

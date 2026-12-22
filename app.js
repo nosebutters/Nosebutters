@@ -257,15 +257,6 @@
   const SLIDE = { slab: 'Slab', loose: 'Loose snow', glide: 'Gliding' };
   const FREQ = { none: 'Rare', few: 'Isolated', some: 'Some slopes', many: 'Many slopes' };
   const SIZE = { 1: 'Small', 2: 'Medium', 3: 'Large', 4: 'Very large', 5: 'Extreme', small: 'Small', medium: 'Medium', large: 'Large', very_large: 'Very large', extreme: 'Extreme' };
-  const pyramid = (up, down) => {
-    // Mountain split at the forecasters' height; numbers are the levels.
-    const c = (l) => Icons.DANGER[l] || '#d5dee7';
-    return `<svg viewBox="0 0 60 52" width="60" height="52"><path d="M30 2 L50 32 H10 Z" fill="${c(up)}"/><path d="M10 32 H50 L58 50 H2 Z" fill="${c(down)}"/>`
-      + '<path d="M30 2 L58 50 H2 Z" fill="none" stroke="#0f2a44" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 32 H50" stroke="#0f2a44" stroke-width="1.2" stroke-dasharray="3 2"/>'
-      + `<text x="30" y="27" text-anchor="middle" font-size="14" font-weight="700" stroke="none" fill="${DANGER_TEXT[up]}">${up}</text>`
-      + `<text x="30" y="46.5" text-anchor="middle" font-size="12" font-weight="700" stroke="none" fill="${DANGER_TEXT[down]}">${down}</text></svg>`;
-  };
-  const PROB_ICON = { new_snow: 'snow', wind_slab: 'wind', wet_snow: 'drop', persistent_weak_layers: 'snowLine', gliding_snow: 'depth', cornices: 'snowLine' };
 
   // Per-spot facts that the header line and summary are built from.
   let facts = {};
@@ -356,11 +347,6 @@
     });
   }
 
-  function roseIn(aspects, color) {
-    // Same rose as Icons.aspects, filled in the danger colour.
-    return Icons.aspects(aspects).replace(/fill="#0f2a44" stroke/g, `fill="${color}" stroke`);
-  }
-
   function renderAvalanche(a, spot) {
     if (a.kind !== 'rating') {
       $('avyName').textContent = a.region || 'No bulletin here';
@@ -384,7 +370,7 @@
     const split = a.splitAt && a.above !== a.below;
     const sqEl = $('avySq');
     sqEl.classList.toggle('pyr', !!split);
-    if (split) { sqEl.innerHTML = pyramid(a.above, a.below); sqEl.style.background = ''; }
+    if (split) { sqEl.innerHTML = Icons.dangerMountain(a.above, a.below); sqEl.style.background = ''; }
     $('avyWhere').textContent = a.region;
     const meta = $('avyMeta');
     meta.hidden = !split;
@@ -396,21 +382,21 @@
       });
     }
 
-    // One row per avalanche problem: rose, name, height and aspects, level, then type / snowpack / how often / size.
+    // One row per avalanche problem: direction wheel, name, height and aspects, level, then type / snowpack / how often / size.
     // Wide panels show it all on one line, phones put the facts underneath (style.css).
     a.problems.forEach((p) => {
       const c = el('div', 'prob');
-      const rose = el('span', 'pr'); rose.innerHTML = roseIn(p.aspects, Icons.DANGER[p.level] || '#d5dee7');
+      const rose = el('span', 'pr'); rose.innerHTML = Icons.aspects(p.aspects, Icons.DANGER[p.level] || Icons.DANGER[0], Icons.problem(p.type));
       const where = el('div', 'pw');
       const asp = p.aspects.length && p.aspects.length < 8 ? p.aspects.join(' ') : 'All aspects';
-      const name = el('b'); name.append(ico(Icons.line[PROB_ICON[p.type] || 'snow'](), 'pi'), el('span', '', p.name));
-      where.append(name, el('span', '', p.where), el('small', '', asp));
+      where.append(el('b', '', p.name), el('span', '', p.where), el('small', '', asp));
       const facts3 = el('div', 'pf');
-      [['slide', 'Type', SLIDE[p.slide]], ['stability', 'Snowpack', STAB[p.stability]], ['often', 'How often', FREQ[p.frequency]], ['size', 'Size', SIZE[p.size]]]
-        .forEach(([icn, lab, val]) => {
+      [['slide', 'Type', SLIDE, p.slide], ['pack', 'Snowpack', STAB, p.stability], ['often', 'How often', FREQ, p.frequency], ['size', 'Size', SIZE, p.size]]
+        .forEach(([icn, lab, names, key]) => {
+          const val = names[key];
           if (!val) return;
           const f = el('div');
-          f.append(ico(Icons.line[icn](), 'fi'), el('span', '', lab), el('b', '', val));
+          f.append(ico(Icons.avy[icn](key), 'fi'), el('span', '', lab), el('b', '', val));
           facts3.append(f);
         });
       c.append(rose, where);

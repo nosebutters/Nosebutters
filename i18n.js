@@ -203,7 +203,7 @@
   const fz = (t) => t.replace('froze hard', 'îngheț puternic').replace('light freeze', 'îngheț slab').replace('no freeze', 'fără îngheț');
   const trend = (t) => ({ 'rising tomorrow': 'crește mâine', 'easing tomorrow': 'scade mâine', 'steady tomorrow': 'stabil mâine', 'no trend given': 'fără tendință' }[t] || t);
 
-  const back = new WeakMap();   // original English for each node, so switching back works
+  const done = new WeakMap();   // what was written into each node, so a Romanian word is never read as an English one ("Slab")
   function one(p) {
     if (RO[p]) return RO[p];
     for (const [re, fn] of PAT) { const m = p.match(re); if (m) return fn(...m); }
@@ -227,7 +227,7 @@
     if (!on || busy) return; busy = true;
     try {
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentElement.tagName)) || n.parentElement.closest('.avyMore, .leaflet-control-attribution, [translate=no]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
-      for (let n = w.nextNode(); n; n = w.nextNode()) { const t = tr(n.nodeValue); if (t && t !== n.nodeValue) { back.set(n, n.nodeValue); n.nodeValue = t; } }
+      for (let n = w.nextNode(); n; n = w.nextNode()) { if (done.get(n) === n.nodeValue) continue; const t = tr(n.nodeValue); if (t && t !== n.nodeValue) { done.set(n, t); n.nodeValue = t; } }
       (root.querySelectorAll ? [root, ...root.querySelectorAll('[placeholder],[title],[aria-label]')] : []).forEach((e) => ATTRS.forEach((a) => {
         const v = e.getAttribute(a); if (!v) return; const t = tr(v); if (t && t !== v) { e.dataset['en' + a.replace('-', '')] = v; e.setAttribute(a, t); }
       }));

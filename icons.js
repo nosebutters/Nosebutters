@@ -46,57 +46,34 @@ window.Icons = (() => {
 
   // ---- avalanche ----
   const DANGER = ['#d5dee7', '#ccff66', '#ffff00', '#ff9900', '#ff0000', '#000000'];
-  const dangerFill = (lvl) => lvl === 5
-    ? 'url(#chk)'
-    : DANGER[lvl] || DANGER[0];
-  const chk = '<defs><pattern id="chk" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#ff0000"/><rect width="3" height="3" fill="#000"/><rect x="3" y="3" width="3" height="3" fill="#000"/></pattern></defs>';
 
-  // Mountain split at a height: top coloured for above, bottom for below.
-  function dangerMountain(above, below, split) {
-    const top = `<path d="M24 4 40 32H8z" fill="${dangerFill(above)}" stroke="#0f2a44" stroke-width="1.5" stroke-linejoin="round"/>`;
-    if (!split || above === below) {
-      return svg(chk + `<path d="M24 4 44 40H4z" fill="${dangerFill(above)}" stroke="#0f2a44" stroke-width="1.5" stroke-linejoin="round"/>`, '0 0 48 44');
-    }
-    return svg(chk + `<path d="M8 32 4 40h40l-4-8z" fill="${dangerFill(below)}" stroke="#0f2a44" stroke-width="1.5" stroke-linejoin="round"/>` + top, '0 0 48 44');
+  // Closed shape through the points, each corner rounded by its own radius.
+  function rounded(pts) {
+    const f = (v) => v.toFixed(2), n = pts.length;
+    const toward = ([x, y], [u, v], r) => { const d = Math.hypot(u - x, v - y); return `${f(x + (u - x) * r / d)} ${f(y + (v - y) * r / d)}`; };
+    return pts.map((p, i) => `${i ? 'L' : 'M'}${toward(p, pts[(i + n - 1) % n], p[2])}Q${f(p[0])} ${f(p[1])} ${toward(p, pts[(i + 1) % n], p[2])}`).join('') + 'z';
   }
 
-  const PROB_COL = '#0f2a44';
-  const problem = {
-    new_snow: () => svg(`<path d="M2 21 22 9v12z" fill="#d5dee7"/><g stroke="${C.snow}" stroke-width="1.8" stroke-linecap="round"><line x1="9" y1="2" x2="9" y2="12"/><line x1="4.7" y1="4.5" x2="13.3" y2="9.5"/><line x1="4.7" y1="9.5" x2="13.3" y2="4.5"/></g>`),
-    wind_slab: () => svg(`<path d="M2 21 22 9v12z" fill="#d5dee7"/><path d="M12 15l10-6v6z" fill="${PROB_COL}"/><g fill="none" stroke="${C.wind}" stroke-width="1.8" stroke-linecap="round"><path d="M2 5h8a2 2 0 1 0-2-2"/><path d="M2 9h11a2 2 0 1 1-2 2"/></g>`),
-    persistent_weak_layers: () => svg(`<path d="M2 21 22 9v12z" fill="#d5dee7"/><path d="M2 21 22 9" stroke="${PROB_COL}" stroke-width="2"/><path d="M6 21 22 11.5" stroke="#ff9900" stroke-width="1.6" stroke-dasharray="2 1.5"/><path d="M10 21 22 14" stroke="${PROB_COL}" stroke-width="2"/>`),
-    wet_snow: () => svg(`<path d="M2 21 22 9v12z" fill="#d5dee7"/><path d="M9 2c3 4 4.5 6 4.5 8a4.5 4.5 0 0 1-9 0c0-2 1.5-4 4.5-8z" fill="${C.rain}"/>`),
-    gliding_snow: () => svg(`<path d="M2 21 22 9v12z" fill="#d5dee7"/><path d="M10 16.2 13 14.4l1 3-2 1.2z" fill="${PROB_COL}"/><path d="M6 10l6-3.6M9 12l6-3.6" stroke="${PROB_COL}" stroke-width="1.6" stroke-linecap="round"/>`),
-    cornices: () => svg(`<path d="M2 21V9h14c4 0 6 2 4 3H8v9z" fill="#d5dee7" stroke="${PROB_COL}" stroke-width="1.5"/>`),
-    no_distinct: () => svg(`<path d="M2 21 22 9v12z" fill="#d5dee7"/>`)
-  };
+  // Mountain in two bands: the danger above and below the height in the bulletin. Each band lines up with its row next to it.
+  function dangerMountain(above, below) {
+    const W = 64, H = 58, cut = 27.5, gap = 3, x = (y) => (W / 2 - 1) * (y / H);
+    const at = (y, side, r) => [W / 2 + side * x(y), y, r];
+    const band = (pts, l) => `<path class="hz" d="${rounded(pts)}" fill="${DANGER[l] || DANGER[0]}"/>`;
+    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${band([[W / 2, 1, 4], at(cut, 1, 2.5), at(cut, -1, 2.5)], above)}${
+      band([at(cut + gap, -1, 2.5), at(cut + gap, 1, 2.5), at(H - 1, 1, 5), at(H - 1, -1, 5)], below)}</svg>`;
+  }
 
-  // Compass rose with the dangerous aspects filled.
-  function aspects(list) {
-    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-    let s = '';
-    dirs.forEach((d, i) => {
-      const a0 = (i * 45 - 22.5 - 90) * Math.PI / 180, a1 = (i * 45 + 22.5 - 90) * Math.PI / 180;
-      const p = (a, r) => `${(12 + Math.cos(a) * r).toFixed(2)} ${(12 + Math.sin(a) * r).toFixed(2)}`;
+  // Direction wheel: a ring in eight parts, the slopes that matter in colour, with a small icon in the middle.
+  const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  function aspects(list, color, icon = '') {
+    const R = 27, r = 17.5, half = Math.PI / 8, gap = 1.3, f = (v) => v.toFixed(2);
+    const parts = DIRS.map((d, i) => {
+      const mid = i * Math.PI / 4 - Math.PI / 2, p = (rad, side) => { const a = mid + side * (half - Math.asin(gap / rad)); return `${f(28 + Math.cos(a) * rad)} ${f(38 + Math.sin(a) * rad)}`; };
       const on = list.includes(d);
-      s += `<path d="M${p(a0, 3)}L${p(a0, 10)}A10 10 0 0 1 ${p(a1, 10)}L${p(a1, 3)}A3 3 0 0 0 ${p(a0, 3)}z" fill="${on ? '#0f2a44' : '#fff'}" stroke="#0f2a44" stroke-width=".8"/>`;
-    });
-    s += '<text x="12" y="0.6" font-size="5.6" font-weight="700" text-anchor="middle" fill="#0f2a44">N</text>';
-    return svg(s, '0 -4 24 27');
+      return `<path class="${on ? 'hz' : 'off'}" d="M${p(r, -1)}L${p(R, -1)}A${R} ${R} 0 0 1 ${p(R, 1)}L${p(r, 1)}A${r} ${r} 0 0 0 ${p(r, -1)}z"${on ? ` fill="${color}"` : ''}/>`;
+    }).join('');
+    return `<svg class="wheel" viewBox="0 0 56 66" aria-hidden="true">${parts}<text x="28" y="8">N</text>${icon && icon.replace('<svg', '<svg x="18" y="28" width="20" height="20"')}</svg>`;
   }
-
-  function elevation(e) {
-    const above = !!(e && e.lowerBound), below = !!(e && e.upperBound);
-    const shade = above && !below ? '<path d="M12 3 17.5 12h-11z" fill="#0f2a44"/>' : below && !above ? '<path d="M6.5 12h11L22 20H2z" fill="#0f2a44"/>' : '<path d="M12 3 22 20H2z" fill="#0f2a44"/>';
-    return svg(`<path d="M12 3 22 20H2z" fill="#fff" stroke="#0f2a44" stroke-width="1.4" stroke-linejoin="round"/>${shade}<line x1="1" y1="12" x2="23" y2="12" stroke="#0f2a44" stroke-width="1" stroke-dasharray="2 1.5"/>`);
-  }
-
-  const trend = (t) => {
-    const r = { increasing: -40, steady: 0, decreasing: 40 }[t];
-    if (r == null) return '';
-    return svg(`<g transform="rotate(${r} 12 12)"><line x1="4" y1="12" x2="18" y2="12" stroke="#0f2a44" stroke-width="2.4" stroke-linecap="round"/><path d="M14 7l5 5-5 5" fill="none" stroke="#0f2a44" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>`);
-  };
-
 
   // ---- more weather + access ----
   const sunrise = () => svg(`<path d="M5 17a7 7 0 0 1 14 0z" fill="${C.sun}"/><line x1="2" y1="19" x2="22" y2="19" stroke="${C.dark}" stroke-width="2" stroke-linecap="round"/><g stroke="${C.sun}" stroke-width="2" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="6"/><line x1="4" y1="9" x2="6" y2="10.5"/><line x1="20" y1="9" x2="18" y2="10.5"/></g>`);
@@ -115,14 +92,12 @@ window.Icons = (() => {
   const S = (col, body) => svg(`<g fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g>`);
   const line = {
     stability: () => S('#6B5BD6', '<path d="M3 8l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4"/><path d="M3 16l9 4 9-4"/>'),
-    slide: () => S('#1E7FD6', '<path d="M3 5l18 14H3z"/><path d="M12 5.5h8M16.5 2l3.5 3.5L16.5 9"/>'),
     up: () => S('#0E9488', '<path d="M3 20 20 6"/><path d="M12.5 5.5H20.5V13.5"/>'),
     down: () => S('#1E7FD6', '<path d="M3 5 20 19"/><path d="M20.5 11.5V19.5H12.5"/>'),
     length: () => S('#5B7A99', '<circle cx="5" cy="18.5" r="2.5"/><circle cx="19" cy="5.5" r="2.5"/><path d="M7.5 18.5h8a3.25 3.25 0 0 0 0-6.5h-7a3.25 3.25 0 0 1 0-6.5h8"/>'),
     clock: () => S('#E08A00', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),
     steep: () => S('#D64545', '<path d="M3 20h18L16 4z"/><path d="M8.5 20a6 6 0 0 0-1.6-4"/>'),
     peak: () => S('#6B5BD6', '<path d="M2 21 11 9l9 12z"/><path d="M11 9V2.5l6 2.2-6 2.2"/>'),
-    often: () => S('#0E9488', '<circle cx="6" cy="17" r="1.6"/><circle cx="12" cy="11" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="17" cy="16" r="1.6"/><circle cx="8" cy="8" r="1.6"/>'),
     size: () => S('#D64545', '<path d="M3 20 12 5l9 15z"/><path d="M8 20l4-7 4 7"/>'),
     temp: (t) => S(t <= 0 ? '#1E7FD6' : '#D64545', '<path d="M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>'),
     wind: () => S('#0E9488', '<path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 14h15a3 3 0 1 1-3 3"/><path d="M3 19h7"/>'),
@@ -145,5 +120,30 @@ window.Icons = (() => {
     share: () => S('#0f2a44', '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>')
   };
 
-  return { line, sunrise, depth, eye, cloudBase, snowLine, phone, hut, parking, rescue, warn, windUp, weather, thermo, wind, snowflake, freezing, car, dangerMountain, problem, aspects, elevation, trend, DANGER };
+  // ---- avalanche facts: one blue for all four, and how much is filled in shows the value ----
+  const BLUE = '#1E7FD6', PALE = 'var(--line)';
+  const SLOPE = '<path d="M3 8v10a2 2 0 0 0 2 2h14.5z"/>';
+  const avy = {
+    // How it breaks off: a block, loose snow spreading from one point, or the whole cover gliding on the ground.
+    slide: (kind, col = BLUE) => S(col, SLOPE + ({
+      loose: `<g fill="${col}" stroke="none"><circle cx="8.1" cy="7.6" r="1.4"/><circle cx="11.7" cy="10.4" r="1.4"/><circle cx="13.6" cy="7" r="1.4"/><circle cx="15.3" cy="13.2" r="1.4"/><circle cx="17.4" cy="10" r="1.4"/><circle cx="19.4" cy="6.7" r="1.4"/></g>`,
+      glide: '<path d="M8.5 5.5 20.5 14.2"/><path d="M20.8 9.5l-.3 4.7-4.7.4"/>'
+    }[kind] || `<path d="${rounded([[11, 5, 1], [18.6, 10.5, 1], [16.2, 13.8, 1], [8.6, 8.3, 1]])}" fill="${col}"/>`)),
+    // Snowpack: the layer in the middle breaks up as it gets weaker.
+    pack: (k) => S(BLUE, `<path d="M3 8l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4"${{ fair: ' stroke-dasharray="4.5 3.2"', poor: ' stroke-dasharray="1.5 3.6"', very_poor: ` stroke="${PALE}" stroke-dasharray="1.5 3.6"` }[k] || ''}/><path d="M3 16l9 4 9-4"/>`),
+    // How often: none to all of five spots.
+    often: (k) => { const n = { few: 1, some: 3, many: 5 }[k] || 0; return svg([[12, 12], [5.5, 6.5], [18.5, 17.5], [18.5, 6.5], [5.5, 17.5]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2.7" fill="${i < n ? BLUE : PALE}"/>`).join('')); },
+    // Size 1 to 5.
+    size: (k) => { const n = +k || { small: 1, medium: 2, large: 3, very_large: 4, extreme: 5 }[k] || 0; return svg([0, 1, 2, 3, 4].map((i) => `<rect x="${2 + i * 4.3}" y="${15.5 - i * 3}" width="2.8" height="${4.5 + i * 3}" rx="1.4" fill="${i < n ? BLUE : PALE}"/>`).join('')); }
+  };
+  // The kind of snow problem, in the middle of the direction wheel.
+  const PROBLEM = {
+    new_snow: line.snow, wind_slab: line.wind, wet_snow: line.drop,
+    persistent_weak_layers: () => S('#6B5BD6', '<path d="M4 6h16M4 18h16"/><path d="M4 12h16" stroke-dasharray="2 5"/>'),
+    gliding_snow: () => avy.slide('glide'),
+    cornices: () => S('#5B7A99', '<path d="M3 20V9h10c3.5 0 6-1.2 8-3.5.3 4.8-2.8 8-7.5 8H12V20z"/>')
+  };
+  const problem = (type) => (PROBLEM[type] || line.snow)();
+
+  return { line, avy, sunrise, depth, eye, cloudBase, snowLine, phone, hut, parking, rescue, warn, windUp, weather, thermo, wind, snowflake, freezing, car, dangerMountain, problem, aspects, DANGER };
 })();

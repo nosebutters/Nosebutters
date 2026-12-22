@@ -122,15 +122,6 @@
     return { gust48, tmax48, rain48, q, s24, s72, s7, next72, bars, lastNight, tonight, start, turn, why, strip, loaded, load8, sunRows, cloud, kit, near, high };
   }
 
-  function roseSvg(on, col) {
-    let s = '<svg viewBox="-12 -13 24 25">';
-    for (let i = 0; i < 8; i++) {
-      const a0 = (i * 45 - 22.5 - 90) * Math.PI / 180, a1 = (i * 45 + 22.5 - 90) * Math.PI / 180;
-      s += `<path d="M0 0L${(10 * Math.cos(a0)).toFixed(2)} ${(10 * Math.sin(a0)).toFixed(2)}A10 10 0 0 1 ${(10 * Math.cos(a1)).toFixed(2)} ${(10 * Math.sin(a1)).toFixed(2)}Z" fill="${on.includes(DIRS[i]) ? col : 'none'}" stroke="currentColor" stroke-width="0.7" stroke-linejoin="round"/>`;
-    }
-    return s + '<text x="0" y="-10.8" font-size="3.6" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">N</text></svg>';
-  }
-
   let cur = null, data = null, av = null, yday = null;
   function tile(icon, title, big, small, extra) {
     const t = el('div', 'sdTile'); const h = el('div', 'sdT'); h.append(icon, el('span', '', title));
@@ -164,7 +155,7 @@
     const wmax = Math.max(0, ...r.strip.filter((x) => !x.past).map((x) => x.w), ...(r.strip.every((x) => x.past) ? r.strip.map((x) => x.w) : []));
     grid.append(tile(IC.wind(), `Wind at ridge height, km/h${r.high ? '' : ''}`, wmax >= 50 ? `Strong, up to ${Math.round(wmax)}` : wmax >= 30 ? `Moderate, up to ${Math.round(wmax)}` : `Light, up to ${Math.round(wmax)}`, 'Hour · speed · from · feels like', strip));
 
-    const lr = el('span', 'sdRose'); lr.innerHTML = roseSvg(r.loaded, '#D64545');
+    const lr = el('span', 'sdRose'); lr.innerHTML = Icons.aspects(r.loaded, '#D64545');
     const lt = tile(IC.load(), 'Wind-loaded slopes', r.loaded.length ? r.loaded.join(', ') : 'None obvious', r.loaded.length ? 'The wind of the last 48 hours dropped snow on these faces. Slabs are most likely there.' : 'Too little wind in the last 48 hours to move much snow.'); lt.classList.add('withRose'); lt.append(lr); grid.append(lt);
 
     if (r.sunRows) { const s = el('div', 'sdSun'); r.sunRows.forEach(([d, t]) => { const row = el('span'); row.append(el('b', '', d), el('small', '', t)); s.append(row); });

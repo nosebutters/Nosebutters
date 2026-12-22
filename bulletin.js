@@ -7,7 +7,7 @@
   const S = (col, body) => `<svg viewBox="0 0 24 24"><g fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
   const IC = {
     info: S('#1E7FD6', '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/>'),
-    slide: S('#D64545', '<path d="M3 5l18 14H3z"/><path d="M12 5.5h8M16.5 2l3.5 3.5L16.5 9"/>'),
+    slide: Icons.avy.slide('slab', '#D64545'),
     snowpack: Icons.line.stability(), wx: Icons.line.cloud(),
     next: S('#0E9488', '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 15.5h6M12.8 13l2.5 2.5-2.5 2.5"/>'),
     pattern: S('#E08A00', '<path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/>'),
