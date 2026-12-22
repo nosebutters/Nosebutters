@@ -178,6 +178,11 @@
   const pick = el('button', 'pickBtn'); pick.type = 'button';
   pick.append(ico(S('currentColor', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>'), 'ti'), el('span', '', 'Choose open cards'));
   sheet.append(pick);
+  // On a wide panel the smaller cards sit in two columns that fill up on their own, so an open card never
+  // leaves a hole next to it. On a phone the columns dissolve and the cards follow each other in this order.
+  const holder = el('div', 'cardWall'), wall = el('div', 'wall'), cols = [el('div', 'wCol'), el('div', 'wCol')];
+  const COLUMN = { bestDays: 0, hikeBox: 0, tripsBox: 0, access: 1, notesBox: 1 };
+  holder.append(wall); sheet.append(holder);
   const SECTIONS = [
     ['avy', 'Avalanche', L.size, () => { const r = T.lastA && T.lastA.spot === cur && T.lastA.a; return r && r.kind === 'rating' ? [r.levelName, sq(r.level)] : [text('#avyName')]; }],
     ['wxMore', 'Weather now', () => L.temp(-1), () => (w ? [`${Math.round(w.temp)}°`, ` · ${Math.round(w.wind)} km/h`] : [])],
@@ -187,18 +192,20 @@
     ['hikeBox', 'Dangers', L.road, () => { const n = $('hikeBox').querySelectorAll('.hikeRow:not(.bear)').length; return [n ? `${n} to know about` : 'Nothing notable']; }],
     ['tripsBox', 'Trip log', L.trips, () => { const n = $('tripsBox').querySelectorAll('.trip').length; return n ? [n === 1 ? '1 trip' : `${n} trips`] : []; }],
     ['notesBox', 'Your notes', L.pen, () => [$('spotNotes').value.trim().split('\n')[0]]]
-  ].map(([id, title, icon, sum]) => {
+  ].map(([id, title, icon, sum], i) => {
     const sec = $(id), head = el('button', 'foldHead'); head.type = 'button';
     const right = el('span', 'fSum');
     head.append(ico(icon(), 'fi'), el('b', '', title), right, el('i', 'fArr'));
     head.setAttribute('aria-controls', id);
     sec.classList.add('fold');
-    sheet.append(head, sec);
+    const card = el('div', 'wCard' + (id in COLUMN ? '' : ' wide')); card.style.order = i;
+    card.append(head, sec); (id in COLUMN ? cols[COLUMN[id]] : wall).append(card);
     const paint = () => { const on = open.has(id); head.classList.toggle('open', on); sec.classList.toggle('shut', !on); head.setAttribute('aria-expanded', on); };
     head.onclick = () => { open.has(id) ? open.delete(id) : open.add(id); paint(); };
     paint();
-    return { id, title, icon, sec, head, right, sum, paint, was: null };
+    return { id, title, icon, sec, head, card, right, sum, paint, was: null };
   });
+  wall.append(...cols);
   const reset = () => { open.clear(); chosen.forEach((id) => open.add(id)); SECTIONS.forEach((s) => s.paint()); };
   document.addEventListener('tura:spot', reset);
   pick.onclick = () => {
@@ -219,7 +226,7 @@
   };
   function refresh() {
     SECTIONS.forEach((s) => {
-      s.head.hidden = s.sec.hidden;
+      if (s.card.hidden !== s.sec.hidden) s.card.hidden = s.sec.hidden;
       const parts = s.sum(), key = parts.map((p) => (typeof p === 'string' ? p : p.outerHTML)).join('|');
       if (key === s.was) return;
       s.was = key; s.right.textContent = ''; s.right.append(...parts.map((p) => (typeof p === 'string' ? el('span', '', p) : p)));

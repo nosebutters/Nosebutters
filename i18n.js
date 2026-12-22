@@ -165,6 +165,7 @@
     [/^Turn back because heavy snowfall starts\.$/, () => 'Întoarce-te: începe ninsoarea puternică.'],
     [/^(Strong|Moderate|Light), up to (\d+)$/, (m, a, n) => `${{ Strong: 'Puternic', Moderate: 'Moderat', Light: 'Slab' }[a]}, până la ${n}`],
     [/^Strong wind on ridges, up to (\d+) km\/h$/, (m, n) => `Vânt puternic pe creste, până la ${n} km/h`],
+    [/^(\d+) cm of new snow moved by gusts up to (\d+) km\/h\. Expect slabs and bare ridges\.$/, (m, c, g) => `${c} cm de zăpadă nouă mutați de rafale de până la ${g} km/h. Așteaptă-te la plăci și creste golașe.`], [/^Extra warm layer \(feels like (.+)\)$/, (m, t) => `Un strat cald în plus (se simt ${t})`],
     [/^Strong gusts up to (\d+) km\/h$/, (m, n) => `Rafale puternice de până la ${n} km/h`], [/^Storm gusts up to (\d+) km\/h$/, (m, n) => `Rafale de furtună de până la ${n} km/h`],
     [/^Thunderstorm expected around (\d\d:\d\d)$/, (m, t) => `Furtună așteptată în jurul orei ${t}`],
     [/^Fresh wind slabs on (.+) slopes$/, (m, d) => `Plăci de vânt noi pe versanții ${d.split(', ').map((x) => DIR[x] || x).join(', ')}`],

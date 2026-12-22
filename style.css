@@ -702,7 +702,6 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 /* Dangers: own section near the bottom of the card */
 .sec.hikeBox { margin-top: 0; padding-top: 0; border-top: 0; }
 .sec.hikeBox .hikeRow { padding: 8px 0; border-top: 1px solid var(--line); } .sec.hikeBox .hikeRow:first-of-type { border-top: 0; }
-@media (min-width: 1024px) { .sec.hikeBox .hikeList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } }
 #wxDetail .modBox { margin: 4px 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; } #wxDetail .modBox summary { pointer-events: none; }
 .langRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .langSeg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
@@ -897,4 +896,13 @@ body.dark .switch { background-color: #3a4f66; } body.dark .switch:checked { bac
   ::-webkit-scrollbar-thumb { background: var(--line); background-clip: padding-box; border: 3px solid transparent; border-radius: 6px; }
   ::-webkit-scrollbar-thumb:hover { background-color: var(--ink2); }
   ::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; background: transparent; }
+}
+/* the cards under the verdict: a list on a phone, a wall with two columns on a wide panel */
+.cardWall { container-type: inline-size; } .wall { display: flex; flex-direction: column; } .wCol { display: contents; } .wCard[hidden] { display: none; }
+.foldHead:focus-visible { outline: 2px solid #1E7FD6; outline-offset: -2px; border-radius: 12px; }
+@container (min-width: 560px) {
+  .wall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .wCol { display: flex; flex-direction: column; gap: 12px; min-width: 0; order: 9; } .wide { grid-column: 1 / -1; }
+  .wCard { border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; min-width: 0; } .wCard .foldHead { border-top: 0; }
+  .wCard .sec.fold { padding-bottom: 12px; }
 }
