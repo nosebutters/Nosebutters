@@ -1,6 +1,6 @@
 /* The top of the spot card, and what folds away under it.
    - One box with a verdict for the day, the best hours, and what changed since yesterday.
-   - Everything else is a list of one-line sections that open when tapped (open ones are remembered). */
+   - Everything else is a list of one-line sections that open when tapped; you choose which ones start open. */
 (() => {
   'use strict';
   const T = window.Tura; if (!T) return;
@@ -161,13 +161,17 @@
   document.addEventListener('tura:mode', () => { if (cur) draw(); });
 
   // =====================================================================
-  // Sections: one line each, open when tapped.
+  // Sections: one line each, open when tapped. Tapping is for this visit; the menu above them
+  // sets which ones are open whenever a spot is opened.
   // =====================================================================
   const OPEN = 'tura.sections';
-  const open = new Set(JSON.parse(localStorage.getItem(OPEN) || '[]'));
+  const chosen = new Set(JSON.parse(localStorage.getItem(OPEN) || '[]')), open = new Set(chosen);
   const L = Icons.line;
   const text = (sel) => { const n = sheet.querySelector(sel); return n ? n.textContent.trim() : ''; };
   const notes = $('spotNotes').closest('.sec'); notes.id = 'notesBox';
+  const pick = el('button', 'pickBtn'); pick.type = 'button';
+  pick.append(ico(S('currentColor', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>'), 'ti'), el('span', '', 'Choose open cards'));
+  sheet.append(pick);
   const SECTIONS = [
     ['avy', 'Avalanche', L.size, () => { const r = T.lastA && T.lastA.spot === cur && T.lastA.a; return r && r.kind === 'rating' ? [r.levelName, sq(r.level)] : [text('#avyName')]; }],
     ['wxMore', 'Weather now', () => L.temp(-1), () => (w ? [`${Math.round(w.temp)}°`, ` · ${Math.round(w.wind)} km/h`] : [])],
@@ -185,10 +189,28 @@
     sec.classList.add('fold');
     sheet.append(head, sec);
     const paint = () => { const on = open.has(id); head.classList.toggle('open', on); sec.classList.toggle('shut', !on); head.setAttribute('aria-expanded', on); };
-    head.onclick = () => { open.has(id) ? open.delete(id) : open.add(id); localStorage.setItem(OPEN, JSON.stringify([...open])); paint(); };
+    head.onclick = () => { open.has(id) ? open.delete(id) : open.add(id); paint(); };
     paint();
-    return { id, sec, head, right, sum, was: null };
+    return { id, title, icon, sec, head, right, sum, paint, was: null };
   });
+  const reset = () => { open.clear(); chosen.forEach((id) => open.add(id)); SECTIONS.forEach((s) => s.paint()); };
+  document.addEventListener('tura:spot', reset);
+  pick.onclick = () => {
+    const ov = el('div', 'sendOv'), menu = el('div', 'sendBox pickBox'), x = el('button', 'panelX', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close');
+    const close = () => ov.remove(); x.onclick = close; ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+    const save = () => { localStorage.setItem(OPEN, JSON.stringify([...chosen])); reset(); };
+    menu.append(x, el('h3', '', 'Open cards'), el('p', 'muted small', 'The ones you switch on are already open on every spot. You can still tap any card to open or close it.'));
+    const boxes = SECTIONS.map((s) => {
+      const r = el('label', 'pickRow'), cb = el('input', 'switch'); cb.type = 'checkbox'; cb.checked = chosen.has(s.id);
+      cb.onchange = () => { cb.checked ? chosen.add(s.id) : chosen.delete(s.id); save(); };
+      r.append(ico(s.icon(), 'fi'), el('span', '', s.title), cb); menu.append(r);
+      return cb;
+    });
+    const all = (on) => { SECTIONS.forEach((s) => (on ? chosen.add(s.id) : chosen.delete(s.id))); boxes.forEach((b) => { b.checked = on; }); save(); };
+    const acts = el('div', 'pickActs');
+    [['Open all', true], ['Close all', false]].forEach(([t, on]) => { const b = el('button', 'tourBtn', t); b.type = 'button'; b.onclick = () => all(on); acts.append(b); });
+    menu.append(acts); ov.append(menu); document.body.append(ov);
+  };
   function refresh() {
     SECTIONS.forEach((s) => {
       s.head.hidden = s.sec.hidden;

@@ -6,6 +6,8 @@
   const KEY = 'tura.lang';
   const RO = {
     // verdict and folding sections
+    'Choose open cards': 'Alege cardurile deschise', 'Open cards': 'Carduri deschise', 'Open all': 'Deschide toate', 'Close all': 'Închide toate',
+    'The ones you switch on are already open on every spot. You can still tap any card to open or close it.': 'Cele pornite sunt deja deschise la fiecare loc. Poți oricând apăsa pe un card ca să-l deschizi sau să-l închizi.',
     'The signs are for tomorrow.': 'Semnele sunt pentru mâine.', 'Best day': 'Cea mai bună zi', 'Good day': 'Zi bună', 'Be careful': 'Atenție', 'Avoid': 'De evitat', 'Checking conditions…': 'Verific condițiile…', 'Light wind': 'Vânt slab', 'Some wind': 'Vânt moderat', 'light wind': 'vânt slab',
     'Poor visibility most of the day': 'Vizibilitate slabă aproape toată ziua', 'Deep snow on the paths': 'Zăpadă mare pe poteci', 'No avalanche report here': 'Fără buletin de avalanșe aici', "Couldn't load the avalanche report": 'Buletinul de avalanșe nu s-a încărcat',
     'Same weather all day': 'Aceeași vreme toată ziua', 'No good weather window': 'Fără interval cu vreme bună', 'for the rest of today': 'pentru restul zilei', 'tomorrow': 'mâine', 'Since yesterday': 'Față de ieri', 'windier': 'vânt mai tare', 'less wind': 'vânt mai slab', 'about the same': 'cam la fel',
