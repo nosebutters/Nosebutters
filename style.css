@@ -960,7 +960,7 @@ body.is3d .mapKey { bottom: calc(var(--bottom) + 12px + var(--look, 0px)); } bod
 /* 3D: the look panel shares its corner with the route's panel. */
 .look3d { bottom: calc(12px + var(--rbar, 0px)); } body.routeFull .look3d { display: none; }
 body.is3d .mapKey { bottom: calc(var(--bottom) + 12px + var(--look, 0px) + var(--rbar, 0px)); }
-@media (min-width: 1024px) { .look3d { left: calc(var(--pw) + 36px); bottom: calc(36px + var(--rbar, 0px)); } body.folded .look3d { left: 36px; } body.is3d .mapKey { bottom: calc(36px + var(--look, 0px) + var(--rbar, 0px)); } }
+@media (min-width: 1024px) { .look3d { left: 36px; bottom: calc(36px + var(--rbar, 0px)); } body.is3d .mapKey { bottom: calc(36px + var(--look, 0px) + var(--rbar, 0px)); } }
 /* The text under the time slider changes as you slide: every line keeps its own fixed place, so the panel never changes size. */
 .lookInfo { display: grid; justify-items: start; gap: 4px; } .lookInfo span { max-width: 100%; height: 18px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .look3d .lookTime { flex: none; width: 52px; min-width: 0; white-space: nowrap; }
