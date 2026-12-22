@@ -660,6 +660,13 @@
     return out;
   }
 
+  // Weather, temperature, avalanche danger and coming snow for one row of the Saved lists.
+  function fillNow(row, info) {
+    if (info.wx) row.right.append(ico(Icons.weather(info.wx.weather_code, info.wx.is_day), 'wi'), el('span', 'tmp', `${Math.round(info.wx.temperature_2m)}°`));
+    if (info.avy && info.avy.level) row.right.append(sq(info.avy.level));
+    if (info.snow) row.left.append(snowGlance(info.snow, 'inList'));
+  }
+
   function openList() {
     closeSheet();
     const ul = $('savedList');
@@ -698,9 +705,7 @@
         const info = c[s.id]; const row = rows[s.id];
         if (!info || !row) return;
         if (info.avy && info.avy.region) row.left.querySelector('small').textContent = [info.avy.region, s.alt != null ? `${s.alt} m` : '', sortBy === 'near' ? `${(far(s) / 1000).toFixed(far(s) < 10000 ? 1 : 0)} km away` : ''].filter(Boolean).join(' · ');
-        if (info.wx) row.right.append(ico(Icons.weather(info.wx.weather_code, info.wx.is_day), 'wi'), el('span', 'tmp', `${Math.round(info.wx.temperature_2m)}°`));
-        if (info.avy && info.avy.level) row.right.append(sq(info.avy.level));
-        if (info.snow) row.left.append(snowGlance(info.snow, 'inList'));
+        fillNow(row, info);
       });
     });
     $('emptyList').hidden = spots.length > 0;
@@ -900,7 +905,7 @@
     },
     spots: () => spots, current: () => current, drawSaved, setSpots: (v) => { spots = v; persist(); drawSaved(); },
     base: () => ({ id: baseId, layer: bases[baseId].layer }), bases: () => bases,
-    layerPanel: panel
+    layerPanel: panel, listConditions, fillNow
   };
 
   // ---------- share a spot ----------

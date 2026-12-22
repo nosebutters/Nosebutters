@@ -89,6 +89,7 @@
   const DIR = { N: 'N', NE: 'NE', E: 'E', SE: 'SE', S: 'S', SW: 'SV', W: 'V', NW: 'NV' };
   // Patterns for text with numbers or names in it.
   const PAT = [
+    [/^([\d.]+) km · top (\d+) m$/, (m, k, h) => `${k} km · vârf ${h} m`],
     [/^Signed in as (\S+)\. Spots, routes and trip notes sync to your other devices( \(syncing…\))?\. ?Trip photos stay on this device\.$/, (m, e, sy) => `Conectat ca ${e}. Locurile, traseele și notițele de tură se sincronizează pe celelalte dispozitive${sy ? ' (se sincronizează…)' : ''}. Pozele rămân pe acest dispozitiv.`],
     [/^Signed in as (\S+)\. Sync is having trouble, it will retry\.$/, (m, e) => `Conectat ca ${e}. Sincronizarea are probleme, reîncearcă singură.`],
     [/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/, (m, d) => DAYS[d]],

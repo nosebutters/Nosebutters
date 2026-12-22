@@ -789,10 +789,14 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .snowFc .sfc b { font-size: 13px; font-weight: 600; color: var(--ink2); }
 .snowFc .sfc.some b { color: #1E7FD6; }
 .snowFc .sfc.big b { color: #1E7FD6; font-weight: 800; }
-.snowFc .sfu { font-size: 11px; margin-left: -4px; }
+.snowFc .sfu { font-size: 11px; margin-left: -4px; position: relative; top: 1px; }
 .snowFc.inList { margin-top: 5px; }
 .snowFc.card { margin: 2px 0 10px; }
 .snowFc .sfi svg { width: 14px; height: 14px; display: block; }
-#savedList .snowFc b, #savedList .snowFc small { display: inline; margin: 0; }
-#savedList .snowFc .sfc { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+#list .snowFc b, #list .snowFc small { display: inline; margin: 0; }
+#list .snowFc .sfc { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
 .savedRow > div:first-child { flex: 1; min-width: 0; }
+.routeRows .savedRow { padding: 10px 0; }
+.routeRows .savedRow > .si { flex: none; }
+.routeRows .savedRow > div { min-width: 0; }
+.routeRows .savedRow > div:not(.savedNow) { flex: 1; }

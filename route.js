@@ -492,6 +492,26 @@
   }
   drawSavedLines();
 
+  // Highest point of a saved route (remembered until the route changes).
+  const tops = new Map();
+  async function topOf(r) {
+    if (!r.pts.length) return null;
+    const key = `${r.id}|${JSON.stringify(r.pts)}`;
+    if (tops.has(key)) return tops.get(key);
+    let s = r.pts, ele = r.ele && r.ele.length === s.length ? r.ele : null;
+    if (!ele) {
+      let total = 0; for (let i = 1; i < s.length; i++) total += dist(s[i - 1], s[i]);
+      s = densify(s, Math.max(30, total / 200));
+      if (s.length > 200) { const k = s.length / 200; s = Array.from({ length: 200 }, (_, i) => s[Math.floor(i * k)]).concat([s[s.length - 1]]); }
+      ele = await elevations(s);
+    }
+    let i = -1; ele.forEach((e, j) => { if (Number.isFinite(e) && (i < 0 || e > ele[i])) i = j; });
+    if (i < 0) return null;
+    const top = { id: r.id, lat: s[i][0], lng: s[i][1], ele: ele[i] };
+    tops.set(key, top);
+    return top;
+  }
+
   document.addEventListener('tura:list', () => {
     const list = $('list');
     let box = $('routeList');
@@ -503,15 +523,28 @@
     head.append(acts); box.append(head);
     if (!routes.length) { box.append(el('p', 'muted', 'No routes yet. Draw one on the map or load a GPX file.')); return; }
     const ul = el('ul', 'routeRows');
+    const rows = {};
     routes.forEach((r) => {
       let km = 0; for (let i = 1; i < r.pts.length; i++) km += dist(r.pts[i - 1], r.pts[i]) / 1000;
       const li = el('li', 'savedRow');
       const left = el('div'); left.append(el('b', '', r.name), el('small', '', `${km.toFixed(1)} km`));
-      li.append(T.ico(Icons.line.snowLine(), 'si'), left);
+      const right = el('div', 'savedNow');
+      li.append(T.ico(Icons.line.snowLine(), 'si'), left, right);
       li.onclick = () => openRoute(r);
       ul.append(li);
+      rows[r.id] = { left, right, km };
     });
     box.append(ul);
+    // Conditions at each route's highest point, same as for the saved spots.
+    Promise.all(routes.map((r) => topOf(r).catch(() => null))).then(async (tops) => {
+      const list = tops.filter(Boolean);
+      const c = await T.listConditions(list);
+      list.forEach((t) => {
+        const row = rows[t.id];
+        row.left.querySelector('small').textContent = `${row.km.toFixed(1)} km · top ${Math.round(t.ele)} m`;
+        if (c[t.id]) T.fillNow(row, c[t.id]);
+      });
+    });
   });
 
   // Map button
