@@ -1,6 +1,6 @@
 /* Reads the Meteo Romania snow and avalanche bulletin (PDF) and keeps the parts the app shows in data/anm.json.
    Run by .github/workflows/anm.yml. A problem never overwrites the last good copy. */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const PDF = 'https://www.meteoromania.ro/Upload-Produse/nivologie/nivologie.pdf';
@@ -87,6 +87,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const old = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')).bulletins : [];
     // Two bulletins: the evening's one is published hours before the running one ends.
     const bulletins = [b, ...old.filter((x) => x.issued !== b.issued)].sort((x, y) => (x.issued < y.issued ? 1 : -1)).slice(0, 2);
+    mkdirSync('data', { recursive: true });
     writeFileSync(OUT, JSON.stringify({ source: PDF, bulletins }, null, 1) + '\n');
     console.log(`ok ${b.issued}: ${b.reports.length} reports, ${b.stations.length} stations`);
   } catch (e) { console.log(`::warning::Avalanche bulletin not read, keeping the last copy: ${e.message}`); }
