@@ -1,0 +1,143 @@
+{
+ "source": "https://www.meteoromania.ro/Upload-Produse/nivologie/nivologie.pdf",
+ "bulletins": [
+  {
+   "issued": "2026-12-21T14:08:00.000Z",
+   "from": "2026-12-21T18:00:00.000Z",
+   "until": "2026-12-22T18:00:00.000Z",
+   "reports": [
+    {
+     "regions": [
+      "RO-1",
+      "RO-2",
+      "RO-3",
+      "RO-4",
+      "RO-6",
+      "RO-5"
+     ],
+     "activity": "La peste 1800 m: Vor fi condiții pentru declanșarea unor avalanșe mici și izolat medii care să angreneze stratul umezit și cu rezistență scăzută de la suprafață, atât spontan, pe fondul temperaturilor diurne pozitive, cât și la supraîncărcări. Se menține riscul unele structuri mai vechi de placă și umezite la suprafață, prezente în apropierea crestelor pe versanții estici și parțial pe cei nordici și sudici, să se disloce sub acțiunea unor supraîncărcări și să alunece peste zăpada mai veche și mai dură (risc moderat - 2).\nSub 1800 m: Izolat se vor semnala avalanșe în general de dimensiuni în general mici, atât spontan, cât și la supraîncărcări ale stratului, pe fondul temperaturilor crescute (risc redus - 1).",
+     "snowpack": "La peste 1800 m: temperaturile pozitive și insolația din ultimele zile au favorizat umezirea zăpezii din partea superioară a stratului, ce este depusă peste zăpada mai veche și dură din profunzime. Se mențin și unele structuri mai vechi de placă în apropierea crestelor, pe versanții sud-estici, estici și parțial nordici, umezite în partea lor superioară. Pe versanții adăpostiți întâlnim depozite mai mari (pe alocuri de peste 60–80 cm). Stratul va continua să se umezească, pe fondul temperaturilor diurne pozitive, dar temperaturile ușor negative din cursul nopții în apropierea crestelor vor determina apariția unor cruste temporare de gheață la suprafață. Trecător se vor semnala precipitații mixte slabe.\nSub 1800 m: stratul de zăpadă este umezit și va continua să se topească și umezească, sub acțiunea temperaturilor diurne pozitive și trecător al ploilor."
+    },
+    {
+     "regions": [
+      "RO-7"
+     ],
+     "activity": "La peste 1600 m: Pe anumite pante stratul este mediu stabilizat. Pe fondul temperaturilor pozitive zăpada umezită din partea superioară a stratului poate aluneca peste zăpada mai veche și întărită de la baza stratului atât spontan, cât și la supraîncărcări ale stratului. Unele structuri mai vechi de placă din apropierea crestelor pot să cedeze la supraîncărcări și să alunece peste zăpadă mai dură de la bază, ducând la declanșarea de avalanșe de dimensiuni mici și izolat medii (risc moderat - 2).\nSub 1600 m: Stratul de zăpadă este umezit și pe alocuri are dimensiuni importante, îndeosebi pe versanții vestici. Pe fondul temperaturilor pozitive, zăpada umezită din partea superioară poate aluneca pe pantele mai înclinate, mai ales la supraîncărcări ale stratului (risc redus - 1).",
+     "snowpack": "La peste 1600 m: În partea superioară a stratului întâlnim un strat consistent de zăpadă umezită, cu rezistență relativ redusă, precum și unele structuri mai vechi de placă în apropierea crestelor, umezite în partea superioară. De asemenea, pe versanții adăpostiți sunt unele depozite mai mari (pe alocuri de peste 60 cm). Temperaturile ridicate și temporar precipitațiile lichide, vor umezi în continuare stratul.\nSub 1600 m: stratul de zăpadă este pe alocuri consistent, în special pe versanții vestici. Stratul va continua să se umezească și să se topească, pe fondul vremii calde."
+    }
+   ],
+   "stations": [
+    {
+     "name": "Vârful Omu",
+     "cm": 39
+    },
+    {
+     "name": "Bâlea-Lac",
+     "cm": 43
+    },
+    {
+     "name": "Țarcu",
+     "cm": 27
+    },
+    {
+     "name": "Cuntu",
+     "cm": 38
+    },
+    {
+     "name": "Păltiniș",
+     "cm": 6
+    },
+    {
+     "name": "Parâng",
+     "cm": 5
+    },
+    {
+     "name": "Predeal",
+     "cm": 3
+    },
+    {
+     "name": "Lăcăuți",
+     "cm": 37
+    },
+    {
+     "name": "Bucin",
+     "cm": 32
+    },
+    {
+     "name": "Călimani",
+     "cm": 31
+    },
+    {
+     "name": "Ceahlău",
+     "cm": 15
+    },
+    {
+     "name": "Vârful Iezer",
+     "cm": 10
+    },
+    {
+     "name": "Stâna de Vale",
+     "cm": 39
+    },
+    {
+     "name": "Semenic",
+     "cm": 12
+    },
+    {
+     "name": "Vlădeasa",
+     "cm": 10
+    },
+    {
+     "name": "Fundata",
+     "cm": 0
+    },
+    {
+     "name": "Sinaia",
+     "cm": 0
+    },
+    {
+     "name": "Băișoara",
+     "cm": 0
+    },
+    {
+     "name": "Roșia Montană",
+     "cm": 0
+    }
+   ],
+   "weather": "În următoarele 24 de ore vremea va fi caracterizată de valori termice mai ridicate decât în mod normal la această dată. Cerul va fi temporar noros. Local va ploua slab, iar la peste 1800 m precipitațiile vor fi trecător și sub formă de lapoviță și ninsoare, cu depunerea pe alocuri a câțiva centimetri de zăpadă în apropierea crestelor. Vântul va prezenta intensificări de 50–70 km/h în toate masivele, de 70-90 km/h în zonele înalte, iar pe crestele montane ale Carpaților Meridionali și Occidentali cu rafale de 110–120 km/h. Trecător va fi ceață.",
+   "temps": [
+    {
+     "max": false,
+     "above": true,
+     "at": 1800,
+     "lo": -3,
+     "hi": 1
+    },
+    {
+     "max": true,
+     "above": true,
+     "at": 1800,
+     "lo": -1,
+     "hi": 3
+    },
+    {
+     "max": false,
+     "above": false,
+     "at": 1800,
+     "lo": -1,
+     "hi": 4
+    },
+    {
+     "max": true,
+     "above": false,
+     "at": 1800,
+     "lo": 2,
+     "hi": 7
+    }
+   ],
+   "zero": "în scădere la 2000–2500 m",
+   "measured": "21 decembrie, 14:00",
+   "review": "În ultimele 72 de ore vremea a fost caldă pentru această perioadă. Cerul a fost variabil, temporar noros. Pe areale restrânse s-au semnalat precipitații slabe predominant sub formă de ploaie, trecător mixte. Vântul a suflat moderat, cu intensificări de 40–70 km/h în toate masivele, temporar de 70–90 în zona înaltă din masivele sudice și nord-vestice și cu rafale de până la 100-110 km/h pe crestele Munților Apuseni. Stratul de zăpadă a scăzut semnificativ în toate masivele, cu până la 27 cm la Lăcăuți, 23 cm la Stâna de Vale, 22 cm la Cuntu și 18 cm la Semenic."
+  }
+ ]
+}
