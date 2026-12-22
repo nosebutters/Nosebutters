@@ -307,6 +307,7 @@
     let done = 0, i = 0;
     const worker = async () => { while (i < list.length) { const u = list[i++]; try { await fetch(u, { mode: 'no-cors' }); } catch { /* skip */ } done++; } };
     await Promise.all([1, 2, 3, 4].map(worker));
+    if (window.TuraPlaces) await TuraPlaces.keep(map.getBounds());
     // Weather and avalanche for saved spots in this area, so the cards work offline too.
     const b = map.getBounds();
     T.spots().filter((s) => b.contains([s.lat, s.lng])).forEach((s) => { Conditions.weather(s.lat, s.lng).catch(() => {}); Conditions.avalanche(s.lat, s.lng).catch(() => {}); });

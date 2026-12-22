@@ -145,9 +145,13 @@
   document.addEventListener('tura:overlays', sync); sync(); label();
 
   // The best-known place near a point, for naming a route: a peak or hut close to it.
-  window.TuraPlaces = { near: async (lat, lng, far) => {
+  window.TuraPlaces = {
+    // For "Save this area for offline": keeps the lines and names of what is on screen.
+    keep: (b) => Promise.all(cellsIn(b.getWest(), b.getSouth(), b.getEast(), b.getNorth()).slice(0, 12).map(([x, y]) => R.cell(x, y).catch(() => null))),
+    near: async (lat, lng, far) => {
     let f; try { f = await Promise.race([R.cell(Math.floor(lng / CW), Math.floor(lat / CH)), new Promise((_, no) => setTimeout(no, 12e3))]); } catch { return null; }
     const here = L.latLng(lat, lng), list = f.names.map((n) => ({ n: n.properties.n, d: here.distanceTo(L.latLng(n.geometry.coordinates[1], n.geometry.coordinates[0])) })).filter((x) => x.d <= far).sort((a, b) => a.d - b.d);
     return list.length ? list[0].n : null;
-  } };
+    }
+  };
 })();
