@@ -1,0 +1,29 @@
+# Copies the useful parts of the Meteo Romania avalanche PDF into data/anm.json, for the Avalanche card.
+name: Avalanche bulletin
+on:
+  schedule:
+    - cron: '25 5,14,15,17 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['tools/anm.mjs', '.github/workflows/anm.yml']
+permissions:
+  contents: write
+concurrency: anm
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-package-lock --ignore-scripts pdfjs-dist@4.10.38
+      - run: node tools/anm.mjs
+      - name: Save when something changed
+        run: |
+          git add data/anm.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Avalanche bulletin update'
+          git pull --rebase && git push
