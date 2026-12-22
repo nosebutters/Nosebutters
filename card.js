@@ -181,7 +181,8 @@
   // On a wide panel the smaller cards sit in two columns that fill up on their own, so an open card never
   // leaves a hole next to it. On a phone the columns dissolve and the cards follow each other in this order.
   const holder = el('div', 'cardWall'), wall = el('div', 'wall'), cols = [el('div', 'wCol'), el('div', 'wCol')];
-  const SMALL = { bestDays: 300, access: 720, hikeBox: 520, tripsBox: 150, notesBox: 210 }; // usual height when open
+  // Every card has a fixed place: opening one only pushes down what is below it in its own column (Bogdan's wish).
+  const COLUMN = { bestDays: 0, hikeBox: 0, tripsBox: 0, access: 1, notesBox: 1 };
   holder.append(wall); sheet.append(holder);
   const SECTIONS = [
     ['avy', 'Avalanche', L.size, () => { const r = T.lastA && T.lastA.spot === cur && T.lastA.a; return r && r.kind === 'rating' ? [r.levelName, sq(r.level)] : [text('#avyName')]; }],
@@ -198,43 +199,17 @@
     head.append(ico(icon(), 'fi'), el('b', '', title), right, el('i', 'fArr'));
     head.setAttribute('aria-controls', id);
     sec.classList.add('fold');
-    const card = el('div', 'wCard' + (id in SMALL ? '' : ' wide')); card.style.order = i;
-    card.append(head, sec); (id in SMALL ? cols[0] : wall).append(card);
+    const card = el('div', 'wCard' + (id in COLUMN ? '' : ' wide')); card.style.order = i;
+    card.append(head, sec); (id in COLUMN ? cols[COLUMN[id]] : wall).append(card);
     const paint = () => { const on = open.has(id); head.classList.toggle('open', on); sec.classList.toggle('shut', !on); head.setAttribute('aria-expanded', on); };
-    head.onclick = () => {
-      const y = head.getBoundingClientRect().top;
-      open.has(id) ? open.delete(id) : open.add(id); paint(); arrange();
-      sheet.scrollTop += head.getBoundingClientRect().top - y; // the card you tapped stays under your finger
-    };
+    head.onclick = () => { open.has(id) ? open.delete(id) : open.add(id); paint(); level(); };
     paint();
     return { id, title, icon, sec, head, card, right, sum, paint, was: null };
   });
   wall.append(...cols);
-  // Which small card goes where, so that both columns end level. Depends only on what is open, never on content
-  // still loading, so the cards don't wander.
-  let laid = '';
-  function arrange() {
-    const small = SECTIONS.filter((s) => s.id in SMALL && !s.sec.hidden), isOpen = (s) => open.has(s.id), up = small.filter(isOpen), down = small.filter((s) => !isOpen(s));
-    const key = small.map((s) => s.id + isOpen(s)).join(); if (key === laid) return; laid = key;
-    // Of all ways to split the cards, take the most even one, best with the notes growing to fill the rest.
-    let put = null, least = Infinity;
-    for (let m = 0; m < 2 ** small.length; m++) {
-      const two = [small.filter((s, i) => !(m >> i & 1)), small.filter((s, i) => m >> i & 1)];
-      if (!two.every((l) => l.some(isOpen))) continue;
-      const h = two.map((l) => l.reduce((n, s) => n + (isOpen(s) ? SMALL[s.id] : 54) + 12, 0)), low = h[1] < h[0] ? 1 : 0;
-      const cost = Math.abs(h[0] - h[1]) * (two[low].filter(isOpen).pop().id === 'notesBox' ? 1 : 2);
-      if (cost < least) { least = cost; put = two; }
-    }
-    // Nothing to put side by side, or too uneven: open cards get a row each, the closed ones pair up.
-    const rows = !put || least > 500; wall.classList.toggle('rows', rows);
-    small.forEach((s) => s.card.classList.remove('full', 'last'));
-    if (rows) { up.forEach((s) => s.card.classList.add('full')); if (down.length % 2) down[down.length - 1].card.classList.add('full'); return; }
-    put.forEach((list, c) => {
-      list.forEach((s, i) => { if (cols[c].children[i] !== s.card) cols[c].insertBefore(s.card, cols[c].children[i] || null); });
-      list.filter(isOpen).pop().card.classList.add('last');
-    });
-  }
-  const reset = () => { open.clear(); chosen.forEach((id) => open.add(id)); SECTIONS.forEach((s) => s.paint()); arrange(); };
+  // With all of them open the two columns are nearly even: the last card of the shorter one fills the rest.
+  const level = () => wall.classList.toggle('level', SECTIONS.every((s) => !(s.id in COLUMN) || s.sec.hidden || open.has(s.id)));
+  const reset = () => { open.clear(); chosen.forEach((id) => open.add(id)); SECTIONS.forEach((s) => s.paint()); level(); };
   document.addEventListener('tura:spot', reset);
   pick.onclick = () => {
     const ov = el('div', 'sendOv'), menu = el('div', 'sendBox pickBox'), x = el('button', 'panelX', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close');
@@ -253,7 +228,7 @@
     menu.append(acts); ov.append(menu); document.body.append(ov);
   };
   function refresh() {
-    arrange();
+    level();
     SECTIONS.forEach((s) => {
       if (s.card.hidden !== s.sec.hidden) s.card.hidden = s.sec.hidden;
       const parts = s.sum(), key = parts.map((p) => (typeof p === 'string' ? p : p.outerHTML)).join('|');

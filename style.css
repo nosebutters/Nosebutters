@@ -906,17 +906,8 @@ body.dark .switch { background-color: #3a4f66; } body.dark .switch:checked { bac
   .wCard { border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; min-width: 0; } .wCard .foldHead { border-top: 0; }
   .wCard .sec.fold { padding-bottom: 12px; }
 }
-/* Both columns always end on the same line (card.js, arrange). Two or more open cards: two columns, and the last open
-   card of the shorter one takes up the difference, its content spread out. */
+/* all small cards open: the last one of the shorter column grows, so both end on the same line */
 @container (min-width: 560px) {
-  .wCol > .wCard:not([hidden]) { display: flex; flex-direction: column; } .wCol .foldHead { flex: none; }
-  .wCol > .wCard.last { flex: 1 0 auto; }
-  .wCol .sec.fold:not(.shut):not([hidden]) { flex: 1; display: flex; flex-direction: column; }
-  .wCol #access > .arow { flex: 1 0 auto; }  .wCol #access > div:not(.secHead):not(#closures) { display: contents; } .wCol .arow { flex: 1 0 auto; } .wCol .hikeRow { flex: 1 0 auto; align-content: center; }
-  .wCol #spotNotes { flex: 1 0 auto; }
-  /* At most one open card: it gets a full row with its content in two columns, the closed ones pair up around it. */
-  .wall.rows { grid-auto-flow: dense; } .wall.rows .wCol { display: contents; } .wall.rows .wCard.full { grid-column: 1 / -1; }
-  .wall.rows #access:not(.shut) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } .wall.rows #access > :not(.arow) { grid-column: 1 / -1; }
-  .wall.rows #hikeBox:not(.shut) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } .wall.rows #hikeBox > :not(.hikeRow) { grid-column: 1 / -1; }
-  .wall.rows .wCard #hikeBox .hikeRow { border-top: 1px solid var(--line); align-content: start; }
+  .wall.level .wCol > .wCard:last-child:not([hidden]) { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .wall.level .wCard:last-child > .foldHead { flex: none; } .wall.level .wCard:last-child > .sec { flex: 1; display: flex; flex-direction: column; } .wall.level #spotNotes { flex: 1 0 auto; }
 }
