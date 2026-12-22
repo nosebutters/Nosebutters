@@ -14,38 +14,6 @@
     const s = el('script'); s.src = 'vendor/maplibre-gl.js'; s.onload = res; s.onerror = rej; document.head.append(s);
   });
 
-  function style() {
-    const sat = T.base().id === 'satellite';
-    const tiles = sat ? ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']
-      : KEY ? [`https://api.mapy.com/v1/maptiles/outdoor/256/{z}/{x}/{y}?apikey=${encodeURIComponent(KEY)}`]
-        : ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'];
-    const attribution = sat ? 'Imagery © Esri' : KEY ? '<a href="https://api.mapy.com/copyright" target="_blank" rel="noopener">© Seznam.cz a.s. and others</a>'
-      : '© OpenStreetMap, OpenTopoMap';
-    const lite = matchMedia('(pointer: coarse), (max-width: 800px)').matches; // phones: less detail, smoother
-    const dem = { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: lite ? 12 : 14, encoding: 'terrarium', attribution: 'Terrain: Mapzen, AWS' };
-    return {
-      version: 8,
-      sources: { base: { type: 'raster', tiles, tileSize: 256, maxzoom: 17, attribution }, dem,
-        trails: { type: 'raster', tiles: ['https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 12, maxzoom: 17, attribution: '<a href="https://hiking.waymarkedtrails.org" target="_blank" rel="noopener">Waymarked Trails</a>' },
-        ski: { type: 'raster', tiles: ['https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 12, maxzoom: 17, attribution: '<a href="https://www.opensnowmap.org" target="_blank" rel="noopener">OpenSnowMap</a>' }, ...(lite ? {} : { dem2: dem }) },
-      layers: [
-        { id: 'bg', type: 'background', paint: { 'background-color': '#dfe8f0' } },
-        { id: 'base', type: 'raster', source: 'base' },
-        ...(lite ? [] : [{ id: 'shade', type: 'hillshade', source: 'dem2', paint: { 'hillshade-exaggeration': 0.25, 'hillshade-shadow-color': '#0f2a44' } }]),
-        // The same overlays as on the flat map, draped over the terrain.
-        { id: 'ski', type: 'raster', source: 'ski', minzoom: 11.5, layout: { visibility: T.overlayIds().includes('ski') ? 'visible' : 'none' } },
-        { id: 'trails', type: 'raster', source: 'trails', minzoom: 11.5, paint: { 'raster-opacity': 0.9 }, layout: { visibility: T.overlayIds().includes('trails') ? 'visible' : 'none' } }
-      ],
-      terrain: { source: 'dem', exaggeration: 1.3 },
-      sky: { 'sky-color': '#9cc7ee', 'horizon-color': '#e8f1f8', 'fog-color': '#e8f1f8', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.2 }
-    };
-  }
-
-  document.addEventListener('tura:overlays', () => {
-    if (!gl) return;
-    try { ['ski', 'trails'].forEach((k) => { if (gl.getLayer(k)) gl.setLayoutProperty(k, 'visibility', T.overlayIds().includes(k) ? 'visible' : 'none'); }); } catch (e) { /* style still loading */ }
-  });
-
   function drawMarkers() {
     markers.forEach((m) => m.remove()); markers = [];
     T.spots().forEach((s) => {
@@ -100,14 +68,15 @@
     }
     box.hidden = false; document.body.classList.add('is3d');
     btn.textContent = '2D'; btn.title = 'Back to the flat map';
-    const c = map.getCenter();
-    if (gl) { gl.remove(); gl = null; }
+    const c = map.getCenter(), fine = await TuraRelief.fineHere(c);
+    if (gl) { TuraRelief.detach(); gl.remove(); gl = null; }
+    if (box.hidden) return; // closed again while waiting
     try {
-      gl = new maplibregl.Map({ container: box.querySelector('.gl'), style: style(), center: [c.lng, c.lat], zoom: Math.max(9, map.getZoom() - 1), pitch: opts && opts.pitch != null ? opts.pitch : 62, bearing: 0, maxPitch: 80, attributionControl: { compact: true },
-        pixelRatio: Math.min(window.devicePixelRatio || 1, matchMedia('(pointer: coarse), (max-width: 800px)').matches ? 1.25 : 2), maxTileCacheSize: 120 });
+      gl = new maplibregl.Map({ container: box.querySelector('.gl'), style: TuraRelief.style(fine), center: [c.lng, c.lat], zoom: Math.max(9, map.getZoom() - 1), pitch: opts && opts.pitch != null ? opts.pitch : 62, bearing: 0, maxPitch: 80, attributionControl: { compact: true },
+        pixelRatio: Math.min(window.devicePixelRatio || 1, TuraRelief.lite ? 1.25 : 2), maxTileCacheSize: 120, canvasContextAttributes: { antialias: !TuraRelief.lite } });
     } catch { box.hidden = true; document.body.classList.remove('is3d'); btn.textContent = '3D'; gl = null; return toast('3D is not supported on this device'); }
     gl.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }), 'top-right');
-    ready = false;
+    ready = false; TuraRelief.attach(gl, box);
     gl.on('load', () => { ready = true; drawMarkers(); drawRoutes(); drawReports(); });
     gl.on('click', (e) => {
       if (window.TuraReports && TuraReports.tap(L.latLng(e.lngLat.lat, e.lngLat.lng))) return;
@@ -121,7 +90,7 @@
     if (!gl) return;
     const c = gl.getCenter();
     map.setView([c.lat, c.lng], Math.round(gl.getZoom() + 1), { animate: false });
-    gl.remove(); gl = null; ready = false;
+    TuraRelief.detach(); gl.remove(); gl = null; ready = false;
     box.hidden = true; document.body.classList.remove('is3d');
     btn.textContent = '3D'; btn.title = '3D view';
   }
@@ -174,7 +143,7 @@
   document.addEventListener('tura:spots', () => { if (gl) drawMarkers(); });
 
   const btn = el('button', '', '3D'); btn.type = 'button'; btn.id = 'btn3d'; btn.title = '3D view';
-  btn.onclick = (e) => { e.stopPropagation(); if (gl) close(); else open(); };
+  btn.onclick = (e) => { e.stopPropagation(); if (gl) close(); else if (!box || box.hidden) open(); };
 
   // Hold the right mouse button and drag on the flat map: it tips over into 3D
   // and keeps turning with the same drag.

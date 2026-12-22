@@ -142,7 +142,7 @@
         onIds = onIds.filter((x) => x !== k && !(cb.checked && COLOURS.includes(k) && COLOURS.includes(x)));
         if (cb.checked) onIds.push(k);
         applyOverlays(); rememberView(); drawPanel();
-        if (COLOURS.includes(k) && cb.checked && map.getZoom() < 12) { map.setZoom(12); toast('Zoomed in to show slopes'); }
+        if (COLOURS.includes(k) && cb.checked && Tura.zoom() < 12) { if (Tura.is3d()) Tura.goTo(Tura.center(), 12.2); else map.setZoom(12); toast('Zoomed in to show slopes'); }
       };
       const t = document.createElement('span'); t.textContent = o.name;
       lab.append(t, cb);

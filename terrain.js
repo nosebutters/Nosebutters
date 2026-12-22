@@ -17,21 +17,22 @@
     if (on.includes('slope')) box.push(chips([['#f5e400', '30°'], ['#ff9900', '35°'], ['#ff2d2d', '40°'], ['#a020f0', '45°+']]));
     if (on.includes('aspect')) box.push(chips([['#2563EB', 'North'], ['#16A34A', 'East'], ['#F57C00', 'South'], ['#9333EA', 'West']]));
     if (on.includes('today')) {
-      const c = map.getCenter(); let r = null, bad = false;
-      if (map.getZoom() >= 11) try { r = await G.reportAt(c.lat, c.lng); } catch { bad = true; }
+      const c = T.center(); let r = null, bad = false;
+      if (T.zoom() >= 11) try { r = await G.reportAt(c.lat, c.lng); } catch { bad = true; }
       if (my !== turn) return;
       const named = r && r.rules && r.rules.length;
       box.push(chips([...(named ? [['#E11D48', "Steep and named in today's report"]] : []), ['#78829A', named ? 'Other steep slopes' : 'Steep slopes, 30° or more']]));
       const a = r && r.a;
-      box.push(el('small', '', map.getZoom() < 11 ? 'Zoom in to see it.' : bad ? "Couldn't load the avalanche report" : !r || !r.rules ? 'No valid report here: only steepness is shown.'
+      box.push(el('small', '', T.zoom() < 11 ? 'Zoom in to see it.' : bad ? "Couldn't load the avalanche report" : !r || !r.rules ? 'No valid report here: only steepness is shown.'
         : !named ? 'The report here names no slopes: only steepness is shown.' : `${a.region} · level ${a.level}${a.until ? ` · valid until ${WHEN.format(new Date(a.until))}` : ''}`));
       box.push(el('small', '', 'Grey is not a sign of safe ground. Small cliffs and gullies can be missing.'));
-    } else if (map.getZoom() < 11 && (on.includes('slope') || on.includes('aspect'))) box.push(el('small', '', 'Zoom in to see it.'));
+    } else if (T.zoom() < 11 && (on.includes('slope') || on.includes('aspect'))) box.push(el('small', '', 'Zoom in to see it.'));
     key.textContent = ''; key.append(...box); key.hidden = !box.length;
   }
   document.addEventListener('tura:overlays', drawKey);
   let wait = 0;
   map.on('moveend', () => { if (key.hidden) return; clearTimeout(wait); wait = setTimeout(drawKey, 250); });
+  document.addEventListener('tura:move3d', drawKey);
   drawKey();
   // A new report may be out: look again now and then.
   setInterval(() => { if (T.overlayIds().includes('today') && !document.hidden) { G.today.redraw(); drawKey(); } }, 30 * 60e3);
