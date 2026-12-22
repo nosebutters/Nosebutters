@@ -148,7 +148,7 @@
       T.toast('Looking for a marked trail here…');
       const j = await window.overpass(q);
       const rels = (j.elements || []).filter((e) => e.type === 'relation');
-      if (!rels.length) return T.toast('No marked trail right there. Zoom in and click on the coloured line.');
+      if (!rels.length) { if (T.busy) return; return T.facts(latlng, 'No marked trail right there. Zoom in and click on the coloured line.'); }
       if (T.busy) return;
       // Prefer local trails over very long ones (E8, Via Transilvanica...).
       const built = rels.map((rel) => {
@@ -166,7 +166,7 @@
       const mark = m && COL[m[2]] && SH[m[3]] ? `${COL[m[2]]} ${SH[m[3]]} · ` : '';
       window.TuraRoute.open({ id: crypto.randomUUID(), name: (mark + pick.name).slice(0, 80), pts: pick.pts, ele: null, saved: false });
       T.toast(built.length > 1 ? `Trail loaded. ${built.length - 1} more pass here, click again nearby for another.` : 'Trail loaded as a route. Press Save to keep it.');
-    } catch (e) { /* no trail here, or no connection */ } finally { busy = false; }
+    } catch (e) { if (!T.busy) T.facts(latlng); /* no connection for trails: the ground is still worth a look */ } finally { busy = false; }
   }
   map.on('click', (e) => {
     if (T.mode() !== 'hike' || T.busy || map.getZoom() < 12) return;

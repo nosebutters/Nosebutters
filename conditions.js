@@ -375,5 +375,5 @@ window.Conditions = (() => {
     if (m.size > 30) m.delete(m.keys().next().value);
     return p;
   }; };
-  return { weather: memo(weather), weatherFor, ahead, avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
+  return { weather: memo(weather), weatherFor, ahead, regionAt, avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
 })();

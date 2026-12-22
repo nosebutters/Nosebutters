@@ -30,7 +30,6 @@
       maxZoom: 19, minZoom: 0,
       attribution: '<a href="https://api.mapy.com/copyright" target="_blank" rel="noopener">© Seznam.cz a.s. and others</a>' }) }, ...bases };
   }
-  const slope = new SlopeLayer();
   const overlays = {
     trails: { name: 'Marked hiking trails', layer: L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', {
       maxZoom: 18, opacity: 0.85, attribution: '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>' }) },
@@ -38,13 +37,17 @@
       maxZoom: 18, attribution: '<a href="https://www.opensnowmap.org">OpenSnowMap</a>' }) },
     shade: { name: 'Hill shading', layer: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 18, maxNativeZoom: 16, opacity: 0.35, className: 'shade', attribution: 'Hillshade © Esri' }) },
-    slope: { name: 'Steep slopes (30°+)', layer: slope }
+    slope: { name: 'Steep slopes (30°+)', layer: TuraTerrain.slope },
+    today: { name: "Today's avalanche terrain", layer: TuraTerrain.today },
+    aspect: { name: 'Slope direction', layer: TuraTerrain.aspect },
+    snow: { name: 'Snow cover from satellite', layer: TuraTerrain.snow }
   };
 
   const saved = JSON.parse(localStorage.getItem(VIEW) || 'null');
   const map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0, scrollWheelZoom: false }) // the wheel is in smoothmap.js
     // Default view: Romanian Carpathians.
     .setView(saved ? [saved.lat, saved.lng] : [45.6, 24.9], saved ? saved.z : 7);
+  const COLOURS = ['slope', 'aspect', 'today']; // they colour the same slopes, so one at a time
   let baseId = (saved && bases[saved.base]) ? saved.base : (bases.mapy ? 'mapy' : 'topo');
   // Switch to the Mapy map once, the first time a key is available.
   if (bases.mapy && !localStorage.getItem('tura.mapyOn')) { baseId = 'mapy'; localStorage.setItem('tura.mapyOn', '1'); }
@@ -93,14 +96,6 @@
   };
   map.on('moveend', rememberView);
 
-  // Steep-slope colour key
-  const slopeKey = document.createElement('div');
-  slopeKey.className = 'slopeKey'; slopeKey.hidden = true;
-  [['#f5e400', '30°'], ['#ff9900', '35°'], ['#ff2d2d', '40°'], ['#a020f0', '45°+']].forEach(([c, t]) => {
-    const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = c; s.append(i, t); slopeKey.append(s);
-  });
-  document.body.append(slopeKey);
-
   function applyOverlays() {
     Object.entries(overlays).forEach(([k, o]) => {
       const want = onIds.includes(k);
@@ -109,9 +104,8 @@
     });
     // keep overlays above the base map
     // order: shading and slope colours underneath, pistes and marked trails on top so they stay readable
-    ['shade', 'slope', 'ski', 'trails'].forEach((k) => { const o = overlays[k]; if (o && map.hasLayer(o.layer) && o.layer.bringToFront) o.layer.bringToFront(); });
+    ['shade', 'snow', 'slope', 'aspect', 'today', 'ski', 'trails'].forEach((k) => { const o = overlays[k]; if (o && map.hasLayer(o.layer) && o.layer.bringToFront) o.layer.bringToFront(); });
     document.dispatchEvent(new CustomEvent('tura:overlays'));
-    slopeKey.hidden = !onIds.includes('slope');
   }
   applyOverlays();
 
@@ -142,9 +136,10 @@
       const lab = document.createElement('label'); lab.className = 'ovRow';
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = onIds.includes(k);
       cb.onchange = () => {
-        onIds = cb.checked ? [...onIds, k] : onIds.filter((x) => x !== k);
-        applyOverlays(); rememberView();
-        if (k === 'slope' && cb.checked && map.getZoom() < 12) { map.setZoom(12); toast('Zoomed in to show slopes'); }
+        onIds = onIds.filter((x) => x !== k && !(cb.checked && COLOURS.includes(k) && COLOURS.includes(x)));
+        if (cb.checked) onIds.push(k);
+        applyOverlays(); rememberView(); drawPanel();
+        if (COLOURS.includes(k) && cb.checked && map.getZoom() < 12) { map.setZoom(12); toast('Zoomed in to show slopes'); }
       };
       const t = document.createElement('span'); t.textContent = o.name;
       lab.append(t, cb);
