@@ -17,7 +17,7 @@
   const MEANS = ['',
     'The snow is mostly stable. Take care on very steep and wind-loaded spots.',
     'Stable in most places, weak on some steep slopes. Choose steep slopes carefully and cross them one at a time.',
-    'One person can be enough to set off an avalanche on many steep slopes. Avoid the slopes and heights listed above.',
+    'One person can be enough to set off an avalanche on many steep slopes. Avoid the slopes named in the bulletin.',
     'Avalanches are likely, some without any trigger. Keep to gentle ground, away from steep slopes above you.',
     'Large avalanches come down by themselves. Stay out of the mountains.'];
   // The ten danger patterns of the Tyrolean warning service, used across the eastern Alps.

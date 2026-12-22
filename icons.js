@@ -116,6 +116,12 @@ window.Icons = (() => {
   const line = {
     stability: () => S('#6B5BD6', '<path d="M3 8l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4"/><path d="M3 16l9 4 9-4"/>'),
     slide: () => S('#1E7FD6', '<path d="M3 5l18 14H3z"/><path d="M12 5.5h8M16.5 2l3.5 3.5L16.5 9"/>'),
+    up: () => S('#0E9488', '<path d="M3 20 20 6"/><path d="M12.5 5.5H20.5V13.5"/>'),
+    down: () => S('#1E7FD6', '<path d="M3 5 20 19"/><path d="M20.5 11.5V19.5H12.5"/>'),
+    length: () => S('#5B7A99', '<circle cx="5" cy="18.5" r="2.5"/><circle cx="19" cy="5.5" r="2.5"/><path d="M7.5 18.5h8a3.25 3.25 0 0 0 0-6.5h-7a3.25 3.25 0 0 1 0-6.5h8"/>'),
+    clock: () => S('#E08A00', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),
+    steep: () => S('#D64545', '<path d="M3 20h18L16 4z"/><path d="M8.5 20a6 6 0 0 0-1.6-4"/>'),
+    peak: () => S('#6B5BD6', '<path d="M2 21 11 9l9 12z"/><path d="M11 9V2.5l6 2.2-6 2.2"/>'),
     often: () => S('#0E9488', '<circle cx="6" cy="17" r="1.6"/><circle cx="12" cy="11" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="17" cy="16" r="1.6"/><circle cx="8" cy="8" r="1.6"/>'),
     size: () => S('#D64545', '<path d="M3 20 12 5l9 15z"/><path d="M8 20l4-7 4 7"/>'),
     temp: (t) => S(t <= 0 ? '#1E7FD6' : '#D64545', '<path d="M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>'),

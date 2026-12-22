@@ -299,7 +299,7 @@
   async function saveOffline() {
     const base = T.base();
     const layer = base.id === 'mapy' ? T.bases().topo.layer : base.layer;
-    const z = Math.max(8, Math.min(map.getZoom(), 15));
+    const z = Math.max(8, Math.min(Math.round(map.getZoom()), 15));
     let z1 = Math.min(16, z + 3), list = tileUrls(layer, z, z1);
     while (list.length > 400 && z1 > z) { z1--; list = tileUrls(layer, z, z1); }
     if (list.length > 400) return toast('Zoom in a bit more to save this area');

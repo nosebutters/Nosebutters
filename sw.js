@@ -1,9 +1,9 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v68';
+const APP = 'tura-app-v69';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=68', 'app.js?v=68', 'conditions.js?v=68', 'config.js?v=68', 'icons.js?v=68', 'access.js?v=68', 'slope.js?v=68', 'wxdetail.js?v=68', 'route.js?v=68', 'alerts.js?v=68', 'more.js?v=68', 'view3d.js?v=68', 'ux.js?v=68', 'vendor/qrcode.js', 'hike.js?v=68', 'models.js?v=68', 'skiday.js?v=68', 'i18n.js?v=68', 'card.js?v=68', 'bulletin.js?v=68', 'tour.js?v=68', 'sync.js?v=68', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=68',
+const SHELL = ['./', 'index.html', 'style.css?v=69', 'app.js?v=69', 'conditions.js?v=69', 'config.js?v=69', 'icons.js?v=69', 'access.js?v=69', 'slope.js?v=69', 'wxdetail.js?v=69', 'smoothmap.js?v=69', 'route.js?v=69', 'alerts.js?v=69', 'more.js?v=69', 'view3d.js?v=69', 'ux.js?v=69', 'vendor/qrcode.js', 'hike.js?v=69', 'models.js?v=69', 'skiday.js?v=69', 'i18n.js?v=69', 'card.js?v=69', 'bulletin.js?v=69', 'tour.js?v=69', 'sync.js?v=69', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=69',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/favicon.svg?v=2'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod'];
 const MAX_TILES = 6000;
@@ -18,6 +18,7 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
+let added = 0; // counting thousands of saved pieces is slow: only now and then
 async function trimTiles() {
   const c = await caches.open(TILES);
   const keys = await c.keys();
@@ -34,7 +35,7 @@ self.addEventListener('fetch', (e) => {
       const hit = await c.match(e.request);
       if (hit) return hit;
       const res = await fetch(e.request);
-      if (res.ok || res.type === 'opaque') { c.put(e.request, res.clone()); trimTiles(); }
+      if (res.ok || res.type === 'opaque') { c.put(e.request, res.clone()); if (++added % 200 === 0) trimTiles(); }
       return res;
     }));
     return;
@@ -61,7 +62,7 @@ self.addEventListener('fetch', (e) => {
 
 // Background alerts (Android, installed app): avalanche level changes and fresh snow.
 self.window = self;
-try { importScripts('conditions.js?v=68', 'alerts.js?v=68'); } catch (e) { /* offline at install */ }
+try { importScripts('conditions.js?v=69', 'alerts.js?v=69'); } catch (e) { /* offline at install */ }
 self.addEventListener('periodicsync', (e) => {
   if (e.tag !== 'tura-alerts' || !self.TuraAlerts) return;
   e.waitUntil((async () => {

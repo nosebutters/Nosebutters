@@ -207,9 +207,38 @@
 
   function btn(label, fn, cls) { const b = el('button', cls || 'rb', label); b.type = 'button'; b.onclick = fn; return b; }
 
+  // Distance, climb, time and steepness: six numbers with their icons.
+  function numbers(st) {
+    const grid = el('div', 'rstats');
+    const cell = (icon, v, lab) => { const c = el('div'); c.append(T.ico(Icons.line[icon](), 'si'), el('b', '', v), el('small', '', lab)); grid.append(c); };
+    cell('length', `${st.km.toFixed(1)} km`, 'Distance');
+    cell('up', st.hasEle ? `${Math.round(st.up)} m` : '…', 'Up');
+    cell('down', st.hasEle ? `${Math.round(st.down)} m` : '…', 'Down');
+    cell('clock', st.hasEle ? fmtH(st.hrs) : '…', T.mode && T.mode() === 'ski' ? 'Ski tour time ≈' : 'Hiking time ≈');
+    cell('steep', st.hasEle ? `${Math.round(st.maxSlope)}°` : '…', st.steepM > 0 ? `Steepest · ${Math.round(st.steepM)} m over 30°` : 'Steepest');
+    cell('peak', st.hasEle ? `${Math.round(st.max)} m` : '…', 'Highest point');
+    return grid;
+  }
+
+  // The route's own part of the "full conditions" card, so everything about the tour is in one place.
+  const inCard = () => { const c = T.current(); return !!(route && !editing && c && c.ofRoute === route.id && !$('sheet').hidden); };
+  function drawCard() {
+    const box = $('routeCard'); box.textContent = '';
+    const st = inCard() ? stats() : null;
+    box.hidden = !st; if (!st) return;
+    box.append(numbers(st));
+    if (st.hasEle) { box.append(profile()); const av = condData && danger(condData.a); if (av) box.append(av); }
+  }
+  document.addEventListener('tura:spot', () => { if (route) drawBar(); });
+  // Closing the card brings the panel back.
+  let was = $('sheet').hidden;
+  new MutationObserver(() => { const now = $('sheet').hidden; if (now !== was) { was = now; if (route && now) drawBar(); } }).observe($('sheet'), { attributes: true, attributeFilter: ['hidden'] });
+
   function drawBar(loading) {
     document.dispatchEvent(new CustomEvent('tura:route'));
-    if (!route) { bar.hidden = true; return; }
+    drawCard();
+    // With the full conditions of this route open, the panel's content is in that card.
+    if (!route || inCard()) { bar.hidden = true; return; }
     bar.hidden = false;
     const keep = bar.scrollTop, keepX = fc ? fc.wrap.scrollLeft : 0; // redrawing must not lose your place
     body.textContent = '';
@@ -233,18 +262,10 @@
     body.append(head);
 
     const st = stats();
-    const grid = el('div', 'rstats');
-    const cell = (icon, v, lab) => { const c = el('div'); c.append(T.ico(Icons.line[icon](), 'si'), el('b', '', v), el('small', '', lab)); grid.append(c); };
     if (!st) {
       body.append(el('p', 'muted rhint', editing ? 'Click or tap the map to add points. Drag a point to move it, right-click it to remove it.' : 'Empty route'));
     } else {
-      cell('snowLine', `${st.km.toFixed(1)} km`, 'Distance');
-      cell('windUp', st.hasEle ? `${Math.round(st.up)} m` : '…', 'Up');
-      cell('depth', st.hasEle ? `${Math.round(st.down)} m` : '…', 'Down');
-      cell('sun', st.hasEle ? fmtH(st.hrs) : '…', T.mode && T.mode() === 'ski' ? 'Ski tour time ≈' : 'Hiking time ≈');
-      cell('size', st.hasEle ? `${Math.round(st.maxSlope)}°` : '…', st.steepM > 0 ? `Steepest · ${Math.round(st.steepM)} m over 30°` : 'Steepest');
-      cell('freezing', st.hasEle ? `${Math.round(st.max)} m` : '…', 'Highest point');
-      body.append(grid);
+      body.append(numbers(st));
       if (st.hasEle) { body.append(profile()); if (!editing) body.append(conditions()); }
       else if (loading || loadingEle) body.append(el('p', 'muted rhint', 'Getting heights…'));
       else body.append(el('p', 'muted rhint', "Couldn't get heights just now. Try again in a minute."));
@@ -312,10 +333,26 @@
 
   // Weather and avalanche danger for the route, taken at its highest point.
   let condKey = '', condData = null;
+  // The danger levels the route actually passes through, and the problems on it.
+  function danger(a) {
+    if (!a || a.kind !== 'rating') return null;
+    const eles = samples.map((p) => p.ele), lo = Math.min(...eles), hi = Math.max(...eles);
+    const av = el('div', 'ravy');
+    const split = a.splitAt && a.above !== a.below ? +a.splitAt : null;
+    const parts = [];
+    if (split && lo < split && hi > split) parts.push([a.below, `below ${split} m`], [a.above, `above ${split} m`]);
+    else parts.push([split ? (hi > split ? a.above : a.below) : a.level, `${Math.round(lo)}–${Math.round(hi)} m`]);
+    av.append(el('b', '', `Avalanche · ${a.region}`));
+    parts.forEach(([l, where]) => { const s = el('span', 'rav'); s.append(T.sq(l), el('span', '', `${Conditions.LEVEL_NAMES[l] || 'No rating'} ${where}`)); av.append(s); });
+    const probs = [...new Set(a.problems.filter((p) => !(p.elevation.lowerBound && hi < +p.elevation.lowerBound) && !(p.elevation.upperBound && lo > +p.elevation.upperBound)).map((p) => p.name))];
+    if (probs.length) av.append(el('small', 'muted', `On this route: ${probs.join(', ').toLowerCase()}`));
+    const st = stats();
+    if (st && st.steepM > 0 && Math.max(...parts.map((p) => p[0])) >= 3) av.append(el('small', 'rwarn', `Careful: ${Math.round(st.steepM)} m of this route is steeper than 30° with danger ${Math.max(...parts.map((p) => p[0]))}.`));
+    return av;
+  }
   function conditions() {
     const box = el('div', 'rcond');
     const top = samples.reduce((a, b) => (b.ele > a.ele ? b : a));
-    const lo = Math.min(...samples.map((p) => p.ele)), hi = top.ele;
     const key = `${top.lat.toFixed(3)},${top.lng.toFixed(3)}`;
     const C = window.Conditions;
     const draw = () => {
@@ -330,23 +367,11 @@
         if (w.snowDepth != null) chip(T.ico(Icons.line.depth(), 'si'), `${Math.round(w.snowDepth * 100)} cm`, 'snow depth');
       }
       box.append(row);
-      if (a && a.kind === 'rating') {
-        const av = el('div', 'ravy');
-        const split = a.splitAt && a.above !== a.below ? +a.splitAt : null;
-        // Which danger levels the route actually passes through.
-        const parts = [];
-        if (split && lo < split && hi > split) parts.push([a.below, `below ${split} m`], [a.above, `above ${split} m`]);
-        else parts.push([split ? (hi > split ? a.above : a.below) : a.level, `${Math.round(lo)}–${Math.round(hi)} m`]);
-        av.append(el('b', '', `Avalanche · ${a.region}`));
-        parts.forEach(([l, where]) => { const s = el('span', 'rav'); s.append(T.sq(l), el('span', '', `${C.LEVEL_NAMES[l] || 'No rating'} ${where}`)); av.append(s); });
-        const probs = [...new Set(a.problems.filter((p) => !(p.elevation.lowerBound && hi < +p.elevation.lowerBound) && !(p.elevation.upperBound && lo > +p.elevation.upperBound)).map((p) => p.name))];
-        if (probs.length) av.append(el('small', 'muted', `On this route: ${probs.join(', ').toLowerCase()}`));
-        const st = stats();
-        if (st && st.steepM > 0 && Math.max(...parts.map((p) => p[0])) >= 3) av.append(el('small', 'rwarn', `Careful: ${Math.round(st.steepM)} m of this route is steeper than 30° with danger ${Math.max(...parts.map((p) => p[0]))}.`));
-        box.append(av);
-      } else if (a && a.note) box.append(el('small', 'muted', `Avalanche: ${a.note}`));
+      const av = danger(a);
+      if (av) box.append(av);
+      else if (a && a.note) box.append(el('small', 'muted', `Avalanche: ${a.note}`));
       const more = btn('Full conditions at the top ›', () => {
-        T.openSpot({ id: crypto.randomUUID(), lat: top.lat, lng: top.lng, name: `${route.name || 'Route'} · top`, notes: '', alt: Math.round(top.ele) });
+        T.openSpot({ id: crypto.randomUUID(), lat: top.lat, lng: top.lng, name: `${route.name || 'Route'} · top`, notes: '', alt: Math.round(top.ele), ofRoute: route.id });
       }, 'rb');
       box.append(more);
     };
@@ -586,7 +611,7 @@
   rb.onclick = (e) => { e.stopPropagation(); if (route && editing) return; newRoute(); };
   $('mapCtl').prepend(rb);
 
-  window.TuraRoute = { minimise: () => { if (route && !editing) { mini = true; drawBar(); } }, show: () => { if (route) { mini = false; drawBar(); } }, reload: () => { routes = JSON.parse(localStorage.getItem(STORE) || '[]'); drawSavedLines(); }, open: openRoute, newRoute, addPoint, importGpx: () => file.click(), routes: () => routes,
+  window.TuraRoute = { inCard, minimise: () => { if (route && !editing) { mini = true; drawBar(); } }, show: () => { if (route) { mini = false; drawBar(); } }, reload: () => { routes = JSON.parse(localStorage.getItem(STORE) || '[]'); drawSavedLines(); }, open: openRoute, newRoute, addPoint, importGpx: () => file.click(), routes: () => routes,
     stats: () => { const s = stats(); return s && s.hasEle ? { ...s, top: samples.reduce((a, b) => (b.ele > a.ele ? b : a)) } : s; },
     state: () => ({ route, editing, steep: steepSegs }) };
 })();

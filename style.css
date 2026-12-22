@@ -477,10 +477,10 @@ textarea::placeholder { color: var(--ink2); }
 .rx { width: 34px; height: 34px; border: 0; border-radius: 17px; background: var(--ground); font-size: 18px; }
 .rhint { margin: 8px 0; font-size: 14px; }
 .rstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin: 10px 0; }
-.rstats > div { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; align-items: center; }
-.rstats .si { width: 20px; height: 20px; grid-row: span 2; }
+.rstats > div { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; align-content: start; align-items: center; }
+.rstats .si { width: 22px; height: 22px; grid-row: span 2; }
 .rstats b { font-size: 16px; white-space: nowrap; }
-.rstats small { font-size: 11px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rstats small { font-size: 11px; line-height: 1.3; color: var(--ink2); }
 .rprof { position: relative; }
 .rprof svg { width: 100%; height: 110px; display: block; touch-action: none; }
 .rlab { position: absolute; top: 2px; left: 6px; height: 84px; display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: var(--ink2); pointer-events: none; }
@@ -879,3 +879,8 @@ body.dark .switch { background-color: #3a4f66; } body.dark .switch:checked { bac
 .bWeek .sq { width: 24px; height: 24px; } .bWeek small { font-size: 11px; color: var(--ink2); } .bWeek .now small { font-weight: 700; color: var(--ink); }
 .bNote { margin: 0; grid-column: 1 / -1; font-size: 13px; color: var(--ink2); }
 @container (min-width: 680px) { .avyInfoRows { grid-template-columns: 1fr 1fr; } }
+
+/* the route's numbers and profile inside the full conditions card */
+.routeCard { margin: 12px 0 0; padding: 4px 0 0; } .routeCard[hidden] { display: none; }
+.gliding .leaflet-tile-container { will-change: transform; }
+.routeCard .ravy { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }

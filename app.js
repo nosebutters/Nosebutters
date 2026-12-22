@@ -8,6 +8,8 @@
 
   // ---------- map ----------
   const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  // Keep more of the map around the screen, and leave loading until a zoom has ended, so pieces don't come and go.
+  L.GridLayer.mergeOptions({ updateWhenZooming: false, updateWhenIdle: false, keepBuffer: 4 });
   let bases = {
     topo: { name: 'Topo', layer: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
       maxZoom: 18, maxNativeZoom: 17, subdomains: 'abc', attribution: `${OSM}, <a href="https://opentopomap.org">OpenTopoMap</a>` }) },
@@ -23,7 +25,7 @@
   // Mapy.com outdoor map (needs a key in config.js); sharper 2x tiles on phone screens.
   const MAPY = (window.TURA_CONFIG || {}).MAPY_KEY;
   if (MAPY) {
-    const size = window.devicePixelRatio > 1 ? '256@2x' : '256';
+    const size = '256@2x'; // sharp on every screen, also between two zoom levels
     bases = { mapy: { name: 'Mapy', layer: L.tileLayer(`https://api.mapy.com/v1/maptiles/outdoor/${size}/{z}/{x}/{y}?apikey=${encodeURIComponent(MAPY)}`, {
       maxZoom: 19, minZoom: 0,
       attribution: '<a href="https://api.mapy.com/copyright" target="_blank" rel="noopener">© Seznam.cz a.s. and others</a>' }) }, ...bases };
@@ -40,7 +42,7 @@
   };
 
   const saved = JSON.parse(localStorage.getItem(VIEW) || 'null');
-  const map = L.map('map', { zoomControl: false, attributionControl: true })
+  const map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0, scrollWheelZoom: false }) // the wheel is in smoothmap.js
     // Default view: Romanian Carpathians.
     .setView(saved ? [saved.lat, saved.lng] : [45.6, 24.9], saved ? saved.z : 7);
   let baseId = (saved && bases[saved.base]) ? saved.base : (bases.mapy ? 'mapy' : 'topo');
