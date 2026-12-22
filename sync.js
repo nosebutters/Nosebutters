@@ -149,6 +149,7 @@
       user = u;
       if (u) { localStorage.setItem(ON, '1'); start(); } else setState('off');
       drawBox();
+      document.dispatchEvent(new CustomEvent('tura:user'));
     });
     return fb;
   }

@@ -96,9 +96,11 @@
     box.textContent = '';
     const head = el('div', 'secHead'); head.append(el('h4', '', hike ? 'Dangers for hikers' : 'Dangers for ski touring')); box.append(head);
     const list = hike ? dangers(last.w, last.spot) : skiDangers(last.w, last.spot);
+    // What other people reported nearby comes first.
+    if (window.TuraReports) list.unshift(...TuraReports.near(last.spot.lat, last.spot.lng));
     if (!list.length) box.append(el('p', 'hikeOk', 'Nothing notable in the next 12 hours.'));
-    list.forEach(([sev, title, text]) => {
-      const r = el('div', `hikeRow s${sev}`); r.append(el('i', 'hikeDot'), el('b', '', title), el('span', '', text)); box.append(r);
+    list.forEach(([sev, title, text, note]) => {
+      const r = el('div', `hikeRow s${sev}`); r.append(el('i', 'hikeDot'), el('b', '', title), el('span', '', text)); if (note) r.append(el('span', '', note)); box.append(r);
     });
     const b = hike ? bears(last.spot) : null;
     if (b) {
@@ -116,6 +118,7 @@
   document.addEventListener('tura:skiday', draw);
   if (T.lastW && T.current() === T.lastW.spot) { last = T.lastW; if (T.lastA && T.lastA.spot === last.spot) lastAv = T.lastA.a; draw(); }
   document.addEventListener('tura:mode', draw);
+  document.addEventListener('tura:reports', draw);
 
   // ---------- click a marked trail to make a route from it ----------
   const d2 = (a, b) => map.distance(a, b);

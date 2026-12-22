@@ -40,7 +40,8 @@
     slope: { name: 'Steep slopes (30°+)', layer: TuraTerrain.slope },
     today: { name: "Today's avalanche terrain", layer: TuraTerrain.today },
     aspect: { name: 'Slope direction', layer: TuraTerrain.aspect },
-    snow: { name: 'Snow cover from satellite', layer: TuraTerrain.snow }
+    snow: { name: 'Snow cover from satellite', layer: TuraTerrain.snow },
+    reports: { name: 'Danger reports from people', layer: L.layerGroup() }
   };
 
   const saved = JSON.parse(localStorage.getItem(VIEW) || 'null');
@@ -52,6 +53,7 @@
   // Switch to the Mapy map once, the first time a key is available.
   if (bases.mapy && !localStorage.getItem('tura.mapyOn')) { baseId = 'mapy'; localStorage.setItem('tura.mapyOn', '1'); }
   let onIds = (saved && Array.isArray(saved.over)) ? saved.over.filter((k) => overlays[k]) : ['trails'];
+  const addReports = !localStorage.getItem('tura.reportsOn'); if (addReports) onIds.push('reports'); // new layer: on the first time
   bases[baseId].layer.addTo(map);
 
   // Mapy tiles may not be stored, so without a signal the Topo map (kept on the phone) stands in for it.
@@ -95,6 +97,7 @@
     localStorage.setItem(VIEW, JSON.stringify({ lat: c.lat, lng: c.lng, z: map.getZoom(), base: baseId, over: onIds }));
   };
   map.on('moveend', rememberView);
+  if (addReports) { rememberView(); localStorage.setItem('tura.reportsOn', '1'); }
 
   function applyOverlays() {
     Object.entries(overlays).forEach(([k, o]) => {
@@ -1038,7 +1041,8 @@
   // Shared with the feature modules (route.js, more.js).
   window.Tura = {
     map, busy: false, fold: (on) => { if (desk.matches) setFold(on); }, toast, el, ico, sq, persist, savedOrder, reorder, starBtn, sortMode, openSpot, closeSheet, openList, setBack: (v) => { backTo = v; },
-    mode: () => mode, overlayIds: () => onIds,
+    mode: () => mode, overlayIds: () => onIds, overlayLayer: (k) => overlays[k].layer, showMap: showMapTab,
+    showLayer: (k) => { if (!onIds.includes(k)) { onIds.push(k); applyOverlays(); rememberView(); drawPanel(); } },
     setMode: (m) => {
       mode = m; localStorage.setItem('tura.mode', m);
       document.body.classList.toggle('hike', m === 'hike');

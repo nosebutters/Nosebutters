@@ -1,0 +1,51 @@
+rules_version = '2';
+// Database rules for Tura. Published by hand in the Firebase console (Firestore > Rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Private: saved spots, routes and trips. Only the owner.
+    match /users/{uid}/{doc=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Public danger reports. Anyone can read them, signed-in people can add one and say "still there" or "gone".
+    // People are stored only as a code that differs on every report, so nobody can follow one person's reports.
+    match /reports/{id} {
+      function me() { return hashing.sha256(request.auth.uid + id).toHexString().lower(); }
+      function admin() { return exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+      // At most one new report every 10 seconds from one account.
+      function notTooFast() {
+        let p = /databases/$(database)/documents/reporters/$(request.auth.uid);
+        return getAfter(p).data.t == request.time && (!exists(p) || get(p).data.t < request.time - duration.value(10, 's'));
+      }
+      function good(d) {
+        return d.keys().hasOnly(['k', 'lat', 'lng', 'n', 's', 'c', 'x', 'by', 'v']) && d.keys().hasAll(['k', 'lat', 'lng', 'n', 's', 'c', 'x', 'by', 'v'])
+          && d.k is string && d.k.size() <= 12
+          && d.lat is number && d.lat >= -90 && d.lat <= 90 && d.lng is number && d.lng >= -180 && d.lng <= 180
+          && d.n is string && d.n.size() <= 200
+          && d.s is timestamp && d.s <= request.time + duration.value(10, 'm') && d.s >= request.time - duration.value(8, 'd')
+          && d.c == request.time
+          && d.x is timestamp && d.x <= request.time + duration.value(61, 'd')
+          && d.by == me() && d.v == {};
+      }
+      function goodVote(was, d) {
+        return d.diff(was).affectedKeys().hasOnly(['v', 'x'])
+          && d.v.diff(was.v).affectedKeys().hasOnly([me()])
+          && d.v[me()].keys().hasOnly(['y', 't']) && d.v[me()].y is bool && d.v[me()].t is timestamp && d.v[me()].t <= request.time + duration.value(10, 'm')
+          && d.x is timestamp && d.x >= was.x && (d.x == was.x || d.x <= request.time + duration.value(61, 'd'));
+      }
+      allow read: if true;
+      allow create: if request.auth != null && good(request.resource.data) && notTooFast();
+      allow update: if request.auth != null && goodVote(resource.data, request.resource.data);
+      allow delete: if request.auth != null && (resource.data.by == me() || admin());
+    }
+    match /reporters/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time;
+    }
+    // Who may delete any report. Only added by hand in the console.
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

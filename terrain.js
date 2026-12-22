@@ -55,6 +55,7 @@
     const more = el('button', 'fMore', 'Full conditions here ›'); more.type = 'button';
     more.onclick = () => { map.closePopup(pop); T.openSpot({ id: crypto.randomUUID(), lat: at.lat, lng: at.lng, name: '', notes: '', alt: p.height }); };
     box.textContent = ''; box.append(grid, av); if (note) box.append(el('small', 'muted', note)); box.append(more);
+    if (window.TuraReports) { const rep = el('button', 'fMore', 'Report a danger here ›'); rep.type = 'button'; rep.onclick = () => TuraReports.start(at); box.append(rep); }
     pop.update();
     if (p.deg < 30) return;
     try { r = await G.reportAt(at.lat, at.lng); } catch { return; }

@@ -925,3 +925,21 @@ body.dark .switch { background-color: #3a4f66; } body.dark .switch:checked { bac
 #layerPanel .panelX { position: sticky; top: 0; float: right; margin: -8px -8px -24px 0; right: auto; z-index: 2; }
 @media (max-width: 1023px) { #layerPanel { bottom: calc(var(--bottom) + 12px); max-height: calc(100dvh - var(--bottom) - 24px); } #layerPanel .ovRow { min-height: 44px; } }
 #layerPanel .baseRow { margin-top: 14px; }
+/* ---------- danger reports ---------- */
+.repIcon { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; box-sizing: border-box; border: 2px solid #fff; box-shadow: 0 1px 5px rgba(15,42,68,.4); }
+.repIcon svg, .leaflet-pane .repIcon svg { width: 22px; height: 22px; display: block; fill: none; stroke: #fff; }
+.repIcon.waiting { border-style: dashed; opacity: .75; } .repIcon.placing { width: 42px; height: 42px; border-width: 3px; } .repIcon.placing svg { width: 27px !important; height: 27px !important; }
+.repSmall .repPin:not(.leaflet-marker-draggable) .repIcon { transform: scale(.6); }
+#reportBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4 21.500 20h-19z'/%3E%3Cpath d='M12 10v4.500M12 17.300v.01'/%3E%3C/svg%3E"); }
+.repPanel { position: fixed; z-index: 1150; left: 0; right: 0; bottom: var(--bottom); max-height: calc(100dvh - var(--bottom) - 12px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 14px 16px; display: grid; gap: 10px; background: var(--paper); color: var(--ink); border-radius: 24px 24px 0 0; box-shadow: 0 -4px 24px rgba(15,42,68,.25); }
+.repPanel[hidden] { display: none; } .repPanel > * { min-width: 0; margin: 0; } .repPanel p { font-size: 12px; line-height: 1.35; } .repPanel p.repWhere { font-size: 14px; }
+@media (min-width: 1024px) { .repPanel { left: calc(var(--pw) + 36px); right: auto; bottom: 36px; width: 400px; max-height: calc(100dvh - 140px); border-radius: 24px; } body.folded .repPanel { left: 36px; } }
+body.reporting #mapCtl, body.reporting .mapKey { display: none; }
+.repTop { display: flex; align-items: center; gap: 10px; } .repTop h3 { margin: 0; font-size: 18px; font-weight: 700; flex: 1; }
+.repTop button { width: 36px; height: 36px; border: 0; border-radius: 18px; background: var(--ground); color: var(--ink); display: grid; place-items: center; font-size: 20px; padding: 0; cursor: pointer; } .repBack svg { width: 20px; height: 20px; }
+.repGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.repKind { border: 0; background: none; color: var(--ink); padding: 6px 2px; border-radius: 12px; display: grid; justify-items: center; align-content: start; gap: 5px; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; overflow-wrap: anywhere; } .repKind:hover, .repKind:active { background: var(--ground); }
+.repKind .repIcon { width: 46px; height: 46px; border: 0; box-shadow: none; } .repKind .repIcon svg { width: 29px; height: 29px; }
+.repSeen, .repActs { display: flex; flex-wrap: wrap; gap: 8px; } .repPanel textarea { width: 100%; box-sizing: border-box; }
+.repSend { height: 48px; border: 0; border-radius: 14px; background: var(--ink); color: var(--paper); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.repHead { display: flex; align-items: center; gap: 10px; padding-right: 20px; } .repHead > div { display: grid; } .repHead b { font-size: 16px; } .repHead .repIcon { box-shadow: none; border: 0; } .gFacts.repBox .repNote { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
