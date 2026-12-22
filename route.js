@@ -228,11 +228,51 @@
     box.hidden = !st; if (!st) return;
     box.append(numbers(st));
     if (st.hasEle) { box.append(profile()); const av = condData && danger(condData.a); if (av) box.append(av); }
+    box.append(buttons());
   }
   document.addEventListener('tura:spot', () => { if (route) drawBar(); });
   // Closing the card brings the panel back.
   let was = $('sheet').hidden;
   new MutationObserver(() => { const now = $('sheet').hidden; if (now !== was) { was = now; if (route && now) drawBar(); } }).observe($('sheet'), { attributes: true, attributeFilter: ['hidden'] });
+
+  // What you can do with the route: under the panel, and in the full card as well.
+  function buttons() {
+    const tools = el('div', 'rtools');
+    if (editing) {
+      const follow = el('label', 'rb rfollow'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = snap;
+      cb.onchange = () => { snap = cb.checked; localStorage.setItem('tura.snap', snap ? '1' : ''); };
+      follow.append(cb, el('span', '', 'Follow trails')); follow.title = 'Each new point is joined to the last one along marked paths';
+      tools.append(follow,
+        btn('Undo', () => { const n = route.steps && route.steps.length ? route.steps.pop() : 1; route.pts.splice(-n, n); route.ele = null; recalc(); }),
+        btn('Start over', () => { route.pts = []; route.steps = []; route.ele = null; recalc(); }),
+        btn('Done', () => { editing = false; T.busy = false; map.getContainer().classList.remove('drawing'); recalc(); }, 'rb main'));
+    } else {
+      tools.append(btn('Edit', () => startEditing()));
+    }
+    // Out and back: add the same way back down to the start (press again to make it one way).
+    if (route.pts.length >= 2 && !pending) {
+      const ob = btn(route.backFrom ? 'One way' : 'Out and back ⇄', () => {
+        if (route.backFrom) {
+          route.pts = route.pts.slice(0, route.backFrom); if (route.ele) route.ele = route.ele.slice(0, route.backFrom);
+          route.steps = null; delete route.backFrom;
+        } else {
+          const n = route.pts.length; route.backFrom = n;
+          const back = route.pts.slice(0, -1).reverse().map((p) => [...p]);
+          route.pts = route.pts.concat(back);
+          route.ele = route.ele && route.ele.length === n ? route.ele.concat(route.ele.slice(0, -1).reverse()) : null;
+          route.steps = null;
+        }
+        if (route.saved) { const r = routes.find((x) => x.id === route.id); if (r) { r.pts = route.pts; r.ele = route.ele; if (route.backFrom) r.backFrom = route.backFrom; else delete r.backFrom; saveRoutes(); drawSavedLines(); } }
+        recalc();
+      });
+      ob.title = 'Come back down the same way you went up';
+      tools.append(ob);
+    }
+    const card = inCard(), end = (run) => () => { if (card) T.closeSheet(); run(); };
+    if (!editing) tools.append(btn('Close route', end(closeRoute)));
+    tools.append(btn('GPX ↓', exportGpx), btn(route.saved ? 'Delete' : 'Save', route.saved ? end(deleteRoute) : saveRoute, route.saved ? 'rb' : 'rb main'));
+    return tools;
+  }
 
   function drawBar(loading) {
     document.dispatchEvent(new CustomEvent('tura:route'));
@@ -270,41 +310,9 @@
       else if (loading || loadingEle) body.append(el('p', 'muted rhint', 'Getting heights…'));
       else body.append(el('p', 'muted rhint', "Couldn't get heights just now. Try again in a minute."));
     }
-    const tools = el('div', 'rtools');
-    if (editing) {
-      const follow = el('label', 'rb rfollow'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = snap;
-      cb.onchange = () => { snap = cb.checked; localStorage.setItem('tura.snap', snap ? '1' : ''); };
-      follow.append(cb, el('span', '', 'Follow trails')); follow.title = 'Each new point is joined to the last one along marked paths';
-      tools.append(follow,
-        btn('Undo', () => { const n = route.steps && route.steps.length ? route.steps.pop() : 1; route.pts.splice(-n, n); route.ele = null; recalc(); }),
-        btn('Start over', () => { route.pts = []; route.steps = []; route.ele = null; recalc(); }),
-        btn('Done', () => { editing = false; T.busy = false; map.getContainer().classList.remove('drawing'); recalc(); }, 'rb main'));
-    } else {
-      tools.append(btn('Edit', () => startEditing()));
-    }
-    // Out and back: add the same way back down to the start (press again to make it one way).
-    if (route.pts.length >= 2 && !pending) {
-      const ob = btn(route.backFrom ? 'One way' : 'Out and back ⇄', () => {
-        if (route.backFrom) {
-          route.pts = route.pts.slice(0, route.backFrom); if (route.ele) route.ele = route.ele.slice(0, route.backFrom);
-          route.steps = null; delete route.backFrom;
-        } else {
-          const n = route.pts.length; route.backFrom = n;
-          const back = route.pts.slice(0, -1).reverse().map((p) => [...p]);
-          route.pts = route.pts.concat(back);
-          route.ele = route.ele && route.ele.length === n ? route.ele.concat(route.ele.slice(0, -1).reverse()) : null;
-          route.steps = null;
-        }
-        if (route.saved) { const r = routes.find((x) => x.id === route.id); if (r) { r.pts = route.pts; r.ele = route.ele; if (route.backFrom) r.backFrom = route.backFrom; else delete r.backFrom; saveRoutes(); drawSavedLines(); } }
-        recalc();
-      });
-      ob.title = 'Come back down the same way you went up';
-      tools.append(ob);
-    }
+    const tools = buttons();
     let go = null;
     if (!editing && st && st.hasEle && window.TuraTour) { go = btn('Start a tour', TuraTour.plan, 'goBtn'); go.prepend(T.ico(TuraTour.FLAG, 'ti')); }
-    if (!editing) tools.append(btn('Close route', closeRoute));
-    tools.append(btn('GPX ↓', exportGpx), btn(route.saved ? 'Delete' : 'Save', route.saved ? deleteRoute : saveRoute, route.saved ? 'rb' : 'rb main'));
     body.append(tools);
     if (go) body.append(go);
     if (!editing && st && st.hasEle) { body.append(forecast()); fc.wrap.scrollLeft = keepX; }
