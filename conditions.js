@@ -20,7 +20,7 @@ window.Conditions = (() => {
       + '&current=apparent_temperature,temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code,is_day'
       + '&hourly=temperature_2m,weather_code,snowfall,precipitation,wind_speed_10m,wind_gusts_10m,freezing_level_height,is_day,snow_depth,visibility,dew_point_2m,wind_speed_850hPa,wind_speed_700hPa'
       + '&daily=precipitation_probability_max,uv_index_max,sunrise,sunset,daylight_duration,weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max'
-      + '&past_days=1&forecast_days=5&timezone=auto';
+      + '&past_days=1&forecast_days=7&timezone=auto';
     // (the API also returns the terrain height it used, as j.elevation)
     const j = await (await fetch(url)).json();
     if (j.error) throw new Error(j.reason);
@@ -28,8 +28,10 @@ window.Conditions = (() => {
     const now = new Date(j.current.time).getTime();
     const times = j.hourly.time.map((t) => new Date(t).getTime());
     let snow24 = 0, frz = null, cur = -1;
+    const snowNext = { h24: 0, d3: 0, d6: 0 }; // forecast snowfall from now, cm
     times.forEach((t, i) => {
       if (t <= now && t > now - 24 * 3600e3) snow24 += j.hourly.snowfall[i] || 0;
+      if (t > now) { const v = j.hourly.snowfall[i] || 0; if (t <= now + 24 * 3600e3) snowNext.h24 += v; if (t <= now + 72 * 3600e3) snowNext.d3 += v; if (t <= now + 144 * 3600e3) snowNext.d6 += v; }
       if (cur < 0 && t >= now - 3599e3) cur = i;
     });
     const H = j.hourly, at = (k) => (cur >= 0 ? H[k][cur] : null);
@@ -72,7 +74,7 @@ window.Conditions = (() => {
       wind: j.current.wind_speed_10m, gust: j.current.wind_gusts_10m,
       windDir: dirName(j.current.wind_direction_10m),
       word: wxWord(j.current.weather_code),
-      snow24, frz, days
+      snow24, snowNext, frz, days
     };
   }
 

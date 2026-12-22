@@ -61,6 +61,29 @@
     }
   };
 
+  // ---------- same place saved twice (e.g. on both devices before signing in) ----------
+  function dedupe() {
+    const spots = read(KINDS.s); if (spots.length < 2) return;
+    const near = (a, b) => Math.abs(a.lat - b.lat) < 0.003 && Math.abs(a.lng - b.lng) < 0.004;
+    const score = (x) => (x.notes ? x.notes.length + 10 : 0) + (x.tag ? 5 : 0);
+    const keep = []; const gone = {};
+    spots.forEach((x) => {
+      const twin = keep.find((k) => near(k, x) && (k.name || '').trim().toLowerCase() === (x.name || '').trim().toLowerCase());
+      if (!twin) { keep.push(x); return; }
+      const xWins = score(x) > score(twin) || (score(x) === score(twin) && x.id < twin.id); // same choice on every device
+      const [win, lose] = xWins ? [x, twin] : [twin, x];
+      const m = { ...win }; // nothing written on the removed copy is lost
+      if (lose.notes && !(win.notes || '').includes(lose.notes)) m.notes = [win.notes, lose.notes].filter(Boolean).join('\n');
+      if (lose.tag && !win.tag) m.tag = lose.tag;
+      keep[keep.indexOf(twin)] = m; gone[lose.id] = win.id;
+    });
+    if (!Object.keys(gone).length) return;
+    const trips = read(KINDS.t); let moved = false;
+    trips.forEach((t) => { while (gone[t.spotId]) { t.spotId = gone[t.spotId]; moved = true; } });
+    if (moved) { localStorage.setItem(KINDS.t, JSON.stringify(trips)); document.dispatchEvent(new CustomEvent('tura:trips')); }
+    T.setSpots(keep);
+  }
+
   // ---------- apply changes from the cloud ----------
   function applyRemote(docs) {
     const touched = new Set();
@@ -95,6 +118,7 @@
       const docs = [];
       qs.docChanges().forEach((c) => { if (!c.doc.metadata.hasPendingWrites) docs.push({ id: c.doc.id, d: c.doc.data() }); });
       const n = applyRemote(docs);
+      if (n) setTimeout(dedupe, 0);
       if (first) {
         first = false;
         // Upload what only this device has, or where this device has the newer copy.
@@ -218,6 +242,7 @@
   window.addEventListener('online', () => flush());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
+  setTimeout(dedupe, 0);
   if (localStorage.getItem(ON) === '1') load().catch((e) => { console.warn('sync load', e); setState('error'); });
   window.TuraSync = { signIn, signOut, user: () => user, state: () => state, flush };
 })();

@@ -268,6 +268,21 @@
     return d;
   }
 
+  // Forecast snow at a glance: next 24 h, 3 days, 6 days (cm).
+  const snowCm = (v) => (v >= 0.5 ? String(Math.round(v)) : v > 0.05 ? '<1' : '0');
+  function snowGlance(n, cls) {
+    const d = el('div', 'snowFc ' + (cls || ''));
+    d.title = 'Snow forecast: next 24 hours, 3 days and 6 days';
+    d.append(ico(Icons.line.snow(), 'sfi'));
+    [['24h', n.h24], ['3d', n.d3], ['6d', n.d6]].forEach(([k, v], i) => {
+      const c = el('span', 'sfc' + (v >= 10 ? ' big' : v >= 0.5 ? ' some' : ''));
+      c.append(el('small', null, k + ' '), el('b', null, snowCm(v)));
+      d.append(c);
+    });
+    d.append(el('small', 'sfu', 'cm'));
+    return d;
+  }
+
   let lastW = null;
   function renderWeather(w, spot) {
     lastW = w; const hike = mode === 'hike';
@@ -276,6 +291,8 @@
 
     const strip = $('wxHours');
     strip.textContent = '';
+    const oldSf = $('wxSnowFc'); if (oldSf) oldSf.remove();
+    if (w.snowNext) { const sf = snowGlance(w.snowNext, 'card'); sf.id = 'wxSnowFc'; strip.parentNode.insertBefore(sf, strip); }
     w.hours.forEach((h, k) => {
       const box = el('div', 'hr');
       box.append(el('span', 't', k === 0 ? 'Now' : h.time.slice(11, 13)), ico(Icons.weather(h.code, h.isDay), 'i'), el('b', null, `${r0(h.temp)}°`));
@@ -623,11 +640,19 @@
     if (!list.length) return {};
     const out = {};
     try {
-      const url = 'https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day,wind_speed_10m&timezone=auto'
+      const url = 'https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day,wind_speed_10m&hourly=snowfall&forecast_days=7&timezone=auto'
         + `&latitude=${list.map((s) => s.lat.toFixed(4)).join(',')}&longitude=${list.map((s) => s.lng.toFixed(4)).join(',')}`;
       let j = await (await fetch(url)).json();
       if (!Array.isArray(j)) j = [j];
-      j.forEach((r, k) => { if (r && r.current) out[list[k].id] = { wx: r.current }; });
+      j.forEach((r, k) => {
+        if (!r || !r.current) return;
+        const o = out[list[k].id] = { wx: r.current };
+        if (r.hourly && r.hourly.snowfall) {
+          const now = new Date(r.current.time).getTime(); const n = { h24: 0, d3: 0, d6: 0 };
+          r.hourly.time.forEach((t, i) => { const tt = new Date(t).getTime(); const v = r.hourly.snowfall[i] || 0; if (tt > now) { if (tt <= now + 864e5) n.h24 += v; if (tt <= now + 2592e5) n.d3 += v; if (tt <= now + 5184e5) n.d6 += v; } });
+          o.snow = n;
+        }
+      });
     } catch { /* offline: names only */ }
     await Promise.all(list.map(async (s) => {
       try { const a = await Conditions.avalanche(s.lat, s.lng); (out[s.id] = out[s.id] || {}).avy = a; } catch { /* none */ }
@@ -675,6 +700,7 @@
         if (info.avy && info.avy.region) row.left.querySelector('small').textContent = [info.avy.region, s.alt != null ? `${s.alt} m` : '', sortBy === 'near' ? `${(far(s) / 1000).toFixed(far(s) < 10000 ? 1 : 0)} km away` : ''].filter(Boolean).join(' · ');
         if (info.wx) row.right.append(ico(Icons.weather(info.wx.weather_code, info.wx.is_day), 'wi'), el('span', 'tmp', `${Math.round(info.wx.temperature_2m)}°`));
         if (info.avy && info.avy.level) row.right.append(sq(info.avy.level));
+        if (info.snow) row.left.append(snowGlance(info.snow, 'inList'));
       });
     });
     $('emptyList').hidden = spots.length > 0;
