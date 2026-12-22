@@ -53,7 +53,7 @@
     if (!gl) return;
     const pts = TuraRoute.state().route.pts;
     const b = pts.reduce((bb, p) => bb.extend([p[1], p[0]]), new maplibregl.LngLatBounds([pts[0][1], pts[0][0]], [pts[0][1], pts[0][0]]));
-    gl.fitBounds(b, { padding: 80, pitch: 55, duration: 800 });
+    gl.fitBounds(b, { padding: 80, pitch: 55, maxZoom: 14.5, duration: 800 });
   });
 
   async function open(opts) {
@@ -72,7 +72,7 @@
     if (gl) { TuraRelief.detach(); gl.remove(); gl = null; }
     if (box.hidden) return; // closed again while waiting
     try {
-      gl = new maplibregl.Map({ container: box.querySelector('.gl'), style: TuraRelief.style(fine), center: [c.lng, c.lat], zoom: Math.max(9, map.getZoom() - 1), pitch: opts && opts.pitch != null ? opts.pitch : 62, bearing: 0, maxPitch: 80, attributionControl: { compact: true },
+      gl = new maplibregl.Map({ container: box.querySelector('.gl'), style: TuraRelief.style(fine), center: [c.lng, c.lat], zoom: Math.min(14.5, Math.max(9, map.getZoom() - 1)), pitch: opts && opts.pitch != null ? opts.pitch : 62, bearing: 0, maxPitch: 80, attributionControl: { compact: true },
         pixelRatio: Math.min(window.devicePixelRatio || 1, TuraRelief.lite ? 1.25 : 2), maxTileCacheSize: 120, canvasContextAttributes: { antialias: !TuraRelief.lite } });
     } catch { box.hidden = true; document.body.classList.remove('is3d'); btn.textContent = '3D'; gl = null; return toast('3D is not supported on this device'); }
     gl.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }), 'top-right');
