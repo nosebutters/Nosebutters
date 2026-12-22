@@ -8,7 +8,7 @@
     // verdict and folding sections
     'Best day': 'Cea mai bună zi', 'Good day': 'Zi bună', 'Be careful': 'Atenție', 'Avoid': 'De evitat', 'Checking conditions…': 'Verific condițiile…', 'Light wind': 'Vânt slab', 'Some wind': 'Vânt moderat', 'light wind': 'vânt slab',
     'Poor visibility most of the day': 'Vizibilitate slabă aproape toată ziua', 'Deep snow on the paths': 'Zăpadă mare pe poteci', 'No avalanche report here': 'Fără buletin de avalanșe aici', "Couldn't load the avalanche report": 'Buletinul de avalanșe nu s-a încărcat',
-    'Good all day': 'Bine toată ziua', 'No good hours': 'Nicio oră bună', 'for the rest of today': 'pentru restul zilei', 'tomorrow': 'mâine', 'Since yesterday': 'Față de ieri', 'windier': 'vânt mai tare', 'less wind': 'vânt mai slab', 'about the same': 'cam la fel',
+    'Same weather all day': 'Aceeași vreme toată ziua', 'No good weather window': 'Fără interval cu vreme bună', 'for the rest of today': 'pentru restul zilei', 'tomorrow': 'mâine', 'Since yesterday': 'Față de ieri', 'windier': 'vânt mai tare', 'less wind': 'vânt mai slab', 'about the same': 'cam la fel',
     'A guide, not a guarantee.': 'Orientativ, nu o garanție.', 'Weather now': 'Vremea acum', 'Dangers': 'Pericole', 'Nothing notable': 'Nimic deosebit', '1 road closed': '1 drum închis', '1 trip': '1 tură',
     'Above the treeline': 'Peste limita pădurii', 'Below the treeline': 'Sub limita pădurii', 'Open the SLF bulletin for the slopes and heights affected': 'Deschide buletinul SLF pentru versanții și altitudinile afectate', 'SLF bulletin': 'Buletinul SLF', 'Full bulletin': 'Buletinul complet',
     // tours
@@ -112,7 +112,7 @@
     [/^avalanche danger (up|down) from (\d) to (\d)$/, (m, d, x, y) => `pericolul de avalanșă a ${d === 'up' ? 'crescut' : 'scăzut'} de la ${x} la ${y}`],
     [/^Thunderstorms from (\S+)$/, (m, h) => `Furtuni de la ${h}`], [/^Heavy snowfall, (\d+) cm$/, (m, n) => `Ninsoare puternică, ${n} cm`], [/^Heavy rain, (\d+) mm$/, (m, n) => `Ploaie puternică, ${n} mm`],
     [/^(\d+) cm of fresh snow, not settled yet$/, (m, n) => `${n} cm de zăpadă proaspătă, încă neașezată`], [/^Very cold, down to (-?\d+)°$/, (m, n) => `Foarte frig, până la ${n}°`],
-    [/^Best hours (\S+)$/, (m, h) => `Cele mai bune ore ${h}`], [/^gusts (\d+) km\/h$/, (m, n) => `rafale ${n} km/h`], [/^(\d+) cm new snow$/, (m, n) => `${n} cm zăpadă nouă`],
+    [/^Best weather (\S+)$/, (m, h) => `Vremea cea mai bună ${h}`], [/^gusts (\d+) km\/h$/, (m, n) => `rafale ${n} km/h`], [/^(\d+) cm new snow$/, (m, n) => `${n} cm zăpadă nouă`],
     [/^(\d+)° (warmer|colder)$/, (m, n, d) => `cu ${n}° mai ${d === 'warmer' ? 'cald' : 'frig'}`], [/^(\d+) roads closed$/, (m, n) => `${n} drumuri închise`], [/^(\d+) to know about$/, (m, n) => `${n} de știut`], [/^(\d+) trips$/, (m, n) => `${n} ture`],
     [/^Turn back by (\S+): (.+)\.$/, (m, h, w) => `Întoarce-te la ${h}: ${TURN(w)}.`], [/^Turn back by (\S+)$/, (m, h) => `Întoarce-te la ${h}`], [/^Not a good time to be up there: (.+)\.$/, (m, w) => `Nu e un moment bun acolo sus: ${TURN(w)}.`],
     [/^Turn back because thunderstorms are forecast\.$/, () => 'Întoarce-te: se anunță furtuni.'], [/^That is after dark\. Sunset is at (\S+)\.$/, (m, h) => `Asta e după lăsarea întunericului. Apusul e la ${h}.`],

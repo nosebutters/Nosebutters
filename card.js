@@ -71,8 +71,8 @@
       return s;
     };
     const sc = H.map(score), top = Math.max(...sc);
-    if (top < 5) return { none: true };
-    const floor = Math.max(5, top - 2);
+    if (top < 6) return { none: true };
+    const floor = Math.max(6, top - 2);
     let best = null;
     for (let i = 0; i < H.length;) {
       if (sc[i] < floor) { i++; continue; }
@@ -123,8 +123,8 @@
     head.append(ico(LOOK[v.kind][1], 'gI'), txt);
     box.append(head);
     const b = v.best;
-    if (b.none) box.append(line(Icons.line.sun(), el('b', '', 'No good hours'), dotted([v.when === 'Today' ? 'for the rest of today' : 'tomorrow'])));
-    else box.append(line(Icons.line.sun(), el('b', '', b.all ? 'Good all day' : `Best hours ${b.from}:00–${b.to}:00`), dotted([Conditions.wxWord(b.code), b.gust >= 30 ? `gusts ${Math.round(b.gust)} km/h` : 'light wind'].filter(Boolean))));
+    if (b.none) box.append(line(Icons.line.sun(), el('b', '', 'No good weather window'), dotted([v.when === 'Today' ? 'for the rest of today' : 'tomorrow'])));
+    else box.append(line(Icons.line.sun(), el('b', '', b.all ? 'Same weather all day' : `Best weather ${b.from}:00–${b.to}:00`), dotted([Conditions.wxWord(b.code), b.gust >= 30 ? `gusts ${Math.round(b.gust)} km/h` : 'light wind'].filter(Boolean))));
     const ch = changes(w, a, before);
     if (ch) box.append(line(S('#1E7FD6', '<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4M12 8v4l3 2"/>'), el('b', '', 'Since yesterday'), dotted(ch.length ? ch : ['about the same'])));
     box.append(el('small', 'gNote', 'A guide, not a guarantee.'));
