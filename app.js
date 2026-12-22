@@ -237,20 +237,9 @@
     const bits = [facts.massif, spot.alt != null ? `${spot.alt} m` : null, isSaved ? 'Saved' : null].filter(Boolean);
     $('spotSub').textContent = bits.join(' · ') || '…';
   }
-  function summary() {
-    const out = [];
-    if (facts.level) out.push(`${Conditions.LEVEL_NAMES[facts.level]} avalanche danger`);
-    if (facts.wind != null) out.push(facts.wind >= 50 ? 'stormy wind' : facts.wind >= 30 ? 'strong wind' : facts.wind >= 15 ? 'moderate wind' : 'light wind');
-    if (facts.vis != null) out.push(facts.vis < 1000 ? 'poor visibility' : facts.vis < 5000 ? 'limited visibility' : 'good visibility');
-    if (facts.snow24 >= 10) out.push(`${Math.round(facts.snow24)} cm new snow`);
-    const box = $('spotSummary');
-    box.textContent = out.length ? out.join(' · ').replace(/^./, (c) => c.toUpperCase()) : '';
-    box.className = 'summary' + (facts.level >= 3 || facts.wind >= 50 || facts.vis < 1000 ? ' warn' : '');
-  }
-
   function resetConditions() {
     facts = {};
-    ['wxHours', 'wxGrid', 'wxDays', 'avyChips', 'avyMeta', 'avyText', 'avyWhere', 'avyTrend', 'spotSummary'].forEach((id) => ($(id).textContent = ''));
+    ['wxHours', 'wxGrid', 'wxDays', 'avyChips', 'avyMeta', 'avyText', 'avyWhere', 'avyTrend'].forEach((id) => ($(id).textContent = ''));
     $('avySq').textContent = '–'; $('avySq').style.background = ''; $('avySq').style.color = '';
     $('avySq').classList.remove('pyr'); $('avyMeta').hidden = true;
     $('avyRose').innerHTML = '';
@@ -286,8 +275,6 @@
   let lastW = null;
   function renderWeather(w, spot) {
     lastW = w; const hike = mode === 'hike';
-    facts.wind = w.wind; facts.vis = w.visibility; facts.snow24 = w.snow24;
-    summary();
 
     const strip = $('wxHours');
     strip.textContent = '';
@@ -348,7 +335,7 @@
       return;
     }
     facts.level = a.level; facts.massif = a.region;
-    headerLine(spot); summary();
+    headerLine(spot);
 
     const col = Icons.DANGER[a.level] || '#d5dee7';
     const s = $('avySq');
@@ -412,7 +399,7 @@
     if (a.until) bits.push(`valid until ${WHEN.format(a.until)}`);
     $('avyText').textContent = bits.join(' · ');
     if (a.text) { $('avyMoreText').textContent = a.text; $('avyMore').hidden = false; }
-    $('avyLinkText').textContent = 'Meteo Romania bulletin (PDF)';
+    $('avyLinkText').textContent = a.source || 'Full bulletin';
     $('avyLink').href = a.url; $('avyLink').hidden = false;
   }
 
@@ -851,13 +838,16 @@
   };
 
   // ---------- my location ----------
+  function placeMe(ll) {
+    if (meMarker) meMarker.setLatLng(ll);
+    else meMarker = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false }).addTo(map);
+  }
   $('locBtn').onclick = () => {
     if (!navigator.geolocation) return toast('Location not available');
     toast('Finding you…');
     navigator.geolocation.getCurrentPosition((p) => {
       const ll = [p.coords.latitude, p.coords.longitude];
-      if (meMarker) meMarker.setLatLng(ll);
-      else meMarker = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false }).addTo(map);
+      placeMe(ll);
       map.setView(ll, Math.max(map.getZoom(), 13));
       if (current && current._timeTo) current._timeTo(true);
     }, () => toast('Could not get your location'), { enableHighAccuracy: true, timeout: 15000 });
@@ -1009,7 +999,7 @@
     },
     spots: () => spots, current: () => current, drawSaved, setSpots: (v) => { spots = v; persist(); drawSaved(); },
     base: () => ({ id: baseId, layer: bases[baseId].layer }), bases: () => bases,
-    layerPanel: panel, listConditions, fillNow, resizable
+    layerPanel: panel, listConditions, fillNow, resizable, me: placeMe
   };
 
   // ---------- share a spot ----------

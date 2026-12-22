@@ -34,7 +34,7 @@
     const hit = cache.get(key); if (hit && Date.now() - hit.t < 30 * 60e3) return hit.d;
     const ele = spot.alt ? `&elevation=${Math.round(spot.alt)}` : '';
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${spot.lat.toFixed(4)}&longitude=${spot.lng.toFixed(4)}${ele}`
-      + '&current=temperature_2m&hourly=temperature_2m,apparent_temperature,snowfall,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,wind_speed_850hPa,wind_speed_700hPa,wind_direction_700hPa,wind_direction_850hPa'
+      + '&current=temperature_2m&hourly=temperature_2m,apparent_temperature,snowfall,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,weather_code,wind_speed_850hPa,wind_speed_700hPa,wind_direction_700hPa,wind_direction_850hPa'
       + '&daily=snowfall_sum,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&past_days=7&forecast_days=4&timezone=auto';
     const j = await (await fetch(u)).json();
     if (!j.hourly) throw new Error('no data');
@@ -81,13 +81,10 @@
     let start = null, turn = null, why = '';
     if (rise && set) {
       start = new Date(rise.getTime() - 30 * 60e3);
-      turn = new Date(set.getTime() - 2 * 3600e3); why = 'two hours before dark';
-      const i0 = H.time.indexOf(`${today}T${String(rise.getHours()).padStart(2, '0')}:00`);
-      for (let i = Math.max(i0, 0); i >= 0 && i < H.time.length && new Date(H.time[i]) < turn; i++) {
-        if (H.wind_gusts_10m[i] >= 60) { turn = new Date(H.time[i]); why = `gusts reach ${Math.round(H.wind_gusts_10m[i])} km/h`; break; }
-        if (H.temperature_2m[i] >= 2 && H.cloud_cover[i] < 60 && new Date(H.time[i]).getHours() >= 10) { turn = new Date(H.time[i]); why = 'the snow turns wet in the sun'; break; }
-        if ((H.snowfall[i] || 0) >= 2) { turn = new Date(H.time[i]); why = 'heavy snowfall starts'; break; }
-      }
+      const day = rng(0, H.time.length).filter((i) => H.time[i].startsWith(today))
+        .map((i) => ({ time: H.time[i], gust: H.wind_gusts_10m[i], temp: H.temperature_2m[i], code: H.weather_code[i], snow: H.snowfall[i] }));
+      const tb = Conditions.turnBack({ hours: day, set, from: rise, ski: true });
+      turn = tb.at; why = tb.why;
     }
 
     // Ridge wind through the day (every 2 h, 06 to 18, or from now when later).
@@ -193,15 +190,10 @@
     sec.append(grid);
   }
 
-  const LV = { low: 1, moderate: 2, considerable: 3, high: 4, very_high: 5 };
   async function yesterday(a) {
     yday = null; if (!a || !a.regionId) return;
     const d = new Date(Date.now() - 86400e3), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    try {
-      const j = await (await fetch(`https://static.avalanche.report/eaws_bulletins/${day}/${day}-RO.json`)).json();
-      const b = j.bulletins.find((x) => x.regions.some((g) => g.regionID === a.regionId));
-      if (b) yday = Math.max(0, ...(b.dangerRatings || []).map((x) => LV[x.mainValue] || 0)) || null;
-    } catch { /* not there */ }
+    yday = await Conditions.levelOn(a, day);
   }
 
   document.addEventListener('tura:spot', () => { data = null; av = null; yday = null; sec.hidden = true; window.TuraSki = null; });

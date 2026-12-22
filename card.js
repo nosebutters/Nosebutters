@@ -1,0 +1,198 @@
+/* The top of the spot card, and what folds away under it.
+   - One box with a verdict for the day, the best hours, and what changed since yesterday.
+   - Everything else is a list of one-line sections that open when tapped (open ones are remembered). */
+(() => {
+  'use strict';
+  const T = window.Tura; if (!T) return;
+  const { el, ico, sq } = T;
+  const $ = (id) => document.getElementById(id);
+  const sheet = $('sheet'), box = $('glance');
+  const S = (col, body) => `<svg viewBox="0 0 24 24"><g fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
+  const hh = (t) => t.slice(11, 13);
+  const after = (t) => String((+hh(t) + 1) % 24).padStart(2, '0');
+
+  // =====================================================================
+  // Verdict: a guide from the forecast and the avalanche bulletin.
+  // =====================================================================
+  // Daylight hours left today, or tomorrow's once today is nearly over.
+  function dayHours(w) {
+    const hrs = w.hours || []; if (!hrs.length) return null;
+    const today = hrs[0].time.slice(0, 10);
+    const light = (d) => hrs.filter((h) => h.isDay && h.time.slice(0, 10) === d);
+    let list = light(today), when = 'Today';
+    if (list.length < 3) {
+      const next = hrs.find((h) => h.time.slice(0, 10) !== today);
+      list = next ? light(next.time.slice(0, 10)) : []; when = 'Tomorrow';
+    }
+    return list.length ? { list, when } : null;
+  }
+
+  function verdict(w, a, mode) {
+    const day = dayHours(w); if (!day) return null;
+    const H = day.list, ski = mode === 'ski', out = [];
+    const max = (k) => Math.max(...H.map((h) => h[k] || 0)), sum = (k) => H.reduce((s, h) => s + (h[k] || 0), 0);
+    const add = (sev, text) => out.push({ sev, text });
+    const level = a && a.kind === 'rating' ? a.level : 0;
+    if (level >= 4) add(3, `${a.levelName} avalanche danger (${level})`);
+    else if (level === 3) add(2, 'Considerable avalanche danger (3)');
+    const gust = max('gust');
+    if (gust >= 80) add(3, `Storm gusts up to ${Math.round(gust)} km/h`);
+    else if (gust >= 50) add(2, `Strong gusts up to ${Math.round(gust)} km/h`);
+    const storms = H.filter((h) => h.code >= 95);
+    if (storms.length) add(storms.length >= H.length / 2 ? 3 : 2, `Thunderstorms from ${hh(storms[0].time)}:00`);
+    if (H.filter((h) => h.vis != null && h.vis < 1000).length >= H.length / 2) add(2, 'Poor visibility most of the day');
+    const snow = sum('snow'), rain = H.reduce((s, h) => s + ((h.snow || 0) >= 0.1 ? 0 : h.rain || 0), 0);
+    if (snow >= 8) add(2, `Heavy snowfall, ${Math.round(snow)} cm`);
+    if (rain >= 8) add(2, `Heavy rain, ${Math.round(rain)} mm`);
+    if (ski && w.snow24 >= 20) add(w.snow24 >= 30 && level >= 3 ? 3 : 2, `${Math.round(w.snow24)} cm of fresh snow, not settled yet`);
+    const cold = Math.min(...H.map((h) => h.temp));
+    if (cold <= -18) add(2, `Very cold, down to ${Math.round(cold)}°`);
+    if (!ski && w.snowDepth >= 0.3) add(2, 'Deep snow on the paths');
+    if (!level && w.snowDepth >= 0.2 && (ski || a.kind === 'error')) add(2, a.kind === 'error' ? "Couldn't load the avalanche report" : 'No avalanche report here');
+    out.sort((x, y) => y.sev - x.sev);
+    const worst = out.length ? out[0].sev : 0;
+    if (!worst) {
+      out.push({ text: gust < 30 ? 'Light wind' : 'Some wind' });
+      if (level) out.push({ text: `${a.levelName} avalanche danger (${level})` });
+    }
+    return { kind: worst >= 3 ? 'avoid' : worst ? 'careful' : 'good', reasons: out.map((r) => r.text), when: day.when, best: bestHours(H, w, ski) };
+  }
+
+  // The longest good stretch of daylight: each hour gets 0-10, then the best run of two hours or more.
+  function bestHours(H, w, ski) {
+    const score = (h) => {
+      let s = 10; const g = h.gust || 0;
+      s -= g >= 70 ? 6 : g >= 50 ? 4 : g >= 35 ? 2 : 0;
+      if (h.code >= 95) s -= 6;
+      if (h.vis != null) s -= h.vis < 1000 ? 4 : h.vis < 5000 ? 2 : 0;
+      if ((h.rain || 0) >= 0.1 || (h.snow || 0) >= 0.1) s -= (h.rain || 0) >= 2 || (h.snow || 0) >= 1 ? 4 : 2;
+      if (h.code >= 3) s -= 1;
+      if (ski && h.temp >= 2 && h.code <= 2 && +hh(h.time) >= 11 && w.snowDepth >= 0.2) s -= 3; // the sun softens the snow
+      return s;
+    };
+    const sc = H.map(score), top = Math.max(...sc);
+    if (top < 5) return { none: true };
+    const floor = Math.max(5, top - 2);
+    let best = null;
+    for (let i = 0; i < H.length;) {
+      if (sc[i] < floor) { i++; continue; }
+      let j = i, total = 0; while (j < H.length && sc[j] >= floor) total += sc[j++];
+      if (!best || total > best.total) best = { i, j, total };
+      i = j;
+    }
+    const run = H.slice(best.i, best.j);
+    const codes = run.map((h) => h.code).sort((x, y) => x - y);
+    return { from: hh(run[0].time), to: after(run[run.length - 1].time), all: run.length === H.length,
+      code: codes[Math.floor(codes.length / 2)], gust: Math.max(...run.map((h) => h.gust || 0)) };
+  }
+
+  // =====================================================================
+  // What changed since yesterday: only what is worth a mention.
+  // =====================================================================
+  function changes(w, a, before) {
+    const out = [];
+    if (a && a.level && before && before !== a.level) out.push(`avalanche danger ${a.level > before ? 'up' : 'down'} from ${before} to ${a.level}`);
+    if (w.snow24 >= 1) out.push(`${Math.round(w.snow24)} cm new snow`);
+    if (w.yesterday) {
+      const dw = w.wind - w.yesterday.wind, dt = w.temp - w.yesterday.temp;
+      if (Math.abs(dw) >= 10) out.push(dw > 0 ? 'windier' : 'less wind');
+      if (Math.abs(dt) >= 4) out.push(`${Math.abs(Math.round(dt))}° ${dt > 0 ? 'warmer' : 'colder'}`);
+    } else if (!out.length) return null; // an old saved copy: nothing to compare with
+    return out;
+  }
+
+  const LOOK = {
+    good: ['Good day', S('#fff', '<path d="M6 12.5l4 4 8-9"/>')],
+    careful: ['Be careful', S('#fff', '<path d="M12 6v7M12 17.5v.1"/>')],
+    avoid: ['Avoid', S('#fff', '<path d="M7 7l10 10M17 7L7 17"/>')]
+  };
+  let cur = null, w = null, a = null, before = null, timer = 0;
+  function line(icon, ...parts) { const r = el('div', 'gRow'); const t = el('div'); t.append(...parts); r.append(ico(icon, 'gRi'), t); return r; }
+  function dotted(list) { // each piece in its own element, so it can be translated on its own
+    const s = el('span'); list.forEach((x, i) => { if (i) s.append(' · '); s.append(el('span', '', x)); }); return s;
+  }
+  function draw() {
+    box.textContent = '';
+    box.className = 'glance';
+    const v = w && a ? verdict(w, a, T.mode()) : null;
+    if (!v) { box.append(el('p', 'muted small', 'Checking conditions…')); return; }
+    box.classList.add(v.kind);
+    const head = el('div', 'gTop'), txt = el('div');
+    const t = el('div', 'gT'); t.append(el('b', '', LOOK[v.kind][0]), el('small', '', v.when));
+    txt.append(t, dotted(v.reasons.slice(0, 2)));
+    head.append(ico(LOOK[v.kind][1], 'gI'), txt);
+    box.append(head);
+    const b = v.best;
+    if (b.none) box.append(line(Icons.line.sun(), el('b', '', 'No good hours'), dotted([v.when === 'Today' ? 'for the rest of today' : 'tomorrow'])));
+    else box.append(line(Icons.line.sun(), el('b', '', b.all ? 'Good all day' : `Best hours ${b.from}:00–${b.to}:00`), dotted([Conditions.wxWord(b.code), b.gust >= 30 ? `gusts ${Math.round(b.gust)} km/h` : 'light wind'].filter(Boolean))));
+    const ch = changes(w, a, before);
+    if (ch) box.append(line(S('#1E7FD6', '<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4M12 8v4l3 2"/>'), el('b', '', 'Since yesterday'), dotted(ch.length ? ch : ['about the same'])));
+    box.append(el('small', 'gNote', 'A guide, not a guarantee.'));
+  }
+
+  document.addEventListener('tura:spot', (e) => {
+    cur = e.detail; w = a = before = null; draw();
+    // No answer about avalanches: say so rather than wait for ever.
+    clearTimeout(timer); timer = setTimeout(() => { if (!a) { a = { kind: 'error' }; draw(); } }, 9000);
+  });
+  const onA = async (det) => {
+    a = det.a; draw();
+    if (a.kind !== 'rating' || !a.regionId) return;
+    const d = new Date(Date.now() - 86400e3), spot = cur;
+    const lv = await Conditions.levelOn(a, new Date(d - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 10));
+    if (cur === spot && lv) { before = lv; draw(); }
+  };
+  const onW = (det) => { w = det.w; if (!a && T.lastA && T.lastA.spot === det.spot) onA(T.lastA); draw(); };
+  document.addEventListener('tura:weather', (e) => onW(e.detail));
+  document.addEventListener('tura:avalanche', (e) => onA(e.detail));
+  document.addEventListener('tura:mode', () => { if (cur) draw(); });
+
+  // =====================================================================
+  // Sections: one line each, open when tapped.
+  // =====================================================================
+  const OPEN = 'tura.sections';
+  const open = new Set(JSON.parse(localStorage.getItem(OPEN) || '[]'));
+  const L = Icons.line;
+  const text = (sel) => { const n = sheet.querySelector(sel); return n ? n.textContent.trim() : ''; };
+  const notes = $('spotNotes').closest('.sec'); notes.id = 'notesBox';
+  const SECTIONS = [
+    ['avy', 'Avalanche', L.size, () => { const r = T.lastA && T.lastA.spot === cur && T.lastA.a; return r && r.kind === 'rating' ? [r.levelName, sq(r.level)] : [text('#avyName')]; }],
+    ['wxMore', 'Weather now', () => L.temp(-1), () => (w ? [`${Math.round(w.temp)}°`, ` · ${Math.round(w.wind)} km/h`] : [])],
+    ['skiDay', 'Ski day', L.snow, () => [text('#skiDay .sdTile b')]],
+    ['bestDays', 'Best day', L.sun, () => [text('#bestDays .trend')]],
+    ['access', 'Access', L.car, () => { const n = $('closures').children.length; return n ? [n === 1 ? '1 road closed' : `${n} roads closed`] : []; }],
+    ['hikeBox', 'Dangers', L.road, () => { const n = $('hikeBox').querySelectorAll('.hikeRow:not(.bear)').length; return [n ? `${n} to know about` : 'Nothing notable']; }],
+    ['tripsBox', 'Trip log', L.hut, () => { const n = $('tripsBox').querySelectorAll('.trip').length; return n ? [n === 1 ? '1 trip' : `${n} trips`] : []; }],
+    ['notesBox', 'Your notes', L.pen, () => [$('spotNotes').value.trim().split('\n')[0]]]
+  ].map(([id, title, icon, sum]) => {
+    const sec = $(id), head = el('button', 'foldHead'); head.type = 'button';
+    const right = el('span', 'fSum');
+    head.append(ico(icon(), 'fi'), el('b', '', title), right, el('i', 'fArr'));
+    head.setAttribute('aria-controls', id);
+    sec.classList.add('fold');
+    sheet.append(head, sec);
+    const paint = () => { const on = open.has(id); head.classList.toggle('open', on); sec.classList.toggle('shut', !on); head.setAttribute('aria-expanded', on); };
+    head.onclick = () => { open.has(id) ? open.delete(id) : open.add(id); localStorage.setItem(OPEN, JSON.stringify([...open])); paint(); };
+    paint();
+    return { id, sec, head, right, sum, was: null };
+  });
+  function refresh() {
+    SECTIONS.forEach((s) => {
+      s.head.hidden = s.sec.hidden;
+      const parts = s.sum(), key = parts.map((p) => (typeof p === 'string' ? p : p.outerHTML)).join('|');
+      if (key === s.was) return;
+      s.was = key; s.right.textContent = ''; s.right.append(...parts.map((p) => (typeof p === 'string' ? el('span', '', p) : p)));
+    });
+  }
+  // The sections are filled in by different files, so follow the card itself instead of each of them.
+  let queued = 0;
+  new MutationObserver(() => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; refresh(); }); })
+    .observe(sheet, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+  $('spotNotes').addEventListener('input', refresh);
+  const reveal = (id) => { const s = SECTIONS.find((x) => x.id === id); if (s && !open.has(id)) s.head.click(); if (s) s.head.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+
+  // A spot opened from a link is already loading before this file runs.
+  if (T.current()) { cur = T.current(); if (T.lastW && T.lastW.spot === cur) onW(T.lastW); if (!a && T.lastA && T.lastA.spot === cur) onA(T.lastA); else draw(); }
+  refresh();
+  window.TuraCard = { verdict, bestHours, reveal };
+})();

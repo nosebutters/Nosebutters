@@ -132,6 +132,7 @@ window.Icons = (() => {
     hut: () => S('#A0622D', '<path d="M3 12 12 4l9 8"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M10 20v-5h4v5"/>'),
     parking: () => S('#1E7FD6', '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9.5 17V7h3.5a3 3 0 0 1 0 6H9.5"/>'),
     road: () => S('#E08A00', '<path d="M12 3 22 21H2z"/><path d="M12 10v5"/><path d="M12 18h.01"/>'),
+    pen: () => S('#5B7A99', '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13 8l3 3"/>'),
     share: () => S('#0f2a44', '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>')
   };
 

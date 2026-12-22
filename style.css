@@ -313,9 +313,6 @@ textarea::placeholder { color: var(--ink2); }
 /* ===== Design D: Snow and navy with coloured icons ===== */
 .sub { font-size: 14px; }
 .sub .pos { color: #9aaabb; font-size: 12px; margin-left: 4px; }
-.summary { margin: 8px 0 0; font-size: 14px; font-weight: 500; color: var(--ink); }
-.summary:empty { display: none; }
-.summary.warn { color: #b3261e; }
 .sec { margin: 14px 0 0; padding: 14px 0 4px; border-top: 1px solid var(--line); }
 .secHead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
 .secHead h4 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }
@@ -422,24 +419,9 @@ textarea::placeholder { color: var(--ink2); }
   #sheet header #spotName { font-size: 28px; }
   #sheet #closeSheet { display: inline-grid; }
 
-  /* Wide panel: weather and avalanche side by side, access and notes below. */
-  #sheet { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 32px; align-content: start; }
-  #sheet > header, #sheet > .sub, #sheet > .summary { grid-column: 1 / -1; }
   .hours { scrollbar-width: thin; }
 
   .screen { left: 0; width: var(--pw); top: var(--head); box-shadow: 4px 0 24px rgba(15, 42, 68, .08); }
-}
-@media (min-width: 1280px) {
-  #sheet { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  #sheet > #wxBlock { grid-column: 1; grid-row: 4 / span 2; }
-  #sheet > #avy { grid-column: 2; grid-row: 4; }
-  #sheet > #access { grid-column: 2; grid-row: 5; }
-  #sheet > .sec:last-child { grid-column: 1 / -1; }
-  #sheet .sec { border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px 10px; margin-top: 16px; align-self: start; }
-  #sheet .grid2 { grid-template-columns: 1fr 1fr; }
-}
-@media (min-width: 1700px) {
-  #sheet .grid2 { grid-template-columns: 1fr 1fr 1fr; }
 }
 #closeSheet { display: none; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 20px; background: var(--ground); font-size: 20px; flex: none; }
 
@@ -546,13 +528,6 @@ textarea::placeholder { color: var(--ink2); }
   body.folded .routeBar { left: 16px; }
   .alertBanner { left: calc(var(--pw) + 16px); right: auto; width: 420px; top: 16px; }
   .screen#cmpScreen { width: auto; right: 0; }
-  #sheet > #bestDays { grid-column: 1; }
-  #sheet > #tripsBox { grid-column: 1 / -1; }
-}
-@media (min-width: 1280px) {
-  #sheet > #wxBlock { grid-row: 4; }
-  #sheet > #bestDays { grid-column: 1; grid-row: 5; }
-  #sheet > #access { grid-column: 2; grid-row: 5 / span 2; }
 }
 
 /* Leaflet draws lines in its own svg: keep the global icon size off it */
@@ -580,18 +555,6 @@ body.is3d .northArrow, body.is3d .leaflet-control-container { display: none; }
   #view3d .maplibregl-ctrl-top-right { top: 8px; }
 }
 
-/* ---------- desktop card, take 2: weather across the top, then two columns ---------- */
-@media (min-width: 1280px) {
-  #sheet > #wxBlock { grid-column: 1 / -1; grid-row: 4; }
-  #sheet > #avy { grid-column: 1; grid-row: 5 / span 2; }
-  #sheet > #bestDays { grid-column: 2; grid-row: 5; }
-  #sheet > #access { grid-column: 2; grid-row: 6; }
-  #sheet > .sec:not([id]), #sheet > #tripsBox { grid-column: 1 / -1; grid-row: auto; }
-  #sheet #wxGrid.grid2 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  #sheet #wxDays { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
-  #sheet .sec:empty { display: none; }
-  #sheet { grid-template-rows: auto auto auto auto auto 1fr; }
-}
 
 /* ---------- route conditions ---------- */
 .rcond { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
@@ -729,29 +692,15 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .sdArrow { font-size: 20px; line-height: 24px; } .sdNo { font-style: normal; color: var(--ink2); line-height: 24px; }
 .sdKit { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .sdKit span { font-size: 12px; background: var(--paper); border-radius: 10px; padding: 4px 9px; }
 .sdLinks { display: flex; gap: 14px; margin-top: 6px; } .sdLinks a { font-size: 13px; font-weight: 600; color: #1E7FD6; text-decoration: none; }
-@media (min-width: 1280px) {
-  #sheet > #skiDay { grid-column: 1 / -1; grid-row: 5; }
-  #sheet > #avy { grid-row: 6 / span 2; } #sheet > #bestDays { grid-row: 6; } #sheet > #access { grid-row: 7; }
-  #sheet { grid-template-rows: auto auto auto auto auto auto 1fr; }
-}
 /* Dangers: own section near the bottom of the card */
 .sec.hikeBox { margin-top: 0; padding-top: 0; border-top: 0; }
 .sec.hikeBox .hikeRow { padding: 8px 0; border-top: 1px solid var(--line); } .sec.hikeBox .hikeRow:first-of-type { border-top: 0; }
-@media (min-width: 1024px) { #sheet > #hikeBox { grid-column: 1 / -1; grid-row: auto; } .sec.hikeBox .hikeList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } }
+@media (min-width: 1024px) { .sec.hikeBox .hikeList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } }
 #wxDetail .modBox { margin: 4px 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; } #wxDetail .modBox summary { pointer-events: none; }
-/* Side-by-side boxes end on the same line */
-@media (min-width: 1024px) { #sheet > #avy, #sheet > #access, #sheet > #bestDays { align-self: stretch; } }
-@media (min-width: 1024px) { #sheet > #avy { display: flex; flex-direction: column; } #sheet > #avy > * { flex: none; } #sheet > #avy > #avyLink { margin-top: auto; } }
 .langRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .langSeg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .langSeg button { border: 0; background: none; padding: 6px 10px; font: inherit; font-size: 13px; color: var(--ink2); cursor: pointer; }
 .langSeg button.on { background: var(--ground); color: var(--ink); font-weight: 600; }
-/* Keep the bottom sections at the bottom on wide screens, whatever is hidden above them */
-@media (min-width: 1280px) {
-  #sheet > #hikeBox { grid-row: 8; } #sheet > #tripsBox { grid-row: 9; } #sheet > .sec:not([id]) { grid-row: 10; }
-  #sheet { grid-template-rows: auto auto auto auto auto auto auto auto auto auto 1fr; }
-  #sheet > #skiDay[hidden] { display: none; }
-}
 .sdRose { color: var(--ink); }
 /* Send to phone */
 .sendOv { position: fixed; inset: 0; z-index: 3000; background: rgba(15, 42, 68, .45); display: grid; place-items: center; padding: 16px; }
@@ -823,3 +772,70 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .snowFc.none .sfi { opacity: .45; }
 .snowFc.inList { margin-top: 7px; }
 .snowFc.card { margin: 4px 0 12px; }
+
+/* ---------- spot card: verdict on top, the rest folds away ---------- */
+.glance { margin: 14px 0 0; padding: 14px; border-radius: 16px; background: var(--ground); display: grid; gap: 10px; --v: #2E9E5B; }
+.glance.careful { --v: #E08A00; } .glance.avoid { --v: #D64545; }
+.glance p { margin: 0; }
+.gTop { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; }
+.gI { width: 40px; height: 40px; border-radius: 20px; background: var(--v); display: grid; place-items: center; }
+.gI svg { width: 26px; height: 26px; }
+.gT { display: flex; justify-content: space-between; align-items: baseline; }
+.gT b { font-size: 20px; font-weight: 700; line-height: 1.25; }
+.gT small { font-size: 12px; color: var(--ink2); }
+.gTop > div > span { display: block; font-size: 14px; line-height: 1.35; }
+.gRow { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; font-size: 14px; line-height: 1.35; }
+.gRow .gRi { width: 20px; height: 20px; justify-self: center; } .gRow .gRi svg { width: 20px; height: 20px; display: block; }
+.gRow b { display: block; font-weight: 600; } .gRow > div > span { color: var(--ink2); }
+.gNote { font-size: 11px; color: var(--ink2); padding-left: 52px; }
+#wxBlock { border-top: 0; padding-bottom: 10px; }
+.foldHead { width: 100%; min-height: 52px; display: grid; grid-template-columns: 22px auto minmax(0, 1fr) 12px; gap: 12px; align-items: center; padding: 0; border: 0; border-top: 1px solid var(--line);
+  background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.foldHead[hidden] { display: none; }
+.foldHead .fi, .foldHead .fi svg { width: 22px; height: 22px; display: block; }
+.foldHead b { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.fSum { display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; font-size: 14px; color: var(--ink2); white-space: nowrap; }
+.fSum span:not(.sq) { overflow: hidden; text-overflow: ellipsis; white-space: pre; } .fSum span:not(.sq) + span:not(.sq) { margin-left: -8px; }
+.fArr { width: 8px; height: 8px; border: solid var(--ink2); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s ease; }
+.foldHead.open .fArr { transform: rotate(-135deg) translate(-2px, -2px); }
+.sec.fold { margin: 0; padding: 4px 0 18px; border: 0; }
+.sec.fold.shut { display: none; }
+.sec.fold > .secHead h4, #bestDays > .secHead { display: none; }
+.sec.fold > .secHead { margin-bottom: 0; } .sec.fold > .secHead:has(.trend:not(:empty), .chip) { margin-bottom: 10px; }
+@media (min-width: 1024px) {
+  .foldHead:hover b { color: #1E7FD6; }
+  #sheet #wxGrid.grid2 { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  #avyChips { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+}
+
+/* ---------- tours: plan, recording ---------- */
+.ti, .ti svg { width: 18px; height: 18px; display: block; flex: none; }
+.goBtn { width: 100%; height: 44px; margin: 10px 0 0; border: 0; border-radius: 14px; background: var(--ink); color: var(--paper); font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.rb.go { display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tourName { margin: 0 40px 14px 0; }
+.tourGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tourF { display: grid; gap: 4px; background: var(--ground); border-radius: 12px; padding: 8px 10px; }
+.tourF span { font-size: 11px; color: var(--ink2); white-space: nowrap; }
+.tourF input { width: 100%; min-width: 0; border: 0; padding: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tourF input::-webkit-calendar-picker-indicator { display: none; }
+.tourWhy { margin: 10px 0 14px; font-size: 13px; color: var(--ink2); } .tourWhy p { margin: 2px 0; } .tourWhy .bad { color: #D64545; font-weight: 600; }
+.tourActs { display: grid; gap: 8px; margin-bottom: 12px; }
+.tourBtn { height: 46px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.tourBtn.main { background: var(--ink); color: var(--paper); border-color: var(--ink); } .tourBtn.quiet { border: 0; height: 36px; color: #D64545; } .tourBtn:disabled { opacity: .5; }
+.tourSum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+.tourSum b, .tourSum small, .recTop div b, .recTop div small { display: block; } .tourSum b { font-size: 18px; } .tourSum small { font-size: 12px; color: var(--ink2); }
+.tourIn { width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font: inherit; font-size: 15px; resize: vertical; }
+.recBar { position: fixed; z-index: 1010; left: 12px; right: 12px; top: calc(max(12px, env(safe-area-inset-top)) + 56px); background: var(--paper); color: var(--ink); border-radius: 18px; padding: 10px 12px; box-shadow: 0 2px 14px rgba(15, 42, 68, .22); display: grid; gap: 8px; }
+.recBar[hidden] { display: none; }
+.recTop { display: flex; align-items: center; gap: 12px; } .recTop > div { white-space: nowrap; } .recTop > div b { font-size: 15px; font-variant-numeric: tabular-nums; } .recTop > div small { font-size: 11px; color: var(--ink2); }
+.recTop .chip { height: 34px; padding: 0 12px; } .recTop .chip:first-of-type { margin-left: auto; } .recTop .chip + .chip { margin-left: -4px; }
+.recDot { width: 10px; height: 10px; border-radius: 5px; background: #D64545; flex: none; } .recDot.off { background: var(--ink2); }
+.recMsg { font-size: 13px; color: #E08A00; font-weight: 600; }
+.recTurn { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; padding-top: 8px; border-top: 1px solid var(--line); } .recTurn small { font-weight: 400; font-size: 13px; color: var(--ink2); margin-right: auto; }
+.recTurn.soon { color: #E08A00; } .recTurn.now { color: #D64545; }
+body.recording .northArrow { display: none; }
+body.recording #toast { top: calc(max(12px, env(safe-area-inset-top)) + 170px); }
+@media (min-width: 1024px) { .recBar { left: calc(var(--pw) + 36px); right: auto; top: 16px; width: 440px; } body.folded .recBar { left: 36px; top: 80px; } }
+.trackRow { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 6px 0; border: 0; border-radius: 12px; background: var(--ground); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.trackRow > span:nth-child(2) { flex: 1; min-width: 0; } .trackRow b, .trackRow small { display: block; } .trackRow b { font-size: 14px; } .trackRow small { font-size: 12px; color: var(--ink2); } .trackRow .link { font-size: 14px; font-weight: 600; color: #1E7FD6; }
+#tripList .savedRow > div { flex: 1; min-width: 0; }

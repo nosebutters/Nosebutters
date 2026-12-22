@@ -280,6 +280,7 @@
       ob.title = 'Come back down the same way you went up';
       tools.append(ob);
     }
+    if (!editing && st && st.hasEle && window.TuraTour) { const g = btn('Start a tour', TuraTour.plan, 'rb go'); g.prepend(T.ico(TuraTour.FLAG, 'ti')); tools.prepend(g); }
     if (!editing) tools.append(btn('Close route', closeRoute));
     tools.append(btn('GPX ↓', exportGpx), btn(route.saved ? 'Delete' : 'Save', route.saved ? deleteRoute : saveRoute, route.saved ? 'rb' : 'rb main'));
     body.append(tools);
@@ -582,6 +583,7 @@
   rb.onclick = (e) => { e.stopPropagation(); if (route && editing) return; newRoute(); };
   $('mapCtl').prepend(rb);
 
-  window.TuraRoute = { show: () => { if (route) { mini = false; drawBar(); } }, reload: () => { routes = JSON.parse(localStorage.getItem(STORE) || '[]'); drawSavedLines(); }, open: openRoute, newRoute, addPoint, importGpx: () => file.click(), routes: () => routes,
+  window.TuraRoute = { minimise: () => { if (route && !editing) { mini = true; drawBar(); } }, show: () => { if (route) { mini = false; drawBar(); } }, reload: () => { routes = JSON.parse(localStorage.getItem(STORE) || '[]'); drawSavedLines(); }, open: openRoute, newRoute, addPoint, importGpx: () => file.click(), routes: () => routes,
+    stats: () => { const s = stats(); return s && s.hasEle ? { ...s, top: samples.reduce((a, b) => (b.ele > a.ele ? b : a)) } : s; },
     state: () => ({ route, editing, steep: steepSegs }) };
 })();

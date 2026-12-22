@@ -105,7 +105,7 @@
   const TRIPS = 'tura.trips.v1';
   let trips = JSON.parse(localStorage.getItem(TRIPS) || '[]');
   const saveTrips = () => localStorage.setItem(TRIPS, JSON.stringify(trips));
-  document.addEventListener('tura:trips', () => { trips = JSON.parse(localStorage.getItem(TRIPS) || '[]'); const c = T.current(); if (c) drawTrips(c); });
+  document.addEventListener('tura:trips', () => { trips = JSON.parse(localStorage.getItem(TRIPS) || '[]'); const c = T.current(); if (c) drawTrips(c); if (!$('list').hidden) drawTripList(); });
   let dbP;
   const db = () => (dbP = dbP || new Promise((res, rej) => {
     const r = indexedDB.open('tura', 1);
@@ -135,6 +135,7 @@
     if (!mine.length) tripsBox.append(el('p', 'muted small', 'No trips yet.'));
     mine.forEach((t) => {
       const c = el('div', 'trip');
+      if (t.track) c.append(trackRow(t));
       const top = el('div', 'tripTop');
       top.append(el('b', '', DATE.format(new Date(t.date))));
       const facts = [];
@@ -167,6 +168,38 @@
       tripsBox.append(c);
     });
   }
+  // ---------- recorded tours ----------
+  const tripFacts = (t) => { const s = t.stats || {}; return [`${(s.km || 0).toFixed(1)} km`, `${s.up || 0} m up`, s.mins >= 60 ? `${Math.floor(s.mins / 60)} h ${String(s.mins % 60).padStart(2, '0')}` : `${s.mins || 0} min`].join(' · '); };
+  function trackRow(t) {
+    const b = btn('', () => openTrip(t), 'trackRow');
+    const tx = el('span'); tx.append(el('b', '', t.name || 'Tour'), el('small', '', tripFacts(t)));
+    b.append(ico(Icons.line.snowLine(), 'si'), tx, el('span', 'link', 'Show')); return b;
+  }
+  // A recorded track opens like a route: line on the map, profile, distance.
+  function openTrip(t) {
+    TuraRoute.open({ id: `trip-${t.id}`, name: t.name || 'Tour', pts: t.track.map((p) => [p[0], p[1]]), ele: null, saved: false });
+  }
+  function drawTripList() {
+    let box = $('tripList');
+    if (!box) { box = el('div'); box.id = 'tripList'; $('list').append(box); }
+    box.textContent = '';
+    const rec = trips.filter((t) => t.track).sort((a, b) => b.date.localeCompare(a.date));
+    if (!rec.length) return;
+    const head = el('div', 'listHead'); head.append(el('h3', '', 'Recorded tours')); box.append(head);
+    const ul = el('ul', 'routeRows'); box.append(ul);
+    rec.forEach((t) => {
+      const li = el('li', 'savedRow'), left = el('div');
+      left.append(el('b', '', t.name || 'Tour'), el('small', '', `${DATE.format(new Date(t.date))} · ${tripFacts(t)}`));
+      const x = btn('×', (e) => {
+        e.stopPropagation(); trips = trips.filter((y) => y.id !== t.id); saveTrips(); drawTripList();
+        toast('Trip deleted', { label: 'Undo', run: () => { trips.push(t); saveTrips(); drawTripList(); } });
+      }, 'rx'); x.setAttribute('aria-label', 'Delete');
+      li.append(ico(Icons.line.snowLine(), 'si'), left, x); li.onclick = () => openTrip(t); ul.append(li);
+    });
+  }
+  document.addEventListener('tura:list', drawTripList);
+  window.TuraTrips = { open: openTrip, add: (t) => { trips.push(t); saveTrips(); if (T.current()) drawTrips(T.current()); if (!$('list').hidden) drawTripList(); } };
+
   function tripForm(spot) {
     const f = el('form', 'tripForm');
     const date = el('input'); date.type = 'date'; date.value = new Date().toISOString().slice(0, 10);

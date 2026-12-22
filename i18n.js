@@ -5,6 +5,21 @@
   const T = window.Tura; if (!T) return;
   const KEY = 'tura.lang';
   const RO = {
+    // verdict and folding sections
+    'Best day': 'Cea mai bună zi', 'Good day': 'Zi bună', 'Be careful': 'Atenție', 'Avoid': 'De evitat', 'Checking conditions…': 'Verific condițiile…', 'Light wind': 'Vânt slab', 'Some wind': 'Vânt moderat', 'light wind': 'vânt slab',
+    'Poor visibility most of the day': 'Vizibilitate slabă aproape toată ziua', 'Deep snow on the paths': 'Zăpadă mare pe poteci', 'No avalanche report here': 'Fără buletin de avalanșe aici', "Couldn't load the avalanche report": 'Buletinul de avalanșe nu s-a încărcat',
+    'Good all day': 'Bine toată ziua', 'No good hours': 'Nicio oră bună', 'for the rest of today': 'pentru restul zilei', 'tomorrow': 'mâine', 'Since yesterday': 'Față de ieri', 'windier': 'vânt mai tare', 'less wind': 'vânt mai slab', 'about the same': 'cam la fel',
+    'A guide, not a guarantee.': 'Orientativ, nu o garanție.', 'Weather now': 'Vremea acum', 'Dangers': 'Pericole', 'Nothing notable': 'Nimic deosebit', '1 road closed': '1 drum închis', '1 trip': '1 tură',
+    'Above the treeline': 'Peste limita pădurii', 'Below the treeline': 'Sub limita pădurii', 'Open the SLF bulletin for the slopes and heights affected': 'Deschide buletinul SLF pentru versanții și altitudinile afectate', 'SLF bulletin': 'Buletinul SLF', 'Full bulletin': 'Buletinul complet',
+    // tours
+    'Start a tour': 'Începe o tură', 'Your tour': 'Tura ta', 'Getting sunset and forecast…': 'Caut apusul și prognoza…', 'Start': 'Plecare', 'Turn back by': 'Întoarcere la', 'Back home by': 'Înapoi până la', 'For tomorrow.': 'Pentru mâine.',
+    'The return time is before the start.': 'Ora de revenire este înainte de plecare.', 'Share with someone at home': 'Trimite cuiva de acasă', 'Record this tour': 'Înregistrează tura', 'Already recording': 'Se înregistrează deja',
+    'You choose who gets the plan; the app sends nothing by itself. While recording, keep the app open and the phone charged.': 'Tu alegi cine primește planul; aplicația nu trimite nimic singură. Cât înregistrezi, ține aplicația deschisă și telefonul încărcat.',
+    'Plan copied. Paste it into a message.': 'Plan copiat. Lipește-l într-un mesaj.', 'That route link could not be read': 'Linkul traseului nu a putut fi citit', 'This device has no GPS': 'Dispozitivul nu are GPS', 'Recording. Keep the app open.': 'Se înregistrează. Ține aplicația deschisă.',
+    'Location is blocked. Allow it in the browser settings.': 'Locația este blocată. Permite-o din setările browserului.', 'Waiting for GPS…': 'Aștept semnal GPS…', 'Weak GPS signal': 'Semnal GPS slab', 'Paused': 'Pauză', 'Time': 'Timp', 'Resume': 'Continuă', 'Pause': 'Pauză', 'Finish': 'Încheie',
+    'Time to turn back': 'E timpul să te întorci', 'On my way': 'Mă întorc', 'Nothing recorded yet, so nothing was saved': 'Nu s-a înregistrat nimic, deci nu s-a salvat nimic', 'Continue': 'Continuă', 'Name this tour': 'Numele turei', 'Notes: snow, who you went with…': 'Notițe: zăpada, cu cine ai fost…',
+    'Save to trip log': 'Salvează în jurnal', 'Keep recording': 'Continuă înregistrarea', 'Discard': 'Renunță la ea', 'Recording deleted': 'Înregistrare ștearsă', 'Finish tour': 'Încheie tura', 'Saved to your trip log': 'Salvat în jurnalul de ture',
+    'Your recording is still here, paused': 'Înregistrarea e încă aici, în pauză', 'Recording continues': 'Înregistrarea continuă', 'Recorded tours': 'Ture înregistrate', 'Tour': 'Tură',
     // header, tabs, buttons
     'Saved': 'Salvate', 'Map': 'Hartă', 'Layers': 'Straturi', 'Me': 'Eu', 'Route': 'Traseu', 'Ski': 'Schi', 'Hike': 'Drumeție',
     'Search a peak, hut, village': 'Caută un vârf, o cabană, un sat', 'Back': 'Înapoi', '‹ Back': '‹ Înapoi', 'Close': 'Închide', 'Open': 'Deschide', 'Call': 'Sună',
@@ -88,7 +103,21 @@
   const DAYS = { Mon: 'Lun', Tue: 'Mar', Wed: 'Mie', Thu: 'Joi', Fri: 'Vin', Sat: 'Sâm', Sun: 'Dum', Monday: 'luni', Tuesday: 'marți', Wednesday: 'miercuri', Thursday: 'joi', Friday: 'vineri', Saturday: 'sâmbătă', Sunday: 'duminică' };
   const DIR = { N: 'N', NE: 'NE', E: 'E', SE: 'SE', S: 'S', SW: 'SV', W: 'V', NW: 'NV' };
   // Patterns for text with numbers or names in it.
+  const TURN = (w) => {
+    const g = w.match(/^gusts reach (\d+) km\/h$/);
+    return g ? `rafalele ajung la ${g[1]} km/h` : { 'two hours before dark': 'cu două ore înainte de întuneric', 'the snow turns wet in the sun': 'zăpada se înmoaie la soare', 'heavy snowfall starts': 'începe ninsoarea puternică', 'thunderstorms are forecast': 'se anunță furtuni' }[w] || w;
+  };
   const PAT = [
+    [/^(Low|Moderate|Considerable|High|Very high) avalanche danger \((\d)\)$/, (m, l, n) => `Pericol de avalanșă ${RO[l].toLowerCase()} (${n})`],
+    [/^avalanche danger (up|down) from (\d) to (\d)$/, (m, d, x, y) => `pericolul de avalanșă a ${d === 'up' ? 'crescut' : 'scăzut'} de la ${x} la ${y}`],
+    [/^Thunderstorms from (\S+)$/, (m, h) => `Furtuni de la ${h}`], [/^Heavy snowfall, (\d+) cm$/, (m, n) => `Ninsoare puternică, ${n} cm`], [/^Heavy rain, (\d+) mm$/, (m, n) => `Ploaie puternică, ${n} mm`],
+    [/^(\d+) cm of fresh snow, not settled yet$/, (m, n) => `${n} cm de zăpadă proaspătă, încă neașezată`], [/^Very cold, down to (-?\d+)°$/, (m, n) => `Foarte frig, până la ${n}°`],
+    [/^Best hours (\S+)$/, (m, h) => `Cele mai bune ore ${h}`], [/^gusts (\d+) km\/h$/, (m, n) => `rafale ${n} km/h`], [/^(\d+) cm new snow$/, (m, n) => `${n} cm zăpadă nouă`],
+    [/^(\d+)° (warmer|colder)$/, (m, n, d) => `cu ${n}° mai ${d === 'warmer' ? 'cald' : 'frig'}`], [/^(\d+) roads closed$/, (m, n) => `${n} drumuri închise`], [/^(\d+) to know about$/, (m, n) => `${n} de știut`], [/^(\d+) trips$/, (m, n) => `${n} ture`],
+    [/^Turn back by (\S+): (.+)\.$/, (m, h, w) => `Întoarce-te la ${h}: ${TURN(w)}.`], [/^Turn back by (\S+)$/, (m, h) => `Întoarce-te la ${h}`], [/^Not a good time to be up there: (.+)\.$/, (m, w) => `Nu e un moment bun acolo sus: ${TURN(w)}.`],
+    [/^Turn back because thunderstorms are forecast\.$/, () => 'Întoarce-te: se anunță furtuni.'], [/^That is after dark\. Sunset is at (\S+)\.$/, (m, h) => `Asta e după lăsarea întunericului. Apusul e la ${h}.`],
+    [/^(\d+) m up$/, (m, n) => `${n} m urcare`],
+    [/^since (\d\d:\d\d)$/, (m, h) => `de la ${h}`], [/^in (\d+ min|\d+ h \d+)$/, (m, h) => `peste ${h}`],
     [/^([\d.]+) km · top (\d+) m$/, (m, k, h) => `${k} km · vârf ${h} m`],
     [/^Signed in as (\S+)\. Spots, routes and trip notes sync to your other devices( \(syncing…\))?\. ?Trip photos stay on this device\.$/, (m, e, sy) => `Conectat ca ${e}. Locurile, traseele și notițele de tură se sincronizează pe celelalte dispozitive${sy ? ' (se sincronizează…)' : ''}. Pozele rămân pe acest dispozitiv.`],
     [/^Signed in as (\S+)\. Sync is having trouble, it will retry\.$/, (m, e) => `Conectat ca ${e}. Sincronizarea are probleme, reîncearcă singură.`],

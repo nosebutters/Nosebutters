@@ -40,7 +40,8 @@ window.Conditions = (() => {
     const spread = at('temperature_2m') - at('dew_point_2m');
     const cloudBase = spread != null && !isNaN(spread) ? Math.round((j.elevation + Math.max(0, spread) * 125) / 50) * 50 : null;
     const ti = j.daily.time.indexOf(j.current.time.slice(0, 10));
-    const sun = ti >= 0 ? { rise: j.daily.sunrise[ti], set: j.daily.sunset[ti], daylight: j.daily.daylight_duration[ti] } : null;
+    const sunOn = (i) => (i >= 0 && j.daily.sunrise[i] ? { rise: j.daily.sunrise[i], set: j.daily.sunset[i], daylight: j.daily.daylight_duration[i] } : null);
+    const sun = sunOn(ti), sunNext = ti >= 0 ? sunOn(ti + 1) : null;
 
     // Skip yesterday (past_days=1) in the daily list.
     const today = j.current.time.slice(0, 10);
@@ -57,12 +58,15 @@ window.Conditions = (() => {
       if (t >= now - 3599e3 && hours.length < 24) {
         const h = j.hourly;
         hours.push({ time: h.time[i], temp: h.temperature_2m[i], code: h.weather_code[i], isDay: h.is_day[i],
-          snow: h.snowfall[i], rain: h.precipitation[i], wind: h.wind_speed_10m[i], gust: h.wind_gusts_10m[i] });
+          snow: h.snowfall[i], rain: h.precipitation[i], wind: h.wind_speed_10m[i], gust: h.wind_gusts_10m[i], vis: h.visibility[i] });
       }
     });
 
+    // The same hour yesterday, to say what changed.
+    const y = cur >= 24 ? { temp: H.temperature_2m[cur - 24], wind: H.wind_speed_10m[cur - 24] } : null;
+
     return {
-      code: j.current.weather_code, isDay: j.current.is_day, hours, sun, cloudBase,
+      yesterday: y, code: j.current.weather_code, isDay: j.current.is_day, hours, sun, sunNext, cloudBase,
       elevation: j.elevation,
       snowDepth: at('snow_depth'), visibility: at('visibility'),
       // Snow usually falls down to roughly 300 m below the freezing level.
@@ -113,39 +117,102 @@ window.Conditions = (() => {
     return best && best.d < 35 ? best : null;
   }
 
-  const inAlps = (lat, lng) => lat > 43.5 && lat < 48.6 && lng > 5 && lng < 17;
   const isoDay = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
 
-  let roCache = null;
-  async function romanianBulletin() {
-    if (roCache && Date.now() - roCache.at < 30 * 60e3) return roCache.data;
-    // The feed is filed by day; fall back a couple of days if today's isn't there yet.
-    for (let back = 0; back < 3; back++) {
-      const day = isoDay(new Date(Date.now() - back * 86400e3));
-      try {
-        const r = await fetch(`https://static.avalanche.report/eaws_bulletins/${day}/${day}-RO.json`);
-        if (!r.ok) continue;
-        const data = await r.json();
-        roCache = { at: Date.now(), data };
-        return data;
-      } catch { /* try the day before */ }
+  // Everywhere else in the EAWS feed: a box around each warning service's area [west, south, east, north].
+  // The exact region inside it comes from the official region shapes.
+  const SERVICES = {
+    'AT-02': [12.66, 46.37, 15.07, 47.13], 'AT-03': [14.47, 47.42, 16.37, 48.17], 'AT-04': [13.44, 47.46, 14.77, 47.97],
+    'AT-05': [12.08, 46.94, 14, 47.83], 'AT-06': [13.56, 46.64, 16.17, 47.83], 'AT-07': [10.1, 46.65, 12.96, 47.74],
+    'AT-08': [9.53, 46.84, 10.24, 47.6], CH: [5.95, 45.82, 10.49, 47.81], 'DE-BY': [9.97, 47.27, 13.1, 47.83],
+    FR: [-1.31, 41.7, 9.28, 46.41], 'IT-21': [6.63, 44.06, 8.7, 46.46], 'IT-23': [6.8, 45.47, 7.94, 45.99],
+    'IT-25': [8.63, 44.68, 10.82, 46.63], 'IT-32-BZ': [10.38, 46.22, 12.48, 47.09], 'IT-32-TN': [10.45, 45.67, 11.96, 46.53],
+    'IT-34': [10.71, 45.53, 12.73, 46.68], 'IT-36': [12.32, 45.98, 13.72, 46.65], SI: [13.38, 45.42, 16.08, 46.66],
+    SK: [18.59, 48.79, 20.32, 49.3], 'PL-12': [19.76, 49.18, 20.13, 49.3]
+  };
+  const SLF = 'https://whiterisk.ch/en/conditions';
+
+  // One download per address, kept for a while (`mins`); a failed one is forgotten so it can be tried again.
+  const kept = new Map();
+  function getJson(url, mins) {
+    const hit = kept.get(url);
+    if (hit && Date.now() - hit.at < mins * 60e3) return hit.p;
+    const p = fetch(url).then((r) => { if (r.ok) return r.json(); if (r.status === 404) return null; throw new Error(`${r.status} ${url}`); });
+    kept.set(url, { at: Date.now(), p });
+    p.catch(() => kept.delete(url));
+    return p;
+  }
+
+  const inRing = (x, y, ring) => {
+    let on = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) on = !on;
     }
+    return on;
+  };
+  const inShape = (x, y, g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)
+    .some(([outer, ...holes]) => inRing(x, y, outer) && !holes.some((h) => inRing(x, y, h)));
+
+  // Which warning region is this point in? { id, name, svc } or null.
+  async function regionAt(lat, lng) {
+    const ro = romanianRegion(lat, lng);
+    if (ro) return { id: ro.id, name: ro.name, svc: 'RO' };
+    const today = isoDay(new Date());
+    const near = Object.keys(SERVICES).filter((k) => { const [w, s, e, n] = SERVICES[k]; return lng >= w && lng <= e && lat >= s && lat <= n; });
+    const found = await Promise.all(near.map(async (svc) => {
+      const j = await getJson(`https://regions.avalanches.org/micro-regions/${svc}_micro-regions.geojson.json`, 1440);
+      const f = j && j.features.find(({ properties: p, geometry }) => !(p.start_date > today) && !(p.end_date && p.end_date < today) && inShape(lng, lat, geometry));
+      return f ? { id: f.properties.id, name: '', svc } : null;
+    }));
+    return found.find(Boolean) || null;
+  }
+  const regionName = async (id) => { try { return (await getJson('https://regions.avalanches.org/micro-regions_names/en.json', 1440))[id] || id; } catch { return id; } };
+
+  // The feed is filed by day; when no day is asked for, fall back a couple of days if today's isn't there yet.
+  const FEED = 'https://static.avalanche.report/eaws_bulletins';
+  async function bulletinFor(reg, day) {
+    let failed = null;
+    for (let back = 0; back < (day ? 1 : 3); back++) {
+      const d = day || isoDay(new Date(Date.now() - back * 86400e3));
+      try {
+        // The Swiss file is close to 5 MB, too much for a phone on the mountain: only the levels are read there.
+        if (reg.svc === 'CH') {
+          const j = await getJson(`${FEED}/${d}/${d}.ratings.json`, 30);
+          if (j) return { level: j.maxDangerRatings[reg.id] || 0 };
+        } else {
+          const j = await getJson(`${FEED}/${d}/${d}-${reg.svc}.json`, 30);
+          if (j) return j.bulletins.find((x) => x.regions.some((r) => r.regionID === reg.id)) || null;
+        }
+      } catch (e) { failed = e; /* try the day before */ }
+    }
+    if (failed) throw failed;
     return null;
+  }
+  const levelOf = (b) => (b ? b.level ?? Math.max(0, ...(b.dangerRatings || []).map((r) => LEVELS[r.mainValue] || 0)) : 0);
+
+  // Danger level on another day ('YYYY-MM-DD') for a region id returned by avalanche(); null when unknown.
+  async function levelOn(a, day) {
+    const b = await bulletinFor({ id: a.regionId, svc: a.svc }, day).catch(() => null);
+    return levelOf(b) || null;
   }
 
   async function avalanche(lat, lng) {
-    const reg = romanianRegion(lat, lng);
-    if (!reg) {
-      if (inAlps(lat, lng)) {
-        return { kind: 'link', note: 'Alps: open the official map for this area.', url: 'https://www.avalanches.org/' };
-      }
-      return { kind: 'none', note: 'No avalanche report for this area.' };
+    const reg = await regionAt(lat, lng);
+    if (!reg) return { kind: 'none', note: 'No avalanche report for this area.' };
+    const b = await bulletinFor(reg);
+    const named = b && b.regions && b.regions.find((r) => r.regionID === reg.id);
+    const region = reg.name || (named && named.name) || await regionName(reg.id);
+    const level = levelOf(b);
+    if (!level) return { kind: 'none', region, note: 'No current bulletin for this area.' };
+    if (reg.svc === 'CH') {
+      return { kind: 'rating', level, levelName: LEVEL_NAMES[level], above: level, below: level, splitAt: null, problems: [], text: '',
+        regionId: reg.id, svc: reg.svc, region, highlight: 'Open the SLF bulletin for the slopes and heights affected', url: SLF, source: 'SLF bulletin' };
     }
-    const data = await romanianBulletin();
-    const b = data && data.bulletins.find((x) => x.regions.some((r) => r.regionID === reg.id));
-    if (!b) return { kind: 'none', region: reg.name, note: 'No current bulletin for this area.' };
 
-    const level = Math.max(0, ...(b.dangerRatings || []).map((r) => LEVELS[r.mainValue] || 0));
+    const metres = (v) => (/^\d+$/.test(v || '') ? +v : null);
+    const place = (e) => (e.lowerBound ? (metres(e.lowerBound) ? `Above ${e.lowerBound} m` : 'Above the treeline')
+      : e.upperBound ? (metres(e.upperBound) ? `Below ${e.upperBound} m` : 'Below the treeline') : 'All heights');
     const problems = (b.avalancheProblems || []).map((p) => {
       const e = p.elevation || {};
       return {
@@ -153,32 +220,39 @@ window.Conditions = (() => {
         name: (PROBLEMS[p.problemType] || p.problemType.replace(/_/g, ' ')).replace(/^./, (x) => x.toUpperCase()),
         level: LEVELS[p.dangerRatingValue] || 0,
         aspects: p.aspects || [],
-        elevation: e,
-        where: e.lowerBound ? `Above ${e.lowerBound} m` : e.upperBound ? `Below ${e.upperBound} m` : 'All heights',
+        elevation: e, where: place(e),
         size: p.avalancheSize, frequency: p.frequency, stability: p.snowpackStability
       };
     }).sort((x, y) => y.level - x.level);
 
     // Danger above and below the height the forecasters split at, if they did.
-    const split = (problems.find((p) => p.elevation.lowerBound) || problems.find((p) => p.elevation.upperBound) || {}).elevation;
-    const splitAt = split && (split.lowerBound || split.upperBound);
-    const lvl = (f) => Math.max(0, ...problems.filter(f).map((p) => p.level));
-    const above = splitAt ? Math.max(lvl((p) => !p.elevation.upperBound), 0) || level : level;
-    const below = splitAt ? lvl((p) => !p.elevation.lowerBound) : level;
+    const max = (list) => Math.max(0, ...list.map((r) => LEVELS[r.mainValue] || 0));
+    const rs = b.dangerRatings || [], hi = rs.filter((r) => r.elevation && r.elevation.lowerBound), lo = rs.filter((r) => r.elevation && r.elevation.upperBound);
+    let splitAt = null, above = level, below = level;
+    if (hi.length && lo.length) {
+      splitAt = metres(hi[0].elevation.lowerBound);
+      if (splitAt) { above = max(hi); below = max(lo); }
+    } else {
+      const split = (problems.find((p) => p.elevation.lowerBound) || problems.find((p) => p.elevation.upperBound) || {}).elevation;
+      splitAt = split && metres(split.lowerBound || split.upperBound);
+      const lvl = (f) => Math.max(0, ...problems.filter(f).map((p) => p.level));
+      if (splitAt) { above = lvl((p) => !p.elevation.upperBound) || level; below = lvl((p) => !p.elevation.lowerBound); }
+    }
 
-    const clean = (t) => (t && t.replace(/\s+/g, ' ').trim().length > 3 ? t.trim() : '');
+    const clean = (t) => { const x = (t || '').replace(/<[^>]+>/g, ' '); return x.replace(/\s+/g, ' ').trim().length > 3 ? x.trim() : ''; };
     const text = [b.avalancheActivity && b.avalancheActivity.comment, b.snowpackStructure && b.snowpackStructure.comment,
       b.weatherForecast && b.weatherForecast.comment].map(clean).filter(Boolean).join('\n\n');
     const tend = (b.tendency || [])[0];
-    const hl = b.avalancheActivity && b.avalancheActivity.highlights;
+    const from = (b.source && b.source.provider) || {};
     return {
-      kind: 'rating', level, levelName: LEVEL_NAMES[level] || 'No rating',
+      kind: 'rating', level, levelName: LEVEL_NAMES[level],
       above, below, splitAt, problems, text,
-      tendency: tend && tend.tendencyType, regionId: reg.id,
-      region: reg.name,
+      tendency: tend && tend.tendencyType, regionId: reg.id, svc: reg.svc,
+      region,
       until: b.validTime && new Date(b.validTime.endTime),
-      highlight: hl && hl.length > 2 ? hl : '',
-      url: (b.source && b.source.provider && b.source.provider.website) || 'https://www.meteoromania.ro/'
+      highlight: clean(b.avalancheActivity && b.avalancheActivity.highlights),
+      url: from.website || (reg.svc === 'RO' ? 'https://www.meteoromania.ro/' : 'https://www.avalanches.org/'),
+      source: reg.svc === 'RO' ? 'Meteo Romania bulletin (PDF)' : `${from.name || 'Official'} bulletin`
     };
   }
 
@@ -209,6 +283,22 @@ window.Conditions = (() => {
     return { hours, days, elevation: j.elevation, now: j.current_weather ? j.current_weather.time : null };
   }
 
+  // When to turn back: two hours before dark, or sooner when the forecast turns bad first.
+  // hours: [{ time, gust, temp, code, snow }], set and from: Date. Gives { at, why }.
+  function turnBack({ hours, set, from, ski }) {
+    let at = new Date(set - 2 * 3600e3);
+    for (const h of hours) {
+      const t = new Date(h.time), now = new Date(Math.max(t, from));
+      if (+t + 3600e3 <= +from) continue;
+      if (t >= at) break;
+      if (h.code >= 95) return { at: new Date(Math.max(from, t - 3600e3)), why: 'thunderstorms are forecast' };
+      if (h.gust >= 60) return { at: now, why: `gusts reach ${Math.round(h.gust)} km/h` };
+      if (ski && h.temp >= 2 && h.code <= 2 && t.getHours() >= 10) return { at: now, why: 'the snow turns wet in the sun' };
+      if ((h.snow || 0) >= 2) return { at: now, why: 'heavy snowfall starts' };
+    }
+    return { at, why: 'two hours before dark' };
+  }
+
   // The same place asked again within 10 minutes reuses the answer already in memory.
   const memo = (fn) => { const m = new Map(); return (lat, lng) => {
     const k = `${lat.toFixed(3)},${lng.toFixed(3)}`, hit = m.get(k);
@@ -217,5 +307,5 @@ window.Conditions = (() => {
     if (m.size > 30) m.delete(m.keys().next().value);
     return p;
   }; };
-  return { weather: memo(weather), avalanche, detail: memo(detail), wxWord, LEVEL_NAMES };
+  return { weather: memo(weather), avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
 })();

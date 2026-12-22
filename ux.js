@@ -109,12 +109,13 @@
     return pts.filter((_, i) => keep[i]);
   }
   const r5 = (v) => Math.round(v * 1e5) / 1e5;
+  window.TuraPack = { pack, unpack, thin };
   async function build(tol) {
     const get = (k) => JSON.parse(localStorage.getItem(k) || '[]');
     const d = {
       s: get(KEYS.s).map((x) => ({ ...x, lat: r5(x.lat), lng: r5(x.lng) })),
       r: get(KEYS.r).map((x) => ({ id: x.id, name: x.name, saved: true, pts: thin(x.pts, tol).map((p) => [r5(p[0]), r5(p[1])]), ...(x.backFrom ? { backFrom: null } : {}) })),
-      t: get(KEYS.t).map((x) => ({ ...x, photos: [] }))
+      t: get(KEYS.t).map((x) => ({ ...x, photos: [], ...(x.track ? { track: thin(x.track, tol) } : {}) }))
     };
     return { d, code: await pack(d) };
   }
