@@ -6,6 +6,7 @@
   const KEY = 'tura.lang';
   const RO = {
     // verdict and folding sections
+    'No signal: showing the saved Topo map': 'Fără semnal: se afișează harta Topo salvată', 'The avalanche report is out of date': 'Buletinul de avalanșe nu mai este actual', 'The saved forecast is too old for a verdict.': 'Prognoza salvată e prea veche pentru o evaluare.',
     'Choose open cards': 'Alege cardurile deschise', 'Open cards': 'Carduri deschise', 'Open all': 'Deschide toate', 'Close all': 'Închide toate',
     'The ones you switch on are already open on every spot. You can still tap any card to open or close it.': 'Cele pornite sunt deja deschise la fiecare loc. Poți oricând apăsa pe un card ca să-l deschizi sau să-l închizi.',
     'The signs are for tomorrow.': 'Semnele sunt pentru mâine.', 'Best day': 'Cea mai bună zi', 'Good day': 'Zi bună', 'Be careful': 'Atenție', 'Avoid': 'De evitat', 'Checking conditions…': 'Verific condițiile…', 'Light wind': 'Vânt slab', 'Some wind': 'Vânt moderat', 'light wind': 'vânt slab',

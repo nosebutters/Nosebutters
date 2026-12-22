@@ -46,7 +46,7 @@
     const { ov, box } = overlay();
     box.append(el('h3', '', 'Your tour'), el('p', 'muted small tourName', t.name));
     const wait = el('p', 'muted', 'Getting sunset and forecast…'); box.append(wait);
-    const [w, a] = await Promise.all([Conditions.weather(t.at.lat, t.at.lng).catch(() => null), Conditions.avalanche(t.at.lat, t.at.lng).catch(() => null)]);
+    const [w, a] = await Promise.all([Conditions.weather(t.at.lat, t.at.lng).catch(() => T.kept(t.at).w || null), Conditions.avalanche(t.at.lat, t.at.lng).catch(() => T.kept(t.at).a || null)]);
     if (!ov.isConnected) return;
     wait.remove();
 

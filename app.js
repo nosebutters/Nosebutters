@@ -49,6 +49,31 @@
   let onIds = (saved && Array.isArray(saved.over)) ? saved.over.filter((k) => overlays[k]) : ['trails'];
   bases[baseId].layer.addTo(map);
 
+  // Mapy tiles may not be stored, so without a signal the Topo map (kept on the phone) stands in for it.
+  let standIn = false;
+  function useStandIn(on) {
+    if (on === standIn || baseId !== 'mapy') return;
+    standIn = on;
+    map.removeLayer(bases[on ? 'mapy' : 'topo'].layer); bases[on ? 'topo' : 'mapy'].layer.addTo(map);
+    applyOverlays(); syncLogo();
+    if (on) toast('No signal: showing the saved Topo map');
+  }
+  if (bases.mapy) {
+    let fails = 0;
+    bases.mapy.layer.on('tileload', () => { fails = 0; });
+    bases.mapy.layer.on('tileerror', () => { if (++fails >= 6) { fails = 0; useStandIn(true); } }); // a signal in name only
+    const retry = () => {
+      if (!standIn) return;
+      const c = map.project(map.getCenter(), 12).divideBy(256).floor(), i = new Image();
+      i.onload = () => useStandIn(false);
+      i.src = `${L.Util.template(bases.mapy.layer._url, { z: 12, x: c.x, y: c.y })}&t=${Date.now()}`;
+    };
+    window.addEventListener('offline', () => useStandIn(true));
+    window.addEventListener('online', retry);
+    setInterval(retry, 60e3);
+    setTimeout(() => { if (!navigator.onLine) useStandIn(true); }, 0);
+  }
+
   // Mapy.com asks for its logo on the map whenever its tiles are shown.
   const mapyLogo = L.control({ position: 'bottomleft' });
   mapyLogo.onAdd = () => {
@@ -57,7 +82,7 @@
     const img = L.DomUtil.create('img', '', a); img.src = 'https://api.mapy.com/img/api/logo.svg'; img.alt = 'Mapy.com';
     return a;
   };
-  const syncLogo = () => { if (baseId === 'mapy') mapyLogo.addTo(map); else mapyLogo.remove(); };
+  const syncLogo = () => { if (baseId === 'mapy' && !standIn) mapyLogo.addTo(map); else mapyLogo.remove(); };
   syncLogo();
 
   const rememberView = () => {
@@ -104,7 +129,7 @@
       const sw = document.createElement('i'); const t = document.createElement('span'); t.textContent = b.name;
       btn.append(sw, t);
       btn.onclick = () => {
-        map.removeLayer(bases[baseId].layer); baseId = k; bases[k].layer.addTo(map);
+        map.removeLayer(bases[standIn ? 'topo' : baseId].layer); standIn = false; baseId = k; bases[k].layer.addTo(map);
         applyOverlays(); syncLogo(); rememberView(); drawPanel();
       };
       row.append(btn);
@@ -280,7 +305,7 @@
     strip.textContent = '';
     const oldSf = $('wxSnowFc'); if (oldSf) oldSf.remove();
     if (w.snowNext) { const sf = snowGlance(w.snowNext, 'card'); sf.id = 'wxSnowFc'; strip.parentNode.insertBefore(sf, strip); }
-    w.hours.forEach((h, k) => {
+    Conditions.ahead(w).forEach((h, k) => {
       const box = el('div', 'hr');
       box.append(el('span', 't', k === 0 ? 'Now' : h.time.slice(11, 13)), ico(Icons.weather(h.code, h.isDay), 'i'), el('b', null, `${r0(h.temp)}°`));
       if (h.snow >= 0.1) box.append(el('span', 'p sn', `${h.snow.toFixed(1)} cm`));
@@ -496,9 +521,9 @@
   const lastAll = () => { try { return JSON.parse(localStorage.getItem(LAST) || '{}'); } catch { return {}; } };
   function remember(spot, part, data) {
     const all = lastAll(), k = lastKey(spot);
-    all[k] = { ...(all[k] || {}), [part]: data, at: Date.now() };
+    all[k] = { at: Date.now(), ...(all[k] || {}), [part]: data, ...(part === 'w' ? { at: data.at } : {}) };
     const keys = Object.keys(all).sort((a, b) => all[b].at - all[a].at);
-    keys.slice(40).forEach((x) => delete all[x]);
+    keys.slice(60).forEach((x) => delete all[x]);
     try { localStorage.setItem(LAST, JSON.stringify(all)); } catch { /* full */ }
   }
   const ago = (t) => { const m = Math.round((Date.now() - t) / 60e3); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
@@ -528,13 +553,13 @@
     if (old && Date.now() - old.at < 3 * 86400e3) {
       try {
         if (old.w) { renderWeather(old.w, spot); setUpdated(old.at, true); window.Tura.lastW = { spot, w: old.w }; document.dispatchEvent(new CustomEvent('tura:weather', { detail: { spot, w: old.w } })); }
-        if (old.a) { if (old.a.until) old.a.until = new Date(old.a.until); renderAvalanche(old.a, spot); window.Tura.lastA = { spot, a: old.a }; }
+        if (old.a) { if (old.a.until) old.a.until = new Date(old.a.until); renderAvalanche(old.a, spot); window.Tura.lastA = { spot, a: old.a }; document.dispatchEvent(new CustomEvent('tura:avalanche', { detail: { spot, a: old.a } })); }
       } catch (e) { console.error(e); }
     }
     Conditions.weather(spot.lat, spot.lng).then((w) => {
       remember(spot, 'w', w);
       if (current !== spot) return;
-      gotW = true; renderWeather(w, spot); setUpdated(Date.now());
+      gotW = true; renderWeather(w, spot); setUpdated(w.at, Date.now() - w.at > 90 * 60e3);
       window.Tura.lastW = { spot, w }; document.dispatchEvent(new CustomEvent('tura:weather', { detail: { spot, w } }));
     }).catch(() => {
       if (current !== spot || gotW) return;
@@ -628,10 +653,17 @@
     const out = {};
     try {
       (await Conditions.weatherFor(list)).forEach((w, k) => { out[list[k].id] = { w }; });
-    } catch { /* offline: names only */ }
+    } catch { /* offline: the last known answers below */ }
     await Promise.all(list.map(async (s) => {
       try { const a = await Conditions.avalanche(s.lat, s.lng); (out[s.id] = out[s.id] || {}).avy = a; } catch { /* none */ }
     }));
+    // Keep every answer, so all saved places have their conditions on the mountain without a signal.
+    const old = lastAll();
+    list.forEach((s) => {
+      const o = out[s.id] = out[s.id] || {}, was = old[lastKey(s)] || {};
+      if (o.w) remember(s, 'w', o.w); else if (was.w && Date.now() - was.at < 3 * 864e5) o.w = was.w;
+      if (o.avy) remember(s, 'a', o.avy); else if (was.a) o.avy = was.a;
+    });
     return out;
   }
 
@@ -990,8 +1022,10 @@
       document.dispatchEvent(new CustomEvent('tura:mode', { detail: m }));
     },
     spots: () => spots, current: () => current, drawSaved, setSpots: (v) => { spots = v; persist(); drawSaved(); },
-    base: () => ({ id: baseId, layer: bases[baseId].layer }), bases: () => bases,
+    base: () => { const id = standIn ? 'topo' : baseId; return { id, layer: bases[id].layer }; }, bases: () => bases,
     layerPanel: panel, listConditions, fillNow, resizable, me: placeMe,
+    // Last answers kept on the device for a place: { w, a, at } or nothing.
+    kept: (s) => { const k = lastAll()[lastKey(s)]; return k && Date.now() - k.at < 3 * 864e5 ? k : {}; },
     // A link to send to someone: it opens in the language the app is in now.
     link: (hash) => `${location.origin}${location.pathname}?lang=${window.TuraLang && TuraLang.on() ? 'ro' : 'en'}#${hash}`
   };

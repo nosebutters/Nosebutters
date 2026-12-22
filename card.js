@@ -16,7 +16,7 @@
   // =====================================================================
   // Daylight hours left today, or tomorrow's once today is nearly over.
   function dayHours(w) {
-    const hrs = w.hours || []; if (!hrs.length) return null;
+    const hrs = Conditions.ahead(w); if (!hrs.length) return null;
     const today = hrs[0].time.slice(0, 10);
     const light = (d) => hrs.filter((h) => h.isDay && h.time.slice(0, 10) === d);
     let list = light(today), when = 'Today';
@@ -35,6 +35,7 @@
     const level = a && a.kind === 'rating' ? a.level : 0;
     if (level >= 4) add(3, `${a.levelName} avalanche danger (${level})`);
     else if (level === 3) add(2, 'Considerable avalanche danger (3)');
+    if (level && a.until && Date.now() - new Date(a.until) > 12 * 3600e3) add(2, 'The avalanche report is out of date');
     const gust = max('gust');
     if (gust >= 80) add(3, `Storm gusts up to ${Math.round(gust)} km/h`);
     else if (gust >= 50) add(2, `Strong gusts up to ${Math.round(gust)} km/h`);
@@ -94,7 +95,7 @@
     const out = [];
     if (a && a.level && before && before !== a.level) out.push(`avalanche danger ${a.level > before ? 'up' : 'down'} from ${before} to ${a.level}`);
     if (w.snow24 >= 1) out.push(`${Math.round(w.snow24)} cm new snow`);
-    if (w.yesterday) {
+    if (w.yesterday && Date.now() - w.at < 6 * 3600e3) {
       const dw = w.wind - w.yesterday.wind, dt = w.temp - w.yesterday.temp;
       if (Math.abs(dw) >= 10) out.push(dw > 0 ? 'windier' : 'less wind');
       if (Math.abs(dt) >= 4) out.push(`${Math.abs(Math.round(dt))}° ${dt > 0 ? 'warmer' : 'colder'}`);
@@ -128,7 +129,7 @@
     box.textContent = '';
     box.className = 'glance';
     const v = w && a ? verdict(w, a, T.mode()) : null;
-    if (!v) { box.append(el('p', 'muted small', 'Checking conditions…')); return; }
+    if (!v) { box.append(el('p', 'muted small', w && a ? 'The saved forecast is too old for a verdict.' : 'Checking conditions…')); return; }
     box.classList.add(v.kind);
     const head = el('div', 'gTop'), txt = el('div');
     const t = el('div', 'gT'); t.append(el('b', '', LOOK[v.kind][0]), el('small', '', v.when));

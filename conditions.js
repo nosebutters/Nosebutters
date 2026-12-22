@@ -70,8 +70,12 @@ window.Conditions = (() => {
     // The same hour yesterday, to say what changed.
     const y = cur >= 24 ? { temp: H.temperature_2m[cur - 24], wind: H.wind_speed_10m[cur - 24] } : null;
 
+    // When this was fetched: offline, the last saved answer comes back and must not pass for a fresh one.
+    const off = j.utc_offset_seconds ?? -new Date().getTimezoneOffset() * 60;
+    const fetched = Math.min(Date.now(), Date.parse(`${j.current.time}Z`) - off * 1000);
+
     return {
-      yesterday: y, code: j.current.weather_code, isDay: j.current.is_day, hours, sun, sunNext, cloudBase,
+      at: fetched, off, yesterday: y, code: j.current.weather_code, isDay: j.current.is_day, hours, sun, sunNext, cloudBase,
       elevation: j.elevation,
       snowDepth: at('snow_depth'), visibility: at('visibility'),
       // Snow usually falls down to roughly 300 m below the freezing level.
@@ -85,6 +89,12 @@ window.Conditions = (() => {
       word: wxWord(j.current.weather_code),
       snow24, snowNext, frz, days
     };
+  }
+
+  // The forecast hours that are still to come, for an answer that may have been saved a while ago.
+  function ahead(w) {
+    const now = new Date(Date.now() + (w.off ?? -new Date().getTimezoneOffset() * 60) * 1000).toISOString().slice(0, 13);
+    return (w.hours || []).filter((h) => h.time.slice(0, 13) >= now);
   }
 
   // ---------- avalanche ----------
@@ -312,5 +322,5 @@ window.Conditions = (() => {
     if (m.size > 30) m.delete(m.keys().next().value);
     return p;
   }; };
-  return { weather: memo(weather), weatherFor, avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
+  return { weather: memo(weather), weatherFor, ahead, avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
 })();
