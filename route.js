@@ -20,7 +20,10 @@
   let editing = false;  // clicks on the map add points
   let steepSegs = [];   // [{col, pts}] for the 3D view
   let samples = [];     // [{lat,lng,d,ele,slope}]
-  const line = L.polyline([], { color: '#0f2a44', weight: 4, opacity: .85 }).addTo(map);
+  // Bright with a white edge, so it stands out on dark forest, snow and the paper-like maps alike.
+  const edge = L.polyline([], { color: '#fff', weight: 9, opacity: .95, interactive: false }).addTo(map);
+  const line = L.polyline([], { color: '#00A8F0', weight: 5, opacity: 1 }).addTo(map);
+  const setLine = (pts) => { edge.setLatLngs(pts); line.setLatLngs(pts); };
   const steep = L.layerGroup().addTo(map);
   const dots = L.layerGroup().addTo(map);
   const savedLines = L.layerGroup().addTo(map);
@@ -113,7 +116,7 @@
   async function recalc() {
     const seq = ++calcSeq;
     const pts = route ? route.pts : [];
-    line.setLatLngs(pts);
+    setLine(pts);
     dots.clearLayers();
     // While editing, every point is a handle: drag it to move it, right-click it to remove it.
     // (Long trail-following routes only get a handle on the points you clicked.)
@@ -122,7 +125,7 @@
       marks.forEach((i) => {
         const end = i === 0 || i === pts.length - 1;
         const m = L.marker(pts[i], { draggable: true, icon: L.divIcon({ className: '', html: `<div class="rdot${end ? ' end' : ''}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(dots);
-        m.on('drag', () => { const ll = m.getLatLng(); pts[i] = [ll.lat, ll.lng]; line.setLatLngs(pts); });
+        m.on('drag', () => { const ll = m.getLatLng(); pts[i] = [ll.lat, ll.lng]; setLine(pts); });
         m.on('dragend', () => { route.ele = null; recalc(); });
         m.on('contextmenu', (e) => { L.DomEvent.stop(e); pts.splice(i, 1); route.steps = null; route.ele = null; recalc(); });
         m.on('click', (e) => L.DomEvent.stop(e));
@@ -156,7 +159,7 @@
     });
     // Steep stretches on the map.
     let runPts = [], runCol = null;
-    const flush = () => { if (runPts.length > 1) { L.polyline(runPts, { color: runCol, weight: 7, opacity: .95 }).addTo(steep); steepSegs.push({ col: runCol, pts: runPts }); } runPts = []; };
+    const flush = () => { if (runPts.length > 1) { L.polyline(runPts, { color: runCol, weight: 5.5, opacity: 1 }).addTo(steep); steepSegs.push({ col: runCol, pts: runPts }); } runPts = []; };
     samples.forEach((p) => {
       const c = bandColor(p.slope);
       if (c !== runCol) { if (runPts.length) runPts.push([p.lat, p.lng]); flush(); runCol = c; }
@@ -452,7 +455,7 @@
     route.name = route.name.trim() || `Route ${new Date().toLocaleDateString()}`;
     route.saved = true;
     routes = routes.filter((r) => r.id !== route.id).concat([{ id: route.id, name: route.name, pts: route.pts, ele: route.ele, saved: true, ...(route.backFrom ? { backFrom: route.backFrom } : {}), ...((routes.find((r) => r.id === route.id) || {}).fav ? { fav: true } : {}) }]);
-    saveRoutes(); toast('Route saved'); drawBar(); drawSavedLines();
+    saveRoutes(); toast('Route saved'); drawBar(); drawSavedLines(); giveName(routes.find((r) => r.id === route.id));
   }
   function deleteRoute() {
     const gone = routes.find((x) => x.id === route.id);
@@ -465,9 +468,44 @@
     route = { ...r, pts: r.pts.map((p) => [...p]) };
     editing = false; T.busy = false;
     T.closeSheet(); $('list').hidden = true; T.fold(true);
-    map.fitBounds(L.latLngBounds(route.pts), { padding: [40, 40] });
+    recalc(); drawSavedLines(); frame(true);
     document.dispatchEvent(new CustomEvent('tura:routeopen'));
-    recalc(); drawSavedLines();
+    giveName(r);
+  }
+  // The part of the map that is not under a panel or buttons, as space to keep free on each side.
+  function room() {
+    const m = map.getContainer().getBoundingClientRect(), b = bar.hidden ? null : bar.getBoundingClientRect(), wide = innerWidth >= 1024;
+    const side = { left: 36, top: 84, right: wide ? 140 : 64, bottom: 48 };
+    if (!b || !b.height) return side;
+    const above = { ...side, bottom: Math.max(48, m.bottom - b.top + 24) }, beside = { ...side, left: b.right - m.left + 36 };
+    const fits = (s) => Math.min(m.width - s.left - s.right, 1.6 * (m.height - s.top - s.bottom));
+    return wide && fits(beside) > fits(above) ? beside : above;
+  }
+  // Keep the open route in that part, also while its panel is still growing, until the map is moved by hand.
+  let framing = 0;
+  function frame(now) {
+    if (!route || route.pts.length < 2 || (!now && Date.now() > framing)) return; if (now) framing = Date.now() + 5000;
+    const s = room(), m = map.getSize(); if (m.x - s.left - s.right < 60 || m.y - s.top - s.bottom < 60) return;
+    if (T.is3d && T.is3d()) { if (!now) document.dispatchEvent(new CustomEvent('tura:routeframe')); return; }
+    map.fitBounds(L.latLngBounds(route.pts), { paddingTopLeft: [s.left, s.top], paddingBottomRight: [s.right, s.bottom], maxZoom: 16, animate: false });
+  }
+  ['pointerdown', 'wheel'].forEach((n) => window.addEventListener(n, () => { framing = 0; }, { capture: true, passive: true }));
+  let again = 0; const reframe = () => { clearTimeout(again); again = setTimeout(() => frame(), 120); };
+  new ResizeObserver(reframe).observe(bar); map.on('resize', reframe);
+
+  // A route without a name of its own is called after the peak or hut at its highest point, or where it ends.
+  const DATED = /^Route \d+[\/.\- ]+\d+[\/.\- ]+\d+\.?$/;
+  async function giveName(r) {
+    if (!window.TuraPlaces || !r.saved || !DATED.test(r.name) || r.pts.length < 2) return;
+    let top = null; if (r.ele && r.ele.length === r.pts.length) { let i = 0; r.ele.forEach((e, k) => { if (e > r.ele[i]) i = k; }); top = r.pts[i]; }
+    else { const t = await topOf(r).catch(() => null); if (t && t.lat != null) top = [t.lat, t.lng]; }
+    const end = r.pts[r.pts.length - 1], mine = (p) => { const s = T.spots().map((x) => [dist(p, [x.lat, x.lng]), x.name]).filter((x) => x[0] < 400 && x[1]).sort((a, b) => a[0] - b[0])[0]; return s && s[1]; };
+    let name = null;
+    for (const p of [top, end, r.pts[0]].filter(Boolean)) { name = mine(p) || await TuraPlaces.near(p[0], p[1], 700); if (name) break; }
+    const now = routes.find((x) => x.id === r.id); if (!name || !now || !DATED.test(now.name)) return; // renamed or deleted meanwhile
+    let full = name, n = 2; while (routes.some((x) => x.id !== r.id && x.name === full)) full = `${name} ${n++}`;
+    now.name = full; saveRoutes(); drawSavedLines(); if (!$('list').hidden) T.openList();
+    if (route && route.id === r.id) { route.name = full; const box = body.querySelector('.rname'); if (box) { if (document.activeElement !== box) box.value = full; } else drawBar(); }
   }
 
   function addPoint(lat, lng) {
@@ -552,7 +590,8 @@
     savedLines.clearLayers();
     routes.forEach((r) => {
       if (route && route.id === r.id) return;
-      const pl = L.polyline(r.pts, { color: '#1E7FD6', weight: 3, opacity: .7, dashArray: '6 6' }).addTo(savedLines);
+      const pl = L.polyline(r.pts, { color: '#00A8F0', weight: 3.5, opacity: 1, dashArray: '7 7' });
+      L.polyline(r.pts, { color: '#fff', weight: 6, opacity: .7, interactive: false }).addTo(savedLines); pl.addTo(savedLines);
       pl.on('click', (e) => { L.DomEvent.stop(e); openRoute(r); });
       pl.bindTooltip(r.name, { sticky: true });
     });
@@ -627,7 +666,7 @@
   rb.onclick = (e) => { e.stopPropagation(); if (route && editing) return; newRoute(); };
   $('mapCtl').prepend(rb);
 
-  window.TuraRoute = { inCard, minimise: () => { if (route && !editing) { mini = true; drawBar(); } }, show: () => { if (route) { mini = false; drawBar(); } }, reload: () => { routes = JSON.parse(localStorage.getItem(STORE) || '[]'); drawSavedLines(); }, open: openRoute, newRoute, addPoint, importGpx: () => file.click(), routes: () => routes,
+  window.TuraRoute = { inCard, room, minimise: () => { if (route && !editing) { mini = true; drawBar(); } }, show: () => { if (route) { mini = false; drawBar(); } }, reload: () => { routes = JSON.parse(localStorage.getItem(STORE) || '[]'); drawSavedLines(); }, open: openRoute, newRoute, addPoint, importGpx: () => file.click(), routes: () => routes,
     stats: () => { const s = stats(); return s && s.hasEle ? { ...s, top: samples.reduce((a, b) => (b.ele > a.ele ? b : a)) } : s; },
     state: () => ({ route, editing, steep: steepSegs }) };
 })();

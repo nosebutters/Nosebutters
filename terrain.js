@@ -14,7 +14,7 @@
     if (on.includes('snow')) {
       box.push(chips([['#4FB0FF', 'Snow seen in the last 3 days'], ['#A9DBFF', '4–7 days ago']]), el('small', '', 'No colour: no snow, or clouds in the way. Rough, about 400 m.'));
     }
-    if (on.includes('slope')) box.push(chips([['#f5e400', '30°'], ['#ff9900', '35°'], ['#ff2d2d', '40°'], ['#a020f0', '45°+']]));
+    if (on.includes('slope')) box.push(chips([['#FAD600', '30°'], ['#FF8C00', '35°'], ['#F02828', '40°'], ['#9628E6', '45°+']]));
     if (on.includes('aspect')) box.push(chips([['#2563EB', 'North'], ['#16A34A', 'East'], ['#F57C00', 'South'], ['#9333EA', 'West']]));
     if (on.includes('today')) {
       const c = T.center(); let r = null, bad = false;

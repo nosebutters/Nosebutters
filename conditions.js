@@ -375,5 +375,12 @@ window.Conditions = (() => {
     if (m.size > 30) m.delete(m.keys().next().value);
     return p;
   }; };
-  return { weather: memo(weather), weatherFor, ahead, regionAt, avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
+  // What falls in one hour, in one unit for each kind: snow always in cm, rain in mm. Next to nothing counts as nothing.
+  function fall(code, snow, water) {
+    const snowy = [71, 73, 75, 77, 85, 86].includes(code) || (snow || 0) >= 0.1, cm = Math.max(snow || 0, snowy ? (water || 0) * 0.7 : 0); // 1 mm of water is about 0.7 cm of snow, as in the forecast itself
+    if (snowy) return cm >= 0.15 ? { snow: true, text: `${cm.toFixed(1)} cm` } : null;
+    return (water || 0) >= 0.15 ? { snow: false, text: `${water.toFixed(1)} mm` } : null;
+  }
+
+  return { fall, weather: memo(weather), weatherFor, ahead, regionAt, avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
 })();

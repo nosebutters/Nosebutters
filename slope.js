@@ -1,10 +1,10 @@
-/* Layers worked out in the browser from open terrain-height tiles (about 30 m detail in the mountains):
+/* Layers worked out in the browser from open terrain-height tiles (about 30 m detail, finer in the Alps):
    steepness, which way slopes face, and the steep slopes named in today's avalanche report.
    Plus snow seen by satellite, put together from the last week of NASA pictures. */
 window.TuraTerrain = (() => {
   'use strict';
-  const SRC = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
-  const CREDIT = 'Terrain from <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>';
+  const SRC = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp', S = 512;
+  const CREDIT = 'Terrain <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a>';
   const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
   const loadImg = (src) => new Promise((ok, no) => {
@@ -12,44 +12,58 @@ window.TuraTerrain = (() => {
   });
   const canvas = (w = 256) => { const c = document.createElement('canvas'); c.width = c.height = w; return c; };
 
-  // Heights of one tile, shared by the layers and the tap. Only the latest ones are kept.
+  // Heights of one tile with their rise to the east and to the south, shared by the layers and the tap. Only the latest ones are kept.
   const grids = new Map();
   function heights(z, x, y) {
     const k = `${z}/${x}/${y}`;
     let g = grids.get(k);
     if (g) { grids.delete(k); grids.set(k, g); return g; }
     g = loadImg(L.Util.template(SRC, { z, x, y })).then((img) => {
-      const ctx = canvas().getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
-      const d = ctx.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536);
+      const ctx = canvas(S).getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0, S, S);
+      const d = ctx.getImageData(0, 0, S, S).data, h = new Float32Array(S * S), dx = new Float32Array(S * S), dy = new Float32Array(S * S), px = pixel(z, y);
       for (let i = 0; i < h.length; i++) h[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
-      return h;
+      for (let j = 0, i = 0; j < S; j++) {
+        const up = j ? -S : 0, dn = j < S - 1 ? S : 0, ry = S / ((dn - up) * px);
+        for (let c = 0; c < S; c++, i++) { const lf = c ? 1 : 0, rt = c < S - 1 ? 1 : 0; dx[i] = (h[i + rt] - h[i - lf]) / ((rt + lf) * px); dy[i] = (h[i + dn] - h[i + up]) * ry; }
+      }
+      return { h, dx, dy, z };
     });
     grids.set(k, g); g.catch(() => grids.delete(k));
-    if (grids.size > 60) grids.delete(grids.keys().next().value);
+    if (grids.size > 14) grids.delete(grids.keys().next().value);
     return g;
   }
-  // Ground size of one pixel, in metres.
-  const pixel = (z, y) => 40075016.686 * Math.cos(Math.atan(Math.sinh(Math.PI - 2 * Math.PI * (y + 0.5) / 2 ** z))) / 2 ** (z + 8);
+  // Ground size of one height point, in metres.
+  const pixel = (z, y) => 40075016.686 * Math.cos(Math.atan(Math.sinh(Math.PI - 2 * Math.PI * (y + 0.5) / 2 ** z))) / 2 ** z / S;
+  // Finer heights exist for the Alps, but not for Romania.
+  const finest = (lng) => (lng < 17 ? 13 : 12);
+  // The heights under a square of the map: x, y and size in tiles of zoom z. Gives the tile and where in it the square starts.
+  async function under(z, x, y) {
+    let s = Math.min(z, finest(x / 2 ** z * 360 - 180));
+    for (;;) { const f = 2 ** (z - s), tx = Math.floor(x / f), ty = Math.floor(y / f); try { return { g: await heights(s, tx, ty), ox: (x / f - tx) * S, oy: (y / f - ty) * S, f }; } catch (e) { if (s-- <= 12) throw e; } }
+  }
+  // The value between the points.
+  function at(g, x, y) {
+    x = x < 0 ? 0 : x > S - 1.001 ? S - 1.001 : x; y = y < 0 ? 0 : y > S - 1.001 ? S - 1.001 : y;
+    const i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * S + i;
+    return (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + S] * (1 - u) + g[k + S + 1] * u) * v;
+  }
   // Compass direction (0 = north) a slope faces, from its rise to the east and to the south.
   const facing = (dx, dy) => (Math.atan2(-dx, dy) * 180 / Math.PI + 360) % 360;
   const dirOf = (deg) => DIRS[Math.round(deg / 45) % 8];
 
-  // A layer that colours each pixel: paint(coords) gives, possibly later, a function (steepness², dx, dy, height, x, y) => [r, g, b] or nothing.
+  // A layer that colours each pixel: paint(coords) gives, possibly later, a function (steepness², dx, dy, height, x, y) => [r, g, b, strength] or nothing.
   const TerrainLayer = L.GridLayer.extend({
-    options: { minZoom: 11, maxNativeZoom: 14, maxZoom: 18, opacity: 0.55, tileSize: 256, attribution: CREDIT },
+    options: { minZoom: 11, maxNativeZoom: 15, maxZoom: 18, opacity: 0.5, tileSize: 256, attribution: CREDIT },
     initialize(paint, opts) { this._paint = paint; L.GridLayer.prototype.initialize.call(this, opts); },
     createTile(coords, done) {
       const c = canvas();
-      Promise.all([heights(coords.z, coords.x, coords.y), this._paint(coords)]).then(([h, colour]) => {
-        const px = pixel(coords.z, coords.y), ctx = c.getContext('2d'), out = ctx.createImageData(256, 256), o = out.data;
-        for (let y = 0; y < 256; y++) {
-          const up = y ? y - 1 : 0, dn = y < 255 ? y + 1 : 255, ry = 1 / ((dn - up) * px);
-          for (let x = 0; x < 256; x++) {
-            const lf = x ? x - 1 : 0, rt = x < 255 ? x + 1 : 255;
-            const dx = (h[y * 256 + rt] - h[y * 256 + lf]) / ((rt - lf) * px), dy = (h[dn * 256 + x] - h[up * 256 + x]) * ry;
-            const col = colour(dx * dx + dy * dy, dx, dy, h[y * 256 + x], x, y);
-            if (col) { const k = (y * 256 + x) * 4; o[k] = col[0]; o[k + 1] = col[1]; o[k + 2] = col[2]; o[k + 3] = 255; }
-          }
+      // 256 pixels at zoom z are half a height tile at zoom z - 1.
+      Promise.all([under(coords.z - 1, coords.x / 2, coords.y / 2), this._paint(coords)]).then(([{ g, ox, oy, f }, colour]) => {
+        const ctx = c.getContext('2d'), out = ctx.createImageData(256, 256), o = out.data;
+        for (let y = 0, k = 0; y < 256; y++) for (let x = 0; x < 256; x++, k += 4) {
+          const px = ox + (x + 0.5) / f - 0.5, py = oy + (y + 0.5) / f - 0.5, dx = at(g.dx, px, py), dy = at(g.dy, px, py);
+          const col = colour(dx * dx + dy * dy, dx, dy, at(g.h, px, py), x, y);
+          if (col) { o[k] = col[0]; o[k + 1] = col[1]; o[k + 2] = col[2]; o[k + 3] = col[3] === undefined ? 255 : col[3]; }
         }
         ctx.putImageData(out, 0, 0); done(null, c);
       }).catch((e) => done(e, c));
@@ -60,9 +74,16 @@ window.TuraTerrain = (() => {
   // ---------- steepness: yellow 30–35°, orange 35–40°, red 40–45°, purple over 45° ----------
   // Limits as rise over run, squared, so no square root or arctangent is needed for each pixel.
   const sq = (deg) => Math.tan(deg * Math.PI / 180) ** 2;
-  const BANDS = [[45, [160, 32, 240]], [40, [255, 45, 45]], [35, [255, 153, 0]], [30, [245, 228, 0]]].map(([deg, c]) => [sq(deg), c]);
-  const S30 = sq(30), S8 = sq(8);
-  const slope = new TerrainLayer(() => (s) => { if (s < S30) return null; return BANDS[s >= BANDS[0][0] ? 0 : s >= BANDS[1][0] ? 1 : s >= BANDS[2][0] ? 2 : 3][1]; });
+  const S30 = sq(30), S8 = sq(8), EDGE = sq(28.5);
+  // Soft edges. Each colour is already full at its limit, so nothing looks less steep than it is.
+  const soft = (s) => Math.round(255 * (s - EDGE) / (S30 - EDGE));
+  const BANDS = [[30, [250, 214, 0]], [35, [255, 140, 0]], [40, [240, 40, 40]], [45, [150, 40, 230]]].map(([deg, c]) => [sq(deg), c, sq(deg - 1.2)]);
+  const slope = new TerrainLayer(() => (s) => {
+    if (s < EDGE) return null; if (s < S30) return [...BANDS[0][1], soft(s)];
+    let i = 3; while (s < BANDS[i][0]) i--;
+    const n = BANDS[i + 1]; if (!n || s < n[2]) return BANDS[i][1];
+    const t = (s - n[2]) / (n[0] - n[2]); return BANDS[i][1].map((v, k) => v + (n[1][k] - v) * t);
+  });
 
   // ---------- slope direction: blue north, green east, orange south, purple west, blended in between ----------
   const FOUR = [[37, 99, 235], [22, 163, 74], [245, 124, 0], [147, 51, 234]];
@@ -96,19 +117,17 @@ window.TuraTerrain = (() => {
     }
     const at = await Promise.all(jobs);
     return (s, dx, dy, h, x, y) => {
-      if (s < S30) return null;
+      if (s < EDGE) return null; const full = s >= S30 ? 255 : soft(s);
       const list = at[((y / size) | 0) * n + ((x / size) | 0)]; let d = -1;
-      for (const r of list) if (h >= r.lo && h <= r.hi) { if (d < 0) d = Math.round(facing(dx, dy) / 45) % 8; if (r.on[d]) return NAMED; }
-      return OTHER;
+      for (const r of list) if (h >= r.lo && h <= r.hi) { if (d < 0) d = Math.round(facing(dx, dy) / 45) % 8; if (r.on[d]) return [...NAMED, full]; }
+      return [...OTHER, full];
     };
-  }, { opacity: 0.6 });
+  }, { opacity: 0.55 });
 
   // ---------- one point: height, steepness, facing ----------
   async function pointAt(lat, lng) {
-    const z = 14, p = L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lng), z), gx = Math.floor(p.x), gy = Math.floor(p.y), step = 2;
-    const h = async (x, y) => (await heights(z, x >> 8, y >> 8))[(y & 255) * 256 + (x & 255)];
-    const [mid, w, e, n, s] = await Promise.all([h(gx, gy), h(gx - step, gy), h(gx + step, gy), h(gx, gy - step), h(gx, gy + step)]);
-    const m = 2 * step * pixel(z, gy >> 8), dx = (e - w) / m, dy = (s - n) / m, deg = Math.atan(Math.hypot(dx, dy)) * 180 / Math.PI;
+    const z = 14, p = L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lng), z), { g, ox, oy } = await under(z, p.x / 256, p.y / 256);
+    const px = ox - 0.5, py = oy - 0.5, mid = at(g.h, px, py), dx = at(g.dx, px, py), dy = at(g.dy, px, py), deg = Math.atan(Math.hypot(dx, dy)) * 180 / Math.PI;
     const face = facing(dx, dy);
     return { height: Math.round(mid), deg: Math.round(deg), face, dir: deg < 5 ? null : dirOf(face) };
   }

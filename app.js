@@ -48,6 +48,7 @@
   const map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0, scrollWheelZoom: false }) // the wheel is in smoothmap.js
     // Default view: Romanian Carpathians.
     .setView(saved ? [saved.lat, saved.lng] : [45.6, 24.9], saved ? saved.z : 7);
+  map.attributionControl.setPrefix(false); // the credits line stays short: only the sources of the map
   const COLOURS = ['slope', 'aspect', 'today']; // they colour the same slopes, so one at a time
   let baseId = (saved && bases[saved.base]) ? saved.base : (bases.mapy ? 'mapy' : 'topo');
   // Switch to the Mapy map once, the first time a key is available.
@@ -115,17 +116,23 @@
   // Layers panel
   const panel = document.createElement('div');
   panel.id = 'layerPanel'; panel.hidden = true;
+  // Little pictures of each map: the same piece of the Făgăraș (Bâlea), asked for once the panel is opened.
+  const sample = (b) => { const l = b.layer instanceof L.TileLayer ? b.layer : b.layer.getLayers()[0]; return L.Util.template(l._url, { s: 'a', z: 12, x: 2328, y: 1463 }); };
+  const GROUPS = [['Trails', ['trails', 'ski']], ['Avalanche', ['slope', 'today', 'aspect', 'reports'], 'Slope colours show one at a time.'], ['Snow and terrain', ['snow', 'shade']]];
+  const slots = {}; ['offline', 'settings'].forEach((k) => { const d = document.createElement('div'), h = document.createElement('span'); d.className = 'ovGroup'; h.className = 'lbl'; h.textContent = k === 'offline' ? 'Offline' : 'Settings'; d.append(h); slots[k] = d; });
+  let seen = false;
   function drawPanel() {
     panel.textContent = '';
     const px = document.createElement('button'); px.type = 'button'; px.className = 'panelX'; px.textContent = '×'; px.title = 'Close'; px.setAttribute('aria-label', 'Close layers');
     px.onclick = () => { panel.hidden = true; };
-    panel.append(px);
+    const top = document.createElement('div'); top.className = 'lpHead'; panel.append(top);
     const h1 = document.createElement('span'); h1.className = 'lbl'; h1.textContent = 'Map';
     const row = document.createElement('div'); row.className = 'baseRow';
     Object.entries(bases).forEach(([k, b]) => {
       const btn = document.createElement('button'); btn.type = 'button';
       btn.className = 'baseBtn ' + k + (k === baseId ? ' on' : '');
       const sw = document.createElement('i'); const t = document.createElement('span'); t.textContent = b.name;
+      if (seen) sw.style.backgroundImage = `url("${sample(b)}")`; if (k === 'mapy') { btn.title = '© Seznam.cz a.s. and others'; if (seen) { const im = document.createElement('img'); im.src = 'https://api.mapy.com/img/api/logo.svg'; im.alt = ''; sw.append(im); } }
       btn.append(sw, t);
       btn.onclick = () => {
         map.removeLayer(bases[standIn ? 'topo' : baseId].layer); standIn = false; baseId = k; bases[k].layer.addTo(map);
@@ -133,26 +140,30 @@
       };
       row.append(btn);
     });
-    const h2 = document.createElement('span'); h2.className = 'lbl'; h2.textContent = 'Show on top';
-    panel.append(h1, row, h2);
-    Object.entries(overlays).forEach(([k, o]) => {
-      const lab = document.createElement('label'); lab.className = 'ovRow';
-      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = onIds.includes(k);
-      cb.onchange = () => {
-        onIds = onIds.filter((x) => x !== k && !(cb.checked && COLOURS.includes(k) && COLOURS.includes(x)));
-        if (cb.checked) onIds.push(k);
-        applyOverlays(); rememberView(); drawPanel();
-        if (COLOURS.includes(k) && cb.checked && Tura.zoom() < 12) { if (Tura.is3d()) Tura.goTo(Tura.center(), 12.2); else map.setZoom(12); toast('Zoomed in to show slopes'); }
-      };
-      const t = document.createElement('span'); t.textContent = o.name;
-      lab.append(t, cb);
-      panel.append(lab);
+    top.append(h1, px); panel.append(row);
+    GROUPS.forEach(([title, keys, hint]) => {
+      const box = document.createElement('div'); box.className = 'ovGroup'; const h = document.createElement('span'); h.className = 'lbl'; h.textContent = title; box.append(h);
+      keys.forEach((k) => {
+        const o = overlays[k], lab = document.createElement('label'); lab.className = 'ovRow';
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'switch'; cb.checked = onIds.includes(k);
+        cb.onchange = () => {
+          onIds = onIds.filter((x) => x !== k && !(cb.checked && COLOURS.includes(k) && COLOURS.includes(x)));
+          if (cb.checked) onIds.push(k);
+          applyOverlays(); rememberView(); drawPanel();
+          if (COLOURS.includes(k) && cb.checked && Tura.zoom() < 12) { if (Tura.is3d()) Tura.goTo(Tura.center(), 12.2); else map.setZoom(12); toast('Zoomed in to show slopes'); }
+        };
+        const sw = document.createElement('i'); sw.className = `ovDot d-${k}`; const t = document.createElement('span'); t.textContent = o.name;
+        lab.append(sw, t, cb); box.append(lab);
+      });
+      if (hint) { const p = document.createElement('small'); p.textContent = hint; box.append(p); }
+      panel.append(box);
     });
+    panel.append(slots.offline, slots.settings);
   }
   drawPanel();
   document.body.append(panel);
   $('layerBtn').textContent = 'Layers';
-  $('layerBtn').onclick = (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; };
+  $('layerBtn').onclick = (e) => { e.stopPropagation(); if (!seen) { seen = true; drawPanel(); } panel.hidden = !panel.hidden; if (!panel.hidden) panel.scrollTop = 0; };
   map.on('click movestart', () => { panel.hidden = true; });
   // Click anywhere outside the panel, or press Esc, to close it.
   document.addEventListener('pointerdown', (e) => { if (!panel.hidden && !panel.contains(e.target) && !$('layerBtn').contains(e.target)) panel.hidden = true; });
@@ -308,8 +319,7 @@
     Conditions.ahead(w).forEach((h, k) => {
       const box = el('div', 'hr');
       box.append(el('span', 't', k === 0 ? 'Now' : h.time.slice(11, 13)), ico(Icons.weather(h.code, h.isDay), 'i'), el('b', null, `${r0(h.temp)}°`));
-      if (h.snow >= 0.1) box.append(el('span', 'p sn', `${h.snow.toFixed(1)} cm`));
-      else if (h.rain >= 0.1) box.append(el('span', [71, 73, 75, 77, 85, 86].includes(h.code) ? 'p sn' : 'p', `${h.rain.toFixed(1)} mm`));
+      const f = Conditions.fall(h.code, h.snow, h.rain); if (f) box.append(el('span', f.snow ? 'p sn' : 'p', f.text));
       strip.append(box);
     });
 
@@ -666,7 +676,7 @@
       TuraCard.sign(row.sign, TuraCard.verdict(w, avy || { kind: 'error' }, mode));
     }
     if (avy && avy.level) row.right.append(sq(avy.level));
-    if (w) row.left.append(snowGlance(w.snowNext, 'inList'));
+    if (w && w.snowNext.d6 >= 0.5) row.left.append(snowGlance(w.snowNext, 'inList')); // no line at all when nothing is coming
   }
 
   // ---------- order of the Saved lists ----------
@@ -1055,7 +1065,7 @@
     },
     spots: () => spots, current: () => current, drawSaved, setSpots: (v) => { spots = v; persist(); drawSaved(); },
     base: () => { const id = standIn ? 'topo' : baseId; return { id, layer: bases[id].layer }; }, bases: () => bases,
-    layerPanel: panel, listConditions, fillNow, resizable, me: placeMe,
+    layerPanel: panel, layerSlots: slots, listConditions, fillNow, resizable, me: placeMe,
     // Last answers kept on the device for a place: { w, a, at } or nothing.
     kept: (s) => { const k = lastAll()[lastKey(s)]; return k && Date.now() - k.at < 3 * 864e5 ? k : {}; },
     // A link to send to someone: it opens in the language the app is in now.

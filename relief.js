@@ -13,7 +13,7 @@ window.TuraRelief = (() => {
   const crew = []; let seq = 0; const waiting = new Map();
   function ask(job) {
     if (!crew.length) for (let i = 0; i < (lite ? 2 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 2))); i++) {
-      const w = new Worker('relief-worker.js?v=84'); w.load = 0;
+      const w = new Worker('relief-worker.js?v=85'); w.load = 0;
       w.onmessage = ({ data }) => { const p = waiting.get(data.id); w.load--; waiting.delete(data.id); if (p) data.err ? p.no(new Error(data.err)) : p.ok(data.im); };
       crew.push(w);
     }
@@ -120,7 +120,7 @@ window.TuraRelief = (() => {
   const TRAIL = { red: '#D7263D', blue: '#1E5FD0', yellow: '#E0A800', green: '#2E9E4F', orange: '#F08A00', black: '#222', purple: '#8B3FD1', brown: '#8A5A2B' };
   async function cell(cx, cy) {
     const k = `${cx},${cy}`; if (cells.has(k)) return cells.get(k);
-    const url = `https://tura.local/osm3d/2/${k}`, store = await caches.open('tura-data-v1').catch(() => null), hit = store && await store.match(url);
+    const url = `https://tura.local/osm3d/3/${k}`, store = await caches.open('tura-data-v1').catch(() => null), hit = store && await store.match(url);
     let j = hit && await hit.json(), fresh = j && Date.now() - j.at < 14 * 864e5;
     if (!fresh) try {
       const bb = `${(cy * CH).toFixed(3)},${(cx * CW).toFixed(3)},${((cy + 1) * CH).toFixed(3)},${((cx + 1) * CW).toFixed(3)}`;
@@ -131,13 +131,16 @@ window.TuraRelief = (() => {
     cells.set(k, j.f); return j.f;
   }
   function shape(els) {
-    const colour = new Map(), lines = [], names = [], r5 = (v) => Math.round(v * 1e5) / 1e5;
-    els.filter((e) => e.type === 'relation').forEach((r) => { const c = TRAIL[((r.tags || {})['osmc:symbol'] || '').split(':')[0]] || TRAIL[(r.tags || {}).colour] || '#8B3FD1'; (r.members || []).forEach((m) => { if (m.type === 'way' && !(colour.has(m.ref) && c === '#8B3FD1')) colour.set(m.ref, c); }); });
+    const colour = new Map(), marks = new Map(), lines = [], names = [], r5 = (v) => Math.round(v * 1e5) / 1e5;
+    els.filter((e) => e.type === 'relation').forEach((r) => { const c = TRAIL[((r.tags || {})['osmc:symbol'] || '').split(':')[0]] || TRAIL[(r.tags || {}).colour] || '#8B3FD1'; (r.members || []).forEach((m) => { if (m.type === 'way' && !(colour.has(m.ref) && c === '#8B3FD1')) colour.set(m.ref, c); });
+      // The painted marking, such as a red triangle, for the signs on the flat map.
+      const paint = ((r.tags || {})['osmc:symbol'] || '').split(':').slice(2, 4).find((x) => /^(red|blue|yellow|green|orange|black|purple|brown)_(stripe|triangle|cross|dot|circle|bar)$/.test(x));
+      if (paint) (r.members || []).forEach((m) => { if (m.type === 'way') { const s = marks.get(m.ref) || []; if (s.length < 2 && !s.includes(paint)) s.push(paint); marks.set(m.ref, s); } }); });
     els.forEach((e) => {
       const t = e.tags || {};
       if (e.type === 'way' && e.geometry) {
         const g = e.geometry.filter(Boolean).map((p) => [r5(p.lon), r5(p.lat)]); if (g.length < 2) return;
-        const add = (k, c) => lines.push({ type: 'Feature', properties: { t: k, c, n: t.name || t['piste:name'] || '' }, geometry: { type: 'LineString', coordinates: g } });
+        const add = (k, c) => lines.push({ type: 'Feature', properties: { t: k, c, n: t.name || t['piste:name'] || '', ...(k === 'trail' && marks.has(e.id) ? { m: marks.get(e.id).join(',') } : {}) }, geometry: { type: 'LineString', coordinates: g } });
         if (t.aerialway) add('lift', '#1b2430'); else if (t['piste:type'] === 'skitour') add('tour', '#D6249F');
         else if (t['piste:type']) add('piste', t['piste:type'] === 'nordic' ? '#0E9488' : PISTE[t['piste:difficulty']] || '#1E6FD6'); else if (colour.has(e.id)) add('trail', colour.get(e.id));
       } else if (t.name && (t.natural === 'peak' || t.tourism)) {
@@ -303,5 +306,5 @@ window.TuraRelief = (() => {
     drawPanel(); logo();
   }
   function detach() { stopPlay(); endFly(); gl = null; ui = {}; document.body.style.setProperty('--look', '0px'); }
-  return { style, attach, detach, fineHere, lite, sunAt, fly };
+  return { cell, CW, CH, style, attach, detach, fineHere, lite, sunAt, fly };
 })();

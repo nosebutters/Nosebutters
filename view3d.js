@@ -41,20 +41,20 @@
       if (gl.getSource(id)) return gl.getSource(id).setData(d);
       gl.addSource(id, { type: 'geojson', data: d });
       const round = { 'line-cap': 'round', 'line-join': 'round' };
-      if (id === 'r3saved') gl.addLayer({ id, type: 'line', source: id, layout: round, paint: { 'line-color': '#1E7FD6', 'line-width': 3, 'line-dasharray': [2, 2] } });
-      if (id === 'r3cur') gl.addLayer({ id, type: 'line', source: id, layout: round, paint: { 'line-color': '#0f2a44', 'line-width': 4 } });
-      if (id === 'r3steep') gl.addLayer({ id, type: 'line', source: id, layout: round, paint: { 'line-color': ['get', 'col'], 'line-width': 7 } });
+      if (id === 'r3saved') gl.addLayer({ id, type: 'line', source: id, layout: round, paint: { 'line-color': '#00A8F0', 'line-width': 3, 'line-dasharray': [2, 2] } });
+      if (id === 'r3cur') { gl.addLayer({ id: 'r3edge', type: 'line', source: id, layout: round, paint: { 'line-color': '#fff', 'line-width': 9 } }); gl.addLayer({ id, type: 'line', source: id, layout: round, paint: { 'line-color': '#00A8F0', 'line-width': 5 } }); }
+      if (id === 'r3steep') gl.addLayer({ id, type: 'line', source: id, layout: round, paint: { 'line-color': ['get', 'col'], 'line-width': 5.5 } });
       if (id === 'r3pts') gl.addLayer({ id, type: 'circle', source: id, paint: { 'circle-radius': 5, 'circle-color': '#fff', 'circle-stroke-color': '#0f2a44', 'circle-stroke-width': 2 } });
     });
     gl.getCanvas().style.cursor = st.editing ? 'crosshair' : '';
   }
   document.addEventListener('tura:route', drawRoutes);
-  document.addEventListener('tura:routeopen', () => {
-    if (!gl) return;
+  ['tura:routeopen', 'tura:routeframe'].forEach((n) => document.addEventListener(n, () => {
+    if (!gl || !TuraRoute.state().route) return;
     const pts = TuraRoute.state().route.pts;
     const b = pts.reduce((bb, p) => bb.extend([p[1], p[0]]), new maplibregl.LngLatBounds([pts[0][1], pts[0][0]], [pts[0][1], pts[0][0]]));
-    gl.fitBounds(b, { padding: 80, pitch: 55, maxZoom: 14.5, duration: 800 });
-  });
+    gl.fitBounds(b, { padding: TuraRoute.room(), pitch: 55, maxZoom: 14.5, duration: 800 });
+  }));
 
   async function open(opts) {
     try { await load(); } catch { return toast('3D needs an internet connection'); }

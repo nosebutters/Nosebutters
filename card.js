@@ -136,11 +136,20 @@
     const v = w && a ? verdict(w, a, T.mode()) : null;
     if (!v) { box.append(el('p', 'muted small', w && a ? 'The saved forecast is too old for a verdict.' : 'Checking conditions…')); return; }
     box.classList.add(v.kind);
+    // The most serious danger from the list further down, unless the verdict already says the same.
+    const same = v.kind === 'good' ? /^(Avalanche danger|No avalanche)/ : /^(Avalanche danger|No avalanche|Strong gusts|Storm gusts|Thunderstorm|Heavy rain|Fog|Feels like|Snow on the ground)/;
+    const found = T.topDanger && T.topDanger.spot === cur ? T.topDanger.list.filter((d) => d[0] >= 1 && !same.test(d[1])).sort((x, y) => y[0] - x[0])[0] : null;
+    if (found && found[0] >= 3 && v.kind === 'good') { v.kind = 'careful'; box.classList.replace('good', 'careful'); }
     const head = el('div', 'gTop'), txt = el('div');
     const t = el('div', 'gT'); t.append(el('b', '', LOOK[v.kind][0]), el('small', '', v.when));
     txt.append(t, dotted(v.reasons.slice(0, 2)));
     head.append(ico(LOOK[v.kind][1], 'gI'), txt);
     box.append(head);
+    if (found) {
+      const r = line(Icons.line.warn ? Icons.line.warn() : Icons.warn(), el('b', '', found[1]), el('span', '', found[2]), el('span', 'gMore', 'All dangers ›')); r.classList.add('gDanger', `s${found[0]}`);
+      r.setAttribute('role', 'button'); r.tabIndex = 0; r.onclick = () => reveal('hikeBox'); r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reveal('hikeBox'); } };
+      box.append(r);
+    }
     const b = v.best;
     if (b.none) box.append(line(Icons.line.sun(), el('b', '', 'No good weather window'), dotted([v.when === 'Today' ? 'for the rest of today' : 'tomorrow'])));
     else box.append(line(Icons.line.sun(), el('b', '', b.all ? 'Same weather all day' : `Best weather ${b.from}:00–${b.to}:00`), dotted([Conditions.wxWord(b.code), b.gust >= 30 ? `gusts ${Math.round(b.gust)} km/h` : 'light wind'].filter(Boolean))));
@@ -164,6 +173,7 @@
   const onW = (det) => { w = det.w; if (!a && T.lastA && T.lastA.spot === det.spot) onA(T.lastA); draw(); };
   document.addEventListener('tura:weather', (e) => onW(e.detail));
   document.addEventListener('tura:avalanche', (e) => onA(e.detail));
+  document.addEventListener('tura:dangers', () => { if (cur) draw(); });
   document.addEventListener('tura:mode', () => { if (cur) draw(); });
 
   // =====================================================================

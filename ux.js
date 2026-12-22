@@ -77,10 +77,10 @@
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = on ? '#0d1b2a' : '#ffffff';
   };
   applyDark(localStorage.getItem(DARK) === '1');
-  const row = el('label', 'ovRow'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = localStorage.getItem(DARK) === '1';
+  const row = el('label', 'ovRow'); const cb = el('input', 'switch'); cb.type = 'checkbox'; cb.checked = localStorage.getItem(DARK) === '1';
   cb.onchange = () => { localStorage.setItem(DARK, cb.checked ? '1' : ''); applyDark(cb.checked); };
   row.append(el('span', '', 'Dark mode'), cb);
-  const add = () => { T.layerPanel.append(row); };
+  const add = () => { T.layerSlots.settings.append(row); };
   add();
   new MutationObserver(() => { if (!T.layerPanel.contains(row)) add(); }).observe(T.layerPanel, { childList: true });
 })();

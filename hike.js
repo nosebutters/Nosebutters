@@ -98,6 +98,7 @@
     const list = hike ? dangers(last.w, last.spot) : skiDangers(last.w, last.spot);
     // What other people reported nearby comes first.
     if (window.TuraReports) list.unshift(...TuraReports.near(last.spot.lat, last.spot.lng));
+    T.topDanger = { spot: last.spot, list }; document.dispatchEvent(new CustomEvent('tura:dangers'));
     if (!list.length) box.append(el('p', 'hikeOk', 'Nothing notable in the next 12 hours.'));
     list.forEach(([sev, title, text, note]) => {
       const r = el('div', `hikeRow s${sev}`); r.append(el('i', 'hikeDot'), el('b', '', title), el('span', '', text)); if (note) r.append(el('span', '', note)); box.append(r);

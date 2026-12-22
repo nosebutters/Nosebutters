@@ -114,8 +114,8 @@ window.WxDetail = (() => {
     box.append(head);
     data.hours.filter((h) => h.time.startsWith(d.date)).forEach((h) => {
       const row = el('div', 'hrow');
-      const pr = h.snow >= 0.1 ? `${h.snow.toFixed(1)} cm` : h.precip >= 0.1 ? `${h.precip.toFixed(1)} mm` : '–';
-      const prEl = el('span', h.snow >= 0.1 ? 'sn' : h.precip >= 0.1 ? 'rn' : 'muted', pr);
+      const f = Conditions.fall(h.code, h.snow, h.precip), pr = f ? f.text : '–';
+      const prEl = el('span', f ? (f.snow ? 'sn' : 'rn') : 'muted', pr);
       if (h.prob != null && h.prob >= 20) {
         if (pr === '–') prEl.textContent = '';
         prEl.append(el('small', null, ` ${h.prob}%`));

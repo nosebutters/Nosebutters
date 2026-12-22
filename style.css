@@ -924,7 +924,7 @@ body.dark .switch { background-color: #3a4f66; } body.dark .switch:checked { bac
 #layerPanel { max-height: calc(100dvh - 148px); overflow-y: auto; overscroll-behavior: contain; }
 #layerPanel .panelX { position: sticky; top: 0; float: right; margin: -8px -8px -24px 0; right: auto; z-index: 2; }
 @media (max-width: 1023px) { #layerPanel { bottom: calc(var(--bottom) + 12px); max-height: calc(100dvh - var(--bottom) - 24px); } #layerPanel .ovRow { min-height: 44px; } }
-#layerPanel .baseRow { margin-top: 14px; }
+#layerPanel .baseRow { margin-top: 6px; }
 /* ---------- danger reports ---------- */
 .repIcon { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; box-sizing: border-box; border: 2px solid #fff; box-shadow: 0 1px 5px rgba(15,42,68,.4); }
 .repIcon svg, .leaflet-pane .repIcon svg { width: 22px; height: 22px; display: block; fill: none; stroke: #fff; }
@@ -964,3 +964,45 @@ body.is3d .mapKey { bottom: calc(var(--bottom) + 12px + var(--look, 0px) + var(-
 /* The text under the time slider changes as you slide: every line keeps its own fixed place, so the panel never changes size. */
 .lookInfo { display: grid; justify-items: start; gap: 4px; } .lookInfo span { max-width: 100%; height: 18px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .look3d .lookTime { flex: none; width: 52px; min-width: 0; white-space: nowrap; }
+
+/* ---------- names of peaks and huts on the satellite picture ---------- */
+.pName { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); padding-bottom: 9px; white-space: nowrap; font: 700 12px/1.2 Inter, sans-serif; color: #0f2a44;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 1px 1px 1px #fff, -1px -1px 1px #fff, 1px -1px 1px #fff, -1px 1px 1px #fff; }
+.pName i { font-style: normal; font-weight: 500; font-size: 11px; } .pName.hut { color: #8F4A0F; }
+.pName::after { content: ""; position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%); width: 11px; height: 9px; background: #0f2a44; clip-path: polygon(50% 0, 100% 100%, 0 100%); filter: none; }
+.pName.hut::after { background: #B45F17; clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%); }
+
+/* ---------- layers panel: groups, real map pictures, switches ---------- */
+#layerPanel { width: min(320px, calc(100vw - 24px)); }
+.baseBtn i { position: relative; overflow: hidden; background-size: cover !important; background-position: center !important; }
+.baseBtn i img { position: absolute; left: 3px; bottom: 3px; height: 11px; width: auto; }
+.ovGroup { padding: 10px 0 6px; border-top: 1px solid var(--line); }
+#layerPanel .ovGroup > .lbl { margin: 0 0 2px; font-weight: 700; color: var(--ink); }
+.ovGroup .ovRow { border-top: 0; padding: 4px 0; gap: 10px; min-height: 38px; font-size: 14px; }
+.ovGroup .ovRow > span { flex: 1; min-width: 0; line-height: 1.25; } .ovGroup > small { display: block; color: var(--ink2); font-size: 11.5px; }
+#layerPanel .ovRow .switch { flex: none; width: 40px; height: 24px; } #layerPanel .ovRow .switch::after { width: 18px; height: 18px; } #layerPanel .ovRow .switch:checked::after { transform: translateX(16px); }
+.ovDot { width: 18px; height: 18px; border-radius: 6px; flex: none; background: var(--line); }
+.ovDot.d-trails { background: linear-gradient(135deg, transparent 38%, #D7263D 38% 62%, transparent 62%), #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.ovDot.d-ski { background: linear-gradient(135deg, transparent 38%, #1E6FD6 38% 62%, transparent 62%), #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.ovDot.d-slope { background: linear-gradient(90deg, #FAD600 0 25%, #FF8C00 25% 50%, #F02828 50% 75%, #9628E6 75%); } .ovDot.d-today { background: #E11D48; }
+.ovDot.d-aspect { background: conic-gradient(from -45deg, #2563EB 0 25%, #16A34A 25% 50%, #F57C00 50% 75%, #9333EA 75%); border-radius: 9px; } .ovDot.d-reports { background: #C8550A; border-radius: 9px; }
+.ovDot.d-snow { background: linear-gradient(135deg, #4FB0FF 50%, #A9DBFF 50%); } .ovDot.d-shade { background: linear-gradient(135deg, #d5dce3, #66788a); }
+@media (max-width: 1023px) { #layerPanel .ovGroup .ovRow { min-height: 42px; } }
+
+/* ---------- phone: three buttons with a name, the rest small, so more of the map shows ---------- */
+@media (max-width: 1023px) {
+  #mapCtl:not([hidden]) { display: grid; grid-template-columns: repeat(3, 40px); gap: 8px 6px; pointer-events: none; }
+  #mapCtl button { pointer-events: auto; grid-column: 1 / -1; justify-self: end; }
+  #mapCtl #btn3d, #mapCtl #locBtn, #mapCtl #modeBtn { grid-column: auto; grid-row: 1; justify-self: stretch; min-width: 0; width: 40px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  #mapCtl #btn3d { font-size: 13px; font-weight: 700; } #mapCtl #btn3d::before { display: none; }
+}
+
+/* ---------- the main danger in the top card ---------- */
+.gDanger { cursor: pointer; border-radius: 10px; } .gDanger .gMore { display: inline-block; margin-left: 6px; color: #1E7FD6 !important; font-weight: 600; white-space: nowrap; }
+.gDanger.s3 b { color: #C62828; } body.dark .gDanger.s3 b { color: #FF8A80; } .gDanger:focus-visible { outline: 2px solid #1E7FD6; outline-offset: 3px; }
+
+/* Saved rows: the snow line keeps clear of the weather on the right. */
+.snowFc.inList { gap: 10px; } .snowFc.inList .sfc { min-width: 38px; } .savedRow:has(.snowFc) .savedNow { align-self: flex-start; margin-top: 4px; }
+#layerPanel { padding-top: 0; } #layerPanel .lpHead { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; margin: 0 -16px; padding: 8px 10px 4px 16px; background: var(--paper); border-radius: 18px 18px 0 0; }
+#layerPanel .lpHead .lbl { margin: 0; font-weight: 700; color: var(--ink); } #layerPanel .lpHead .panelX { position: static; float: none; margin: 0; }
+.savedRow:has(.snowFc) .favBtn { align-self: flex-start; }

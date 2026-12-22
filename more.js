@@ -314,7 +314,7 @@
   }
   const off = btn('Save this area for offline', (e) => { e.stopPropagation(); T.layerPanel.hidden = true; saveOffline(); }, 'chip wide');
   const offNote = el('p', 'small muted', 'Keeps the map you see now (and closer zooms) on this device, for when there is no signal.');
-  const addOffline = () => { T.layerPanel.append(off, offNote); };
+  const addOffline = () => { T.layerSlots.offline.append(off, offNote); };
   addOffline();
   new MutationObserver(() => { if (!T.layerPanel.contains(off)) addOffline(); }).observe(T.layerPanel, { childList: true });
 
