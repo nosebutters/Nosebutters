@@ -628,7 +628,6 @@ body.dark .ghostBtn svg, body.dark .ghostBtn svg * { stroke: var(--ink); } body.
 .rmini small { color: var(--muted, #4a5e73); white-space: nowrap; }
 .rmini .rshow { margin-left: auto; font-weight: 600; color: #1E7FD6; white-space: nowrap; }
 @media (min-width: 1024px) { .routeBar.mini { max-width: 460px; } }
-#backSheet { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 20px; background: var(--ground); font-size: 20px; flex: none; color: var(--ink); cursor: pointer; }
 .rmini .si { width: 20px; height: 20px; flex: none; }
 .rmini .si svg { width: 20px; height: 20px; }
 /* Ski / Hike switch: two skis, or a boot print path */
@@ -856,3 +855,7 @@ body.recording #toast { top: calc(max(12px, env(safe-area-inset-top)) + 170px); 
 .switch:checked { background: #1E7FD6; } .switch:checked::after { transform: translateX(18px); }
 body.dark .switch { background-color: #3a4f66; } body.dark .switch:checked { background-color: #1E7FD6; }
 .pickActs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* back arrow: just the arrow, no button shape around it */
+#backSheet { width: 40px; height: 44px; margin: 0 -2px 0 -10px; padding: 0; border: 0; background: none; color: var(--ink); display: inline-grid; place-items: center; flex: none; cursor: pointer; }
+#backSheet svg { width: 32px; height: 32px; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
