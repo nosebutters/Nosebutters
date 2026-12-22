@@ -1,9 +1,9 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v79';
+const APP = 'tura-app-v80';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=79', 'app.js?v=79', 'conditions.js?v=79', 'config.js?v=79', 'icons.js?v=79', 'access.js?v=79', 'slope.js?v=79', 'wxdetail.js?v=79', 'smoothmap.js?v=79', 'route.js?v=79', 'alerts.js?v=79', 'more.js?v=79', 'view3d.js?v=79', 'relief.js?v=79', 'relief-worker.js?v=79', 'ux.js?v=79', 'vendor/qrcode.js', 'terrain.js?v=79', 'reports.js?v=79', 'hike.js?v=79', 'models.js?v=79', 'skiday.js?v=79', 'i18n.js?v=79', 'card.js?v=79', 'bulletin.js?v=79', 'tour.js?v=79', 'sync.js?v=79', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=79',
+const SHELL = ['./', 'index.html', 'style.css?v=80', 'app.js?v=80', 'conditions.js?v=80', 'config.js?v=80', 'icons.js?v=80', 'access.js?v=80', 'slope.js?v=80', 'wxdetail.js?v=80', 'smoothmap.js?v=80', 'route.js?v=80', 'alerts.js?v=80', 'more.js?v=80', 'view3d.js?v=80', 'relief.js?v=80', 'relief-worker.js?v=80', 'ux.js?v=80', 'vendor/qrcode.js', 'terrain.js?v=80', 'reports.js?v=80', 'hike.js?v=80', 'models.js?v=80', 'skiday.js?v=80', 'i18n.js?v=80', 'card.js?v=80', 'bulletin.js?v=80', 'tour.js?v=80', 'sync.js?v=80', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=80',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/favicon.svg?v=2'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod', 'tiles.mapterhorn.com'];
 const MAX_TILES = 6000;
@@ -32,10 +32,11 @@ self.addEventListener('fetch', (e) => {
   // Map tiles: use the saved copy if there is one, otherwise download and keep it.
   if (TILE_HOSTS.some((h) => (url.hostname + url.pathname).includes(h))) {
     e.respondWith(caches.open(TILES).then(async (c) => {
-      const hit = await c.match(e.request);
-      if (hit) return hit;
-      const res = await fetch(e.request);
-      if (res.ok || res.type === 'opaque') { c.put(e.request, res.clone()); if (++added % 200 === 0) trimTiles(); }
+      const hit = await c.match(e.request.url), open = e.request.mode === 'cors';
+      // The flat map used to keep sealed copies that the 3D view may not read, so those are fetched again.
+      if (hit && !(open && hit.type === 'opaque')) return hit;
+      const res = open ? await fetch(e.request) : await fetch(e.request.url, { mode: 'cors', credentials: 'omit' }).catch(() => fetch(e.request));
+      if (res.ok || res.type === 'opaque') { c.put(e.request.url, res.clone()); if (++added % 200 === 0) trimTiles(); }
       return res;
     }));
     return;
@@ -62,7 +63,7 @@ self.addEventListener('fetch', (e) => {
 
 // Background alerts (Android, installed app): avalanche level changes and fresh snow.
 self.window = self;
-try { importScripts('conditions.js?v=79', 'alerts.js?v=79'); } catch (e) { /* offline at install */ }
+try { importScripts('conditions.js?v=80', 'alerts.js?v=80'); } catch (e) { /* offline at install */ }
 self.addEventListener('periodicsync', (e) => {
   if (e.tag !== 'tura-alerts' || !self.TuraAlerts) return;
   e.waitUntil((async () => {

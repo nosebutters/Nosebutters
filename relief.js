@@ -13,7 +13,7 @@ window.TuraRelief = (() => {
   const crew = []; let seq = 0; const waiting = new Map();
   function ask(job) {
     if (!crew.length) for (let i = 0; i < (lite ? 2 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 2))); i++) {
-      const w = new Worker('relief-worker.js?v=79'); w.load = 0;
+      const w = new Worker('relief-worker.js?v=80'); w.load = 0;
       w.onmessage = ({ data }) => { const p = waiting.get(data.id); w.load--; waiting.delete(data.id); if (p) data.err ? p.no(new Error(data.err)) : p.ok(data.im); };
       crew.push(w);
     }
@@ -68,7 +68,7 @@ window.TuraRelief = (() => {
   const ov = (k) => T.overlayIds().includes(k);
   function style(fine) {
     protocols();
-    if (!set.look) set.look = T.base().id === 'satellite' ? 'satellite' : T.mode() === 'ski' && ![5, 6, 7, 8].includes(new Date().getMonth()) ? 'winter' : 'map';
+    if (!set.look) set.look = T.mode() === 'ski' && ![5, 6, 7, 8].includes(new Date().getMonth()) ? 'winter' : T.base().id === 'satellite' ? 'satellite' : 'map';
     if (set.min == null) { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), [a, b] = daylight(); set.min = m > a + 60 && m < b - 45 ? Math.round(m / 10) * 10 : 660; }
     const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
     const ras = (tiles, o) => ({ type: 'raster', tiles: [tiles], tileSize: 256, ...o });
