@@ -200,8 +200,8 @@
     list.forEach((m) => { if (m.type === 'characterData') roots.add(m.target.parentElement); else m.addedNodes.forEach((n) => roots.add(n.nodeType === 3 ? n.parentElement : n)); });
     roots.forEach((r) => r && r.isConnected && walk(r));
   });
-  function set(v) {
-    on = v; localStorage.setItem(KEY, v ? 'ro' : 'en'); document.documentElement.lang = v ? 'ro' : 'en';
+  function set(v, picked = true) {
+    on = v; if (picked) localStorage.setItem(KEY, v ? 'ro' : 'en'); document.documentElement.lang = v ? 'ro' : 'en';
     if (v) { walk(document.body); mo.observe(document.body, { childList: true, subtree: true, characterData: true }); }
     else location.reload();   // simplest way back to the original English
   }
@@ -214,6 +214,9 @@
   row.append(seg);
   const add = () => { T.layerPanel.append(row); paint(); };
   add(); new MutationObserver(() => { if (!T.layerPanel.contains(row)) add(); }).observe(T.layerPanel, { childList: true });
-  if (localStorage.getItem(KEY) === 'ro') set(true);
+  // Your own choice first, otherwise the language of the link that brought you here.
+  const own = localStorage.getItem(KEY);
+  if ((own || localStorage.getItem('tura.lang.link')) === 'ro') set(true, !!own);
+  paint();
   window.TuraLang = { set, on: () => on };
 })();

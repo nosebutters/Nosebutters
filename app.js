@@ -991,7 +991,9 @@
     },
     spots: () => spots, current: () => current, drawSaved, setSpots: (v) => { spots = v; persist(); drawSaved(); },
     base: () => ({ id: baseId, layer: bases[baseId].layer }), bases: () => bases,
-    layerPanel: panel, listConditions, fillNow, resizable, me: placeMe
+    layerPanel: panel, listConditions, fillNow, resizable, me: placeMe,
+    // A link to send to someone: it opens in the language the app is in now.
+    link: (hash) => `${location.origin}${location.pathname}?lang=${window.TuraLang && TuraLang.on() ? 'ro' : 'en'}#${hash}`
   };
 
   // ---------- share a spot ----------
@@ -999,12 +1001,15 @@
   $('shareSpot').onclick = async () => {
     if (!current) return;
     const name = $('spotName').value.trim() || 'Spot';
-    const url = `${location.origin}${location.pathname}#spot=${current.lat.toFixed(5)},${current.lng.toFixed(5)},${encodeURIComponent(name)}`;
+    const url = window.Tura.link(`spot=${current.lat.toFixed(5)},${current.lng.toFixed(5)},${encodeURIComponent(name)}`);
     try {
-      if (navigator.share) await navigator.share({ title: name, text: `${name} on Tura`, url });
+      if (navigator.share) await navigator.share({ title: name, text: TuraLang.on() ? `${name} pe Tura` : `${name} on Tura`, url });
       else { await navigator.clipboard.writeText(url); toast('Link copied'); }
     } catch { /* share cancelled */ }
   };
+  // A shared link says which language it was sent in. It is only used by people who haven't picked one themselves (i18n.js).
+  const said = new URLSearchParams(location.search).get('lang');
+  if (said === 'ro' || said === 'en') { localStorage.setItem('tura.lang.link', said); history.replaceState(null, '', location.pathname + location.hash); }
   // Open a shared link: #spot=lat,lng,name
   function openFromHash() {
     const m = location.hash.match(/^#spot=(-?[\d.]+),(-?[\d.]+)(?:,(.*))?$/);

@@ -103,14 +103,13 @@
     if (p.a && p.a.kind === 'rating') lines.push(R0 ? `Pericol de avalanșă: ${p.a.level} din 5` : `Avalanche danger: ${p.a.level} of 5`);
     lines.push('', R0 ? `Dacă nu dau niciun semn până la ${hm(call)}, sună la ${who}.` : `If you haven't heard from me by ${hm(call)}, call ${who}.`);
     lines.push('', R0 ? 'Harta:' : 'Map:');
-    const at = `${location.origin}${location.pathname}`;
-    let url = `${at}#spot=${p.at.lat.toFixed(5)},${p.at.lng.toFixed(5)},${encodeURIComponent(p.name)}`;
+    let url = T.link(`spot=${p.at.lat.toFixed(5)},${p.at.lng.toFixed(5)},${encodeURIComponent(p.name)}`);
     if (p.pts) {
       // The whole route in the link, simplified until it stays a reasonable length.
       try {
         for (const tol of [10, 25, 60, 150, 400]) {
           const code = await TuraPack.pack({ n: p.name, p: TuraPack.thin(p.pts, tol).map((x) => [+x[0].toFixed(5), +x[1].toFixed(5)]) });
-          url = `${at}#route=${code}`; if (code.length < 900) break;
+          url = T.link(`route=${code}`); if (code.length < 900) break;
         }
       } catch { /* very old browser: the highest point will do */ }
     }
