@@ -253,7 +253,7 @@
       + `<text x="30" y="27" text-anchor="middle" font-size="14" font-weight="700" stroke="none" fill="${DANGER_TEXT[up]}">${up}</text>`
       + `<text x="30" y="46.5" text-anchor="middle" font-size="12" font-weight="700" stroke="none" fill="${DANGER_TEXT[down]}">${down}</text></svg>`;
   };
-  const PROB_ICON = { new_snow: 'snow', wind_slab: 'wind', wet_snow: 'depth', persistent_weak_layers: 'snowLine', gliding_snow: 'depth', cornices: 'snowLine' };
+  const PROB_ICON = { new_snow: 'snow', wind_slab: 'wind', wet_snow: 'drop', persistent_weak_layers: 'snowLine', gliding_snow: 'depth', cornices: 'snowLine' };
 
   // Per-spot facts that the header line and summary are built from.
   let facts = {};
@@ -267,7 +267,6 @@
     ['wxHours', 'wxGrid', 'wxDays', 'avyChips', 'avyMeta', 'avyText', 'avyWhere', 'avyTrend'].forEach((id) => ($(id).textContent = ''));
     $('avySq').textContent = '–'; $('avySq').style.background = ''; $('avySq').style.color = '';
     $('avySq').classList.remove('pyr'); $('avyMeta').hidden = true;
-    $('avyRose').innerHTML = '';
     $('avyName').textContent = 'Loading…';
     $('avyMore').hidden = true; $('avyLink').hidden = true;
     $('wxGrid').innerHTML = '<p class="muted">Loading weather…</p>';
@@ -323,7 +322,7 @@
       stat(L.wind(), String(r0(w.wind)), `km/h ${w.windDir}`, w.gust >= 40 ? `Wind, gusts ${r0(w.gust)}` : 'Wind here'),
       hike ? stat(L.temp(w.feels), w.feels != null ? `${r0(w.feels)}°` : '–', '', 'Feels like') : stat(L.windUp(), w.wind3000 != null ? String(r0(w.wind3000)) : '–', 'km/h', 'Wind at ~3000 m'),
       stat(L.depth(), w.snowDepth != null ? String(r0(w.snowDepth * 100)) : '–', 'cm', 'Snow depth'),
-      hike ? stat(L.depth(), w.rainChance != null ? String(r0(w.rainChance)) : '–', '%', 'Rain or snow chance today') : stat(L.snow(), String(r0(w.snow24)), 'cm', 'New snow 24 h'),
+      hike ? stat(L.drop(), w.rainChance != null ? String(r0(w.rainChance)) : '–', '%', 'Rain or snow chance today') : stat(L.snow(), String(r0(w.snow24)), 'cm', 'New snow 24 h'),
       stat(L.freezing(), w.frz != null ? String(Math.round(w.frz / 50) * 50) : '–', 'm', 'Freezing level'),
       hike ? stat(L.sun(), w.uv != null ? String(r0(w.uv)) : '–', '', w.uv >= 6 ? 'UV index, high' : 'UV index') : stat(L.snowLine(), w.snowLine != null ? String(w.snowLine) : '–', 'm', 'Snow line ≈'),
       stat(L.cloud(), w.cloudBase != null ? String(w.cloudBase) : '–', 'm', 'Clouds from ≈'),
@@ -369,18 +368,12 @@
     s.style.color = DANGER_TEXT[a.level];
     $('avyName').textContent = `${a.levelName}`;
 
-    const top = a.problems.find((p) => p.level === a.level) || a.problems[0];
-    const asp = top && top.aspects.length && top.aspects.length < 8 ? top.aspects.join(', ') : 'all aspects';
-    $('avyWhere').textContent = top ? `${top.where} · ${asp}` : a.region;
-    if (top) $('avyRose').innerHTML = roseIn(top.aspects, col);
-
     // Danger by height, like the bulletin: a mountain split at the height,
     // each half in its danger colour, with an aligned row for each half.
     const split = a.splitAt && a.above !== a.below;
     const sqEl = $('avySq');
     sqEl.classList.toggle('pyr', !!split);
     if (split) { sqEl.innerHTML = pyramid(a.above, a.below); sqEl.style.background = ''; }
-    $('avyRose').hidden = true;
     $('avyWhere').textContent = a.region;
     const meta = $('avyMeta');
     meta.hidden = !split;
@@ -392,18 +385,15 @@
       });
     }
 
-    // One card per avalanche problem: icon, name, level, aspects rose,
-    // height, and stability / how often / size, each with an icon.
+    // One row per avalanche problem: rose, name, height and aspects, level, then snowpack / how often / size.
+    // Wide panels show it all on one line, phones put the three facts underneath (style.css).
     a.problems.forEach((p) => {
       const c = el('div', 'prob');
-      const head = el('div', 'ph');
-      head.append(ico(Icons.line[PROB_ICON[p.type] || 'snow'](), 'pi'), el('b', '', p.name), sq(p.level));
-      const body = el('div', 'pb');
       const rose = el('span', 'pr'); rose.innerHTML = roseIn(p.aspects, Icons.DANGER[p.level] || '#d5dee7');
       const where = el('div', 'pw');
       const asp = p.aspects.length && p.aspects.length < 8 ? p.aspects.join(' ') : 'All aspects';
-      where.append(el('b', '', p.where), el('small', '', asp));
-      body.append(rose, where);
+      const name = el('b'); name.append(ico(Icons.line[PROB_ICON[p.type] || 'snow'](), 'pi'), el('span', '', p.name));
+      where.append(name, el('span', '', p.where), el('small', '', asp));
       const facts3 = el('div', 'pf');
       [['stability', 'Snowpack', STAB[p.stability]], ['often', 'How often', FREQ[p.frequency]], ['size', 'Size', SIZE[p.size]]]
         .forEach(([icn, lab, val]) => {
@@ -412,8 +402,9 @@
           f.append(ico(Icons.line[icn](), 'fi'), el('span', '', lab), el('b', '', val));
           facts3.append(f);
         });
-      c.append(head, body);
+      c.append(rose, where);
       if (facts3.children.length) c.append(facts3);
+      c.append(sq(p.level));
       $('avyChips').append(c);
     });
 

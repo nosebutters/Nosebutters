@@ -21,7 +21,7 @@ window.Icons = (() => {
   const cloud = (fill = C.cloud, dy = 0) => `<path d="M7 ${19 + dy}h10.5a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6-1.2A4.6 4.6 0 0 0 7 ${19 + dy}z" fill="${fill}"/>`;
   const drops = (col) => `<g stroke="${col}" stroke-width="2.4" stroke-linecap="round"><line x1="8.2" y1="18.6" x2="6.6" y2="23"/><line x1="13" y1="18.6" x2="11.4" y2="23"/><line x1="17.8" y1="18.6" x2="16.2" y2="23"/></g>`;
   const star = (x, y, r = 2.4) => [0, 60, 120].map((d) => { const a = d * Math.PI / 180, c = (Math.sin(a) * r).toFixed(1), e = (Math.cos(a) * r).toFixed(1); return `<path d="M${x - c} ${y - e}L${x + +c} ${y + +e}"/>`; }).join('');
-  const flakes = () => `<g stroke="${C.snow}" stroke-width="1.4" stroke-linecap="round" fill="none">${star(6.8, 20.4)}${star(12.4, 21.2)}${star(18, 20.4)}</g>`;
+  const flakes = () => `<g stroke="${C.snow}" stroke-width="1.7" stroke-linecap="round" fill="none">${star(8, 20.6, 3)}${star(16.4, 20.6, 3)}</g>`;
 
   // Open-Meteo weather codes
   function weather(code, isDay = 1) {
@@ -81,8 +81,8 @@ window.Icons = (() => {
       const on = list.includes(d);
       s += `<path d="M${p(a0, 3)}L${p(a0, 10)}A10 10 0 0 1 ${p(a1, 10)}L${p(a1, 3)}A3 3 0 0 0 ${p(a0, 3)}z" fill="${on ? '#0f2a44' : '#fff'}" stroke="#0f2a44" stroke-width=".8"/>`;
     });
-    s += '<text x="12" y="1.6" font-size="3.2" font-weight="700" text-anchor="middle" fill="#0f2a44">N</text>';
-    return svg(s, '0 -1 24 25');
+    s += '<text x="12" y="0.6" font-size="5.6" font-weight="700" text-anchor="middle" fill="#0f2a44">N</text>';
+    return svg(s, '0 -4 24 27');
   }
 
   function elevation(e) {
@@ -129,6 +129,8 @@ window.Icons = (() => {
     snowLine: () => S('#1E7FD6', '<path d="M2 20 9 8l4 6 3-4 6 10z"/><path d="M1 13h22" stroke-dasharray="3 2"/>'),
     car: () => S('#2E9E5B', '<path d="M5 17H3v-5l2.5-6h13L21 12v5h-2"/><path d="M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 12h14"/>'),
     phone: () => S('#D64545', '<path d="M6.6 3h3l1.5 4.5-2 1.5a12 12 0 0 0 5.9 5.9l1.5-2L21 14.4v3c0 1.4-1.2 2.6-2.6 2.5C10.6 19.5 4.5 13.4 4 5.6 4 4.2 5.2 3 6.6 3z"/>'),
+    drop: () => S('#1E7FD6', '<path d="M12 3c4 4.8 6.5 7.8 6.5 11.3a6.5 6.5 0 0 1-13 0C5.5 10.8 8 7.8 12 3z"/>'),
+    trips: () => S('#A0622D', '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M8.5 15.5l2.5 2.3 4.5-4.6"/>'),
     hut: () => S('#A0622D', '<path d="M3 12 12 4l9 8"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M10 20v-5h4v5"/>'),
     parking: () => S('#1E7FD6', '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9.5 17V7h3.5a3 3 0 0 1 0 6H9.5"/>'),
     road: () => S('#E08A00', '<path d="M12 3 22 21H2z"/><path d="M12 10v5"/><path d="M12 18h.01"/>'),

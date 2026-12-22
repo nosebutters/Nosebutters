@@ -10,10 +10,10 @@
   const I = (col, body) => { const s = el('span', 'si'); s.innerHTML = `<svg viewBox="0 0 24 24"><g fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`; return s; };
   const IC = {
     snow: () => I('var(--snow, #17B1DE)', '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>'),
-    freeze: () => I('#6B5BD6', '<path d="M12 3a4 4 0 0 0 0 8 6 6 0 1 0 6 8"/><path d="M17 3v6M14 6h6"/>'),
+    freeze: () => I('#6B5BD6', '<path d="M20.5 14.6A8.8 8.8 0 1 1 9.4 3.5a7 7 0 0 0 11.1 11.1z"/>'),
     clock: () => I('#E08A00', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     wind: () => I('#0E9488', '<path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 14h15a3 3 0 1 1-3 3"/><path d="M3 19h7"/>'),
-    load: () => I('#D64545', '<path d="M2 20 10 7l4 6"/><path d="M14 13c3-1 6 0 8 2v5H2"/><path d="M3 5h6M6 9h4"/>'),
+    load: () => I('#D64545', '<path d="M2.5 21h19V10z"/><path d="M3 6.5h8a2.2 2.2 0 1 0-2.2-2.2"/><path d="M3 11.5h6"/>'),
     sun: () => I('#E08A00', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
     trend: () => I('#D64545', '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
     kit: () => I('#2E9E5B', '<path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="5" y="8" width="14" height="13" rx="3"/><path d="M9 13h6"/>'),

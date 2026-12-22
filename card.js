@@ -103,10 +103,12 @@
     return out;
   }
 
+  // Solid signs with a heavy mark, each with its own shape or colour, so they read at a glance when small.
+  const round = (col, mark) => `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${col}"/><path d="${mark}" fill="none" stroke="#fff" stroke-width="3"/></svg>`;
   const LOOK = {
-    good: ['Good day', S('#fff', '<path d="M6 12.5l4 4 8-9"/>')],
-    careful: ['Be careful', S('#fff', '<path d="M12 6v7M12 17.5v.1"/>')],
-    avoid: ['Avoid', S('#fff', '<path d="M7 7l10 10M17 7L7 17"/>')]
+    good: ['Good day', round('#2E9E5B', 'M6.8 12.6l3.6 3.6 6.8-7.6')],
+    careful: ['Be careful', '<svg viewBox="0 0 24 24"><path d="M12 3.2 21.8 20.4H2.2z" fill="#FFB020" stroke="#FFB020" stroke-width="3.4"/><path d="M12 8.6v5.4" stroke="#0f2a44" stroke-width="3"/><circle cx="12" cy="18.4" r="1.75" fill="#0f2a44" stroke="none"/></svg>'],
+    avoid: ['Avoid', round('#D64545', 'M8 8l8 8M16 8l-8 8')]
   };
   // The same verdict as a small round sign, for the rows of the Saved list.
   function sign(node, v) {
@@ -180,7 +182,7 @@
     ['bestDays', 'Best day', L.sun, () => [text('#bestDays .trend')]],
     ['access', 'Access', L.car, () => { const n = $('closures').children.length; return n ? [n === 1 ? '1 road closed' : `${n} roads closed`] : []; }],
     ['hikeBox', 'Dangers', L.road, () => { const n = $('hikeBox').querySelectorAll('.hikeRow:not(.bear)').length; return [n ? `${n} to know about` : 'Nothing notable']; }],
-    ['tripsBox', 'Trip log', L.hut, () => { const n = $('tripsBox').querySelectorAll('.trip').length; return n ? [n === 1 ? '1 trip' : `${n} trips`] : []; }],
+    ['tripsBox', 'Trip log', L.trips, () => { const n = $('tripsBox').querySelectorAll('.trip').length; return n ? [n === 1 ? '1 trip' : `${n} trips`] : []; }],
     ['notesBox', 'Your notes', L.pen, () => [$('spotNotes').value.trim().split('\n')[0]]]
   ].map(([id, title, icon, sum]) => {
     const sec = $(id), head = el('button', 'foldHead'); head.type = 'button';
