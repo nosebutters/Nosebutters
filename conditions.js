@@ -221,7 +221,7 @@ window.Conditions = (() => {
     const level = levelOf(b);
     if (!level) return { kind: 'none', region, note: 'No current bulletin for this area.' };
     if (reg.svc === 'CH') {
-      return { kind: 'rating', level, levelName: LEVEL_NAMES[level], above: level, below: level, splitAt: null, problems: [], text: '',
+      return { kind: 'rating', level, levelName: LEVEL_NAMES[level], above: level, below: level, splitAt: null, problems: [],
         regionId: reg.id, svc: reg.svc, region, highlight: 'Open the SLF bulletin for the slopes and heights affected', url: SLF, source: 'SLF bulletin' };
     }
 
@@ -236,7 +236,8 @@ window.Conditions = (() => {
         level: LEVELS[p.dangerRatingValue] || 0,
         aspects: p.aspects || [],
         elevation: e, where: place(e),
-        size: p.avalancheSize, frequency: p.frequency, stability: p.snowpackStability
+        size: p.avalancheSize, frequency: p.frequency, stability: p.snowpackStability,
+        slide: p.customData && p.customData.ALBINA && p.customData.ALBINA.avalancheType
       };
     }).sort((x, y) => y.level - x.level);
 
@@ -254,16 +255,33 @@ window.Conditions = (() => {
       if (splitAt) { above = lvl((p) => !p.elevation.upperBound) || level; below = lvl((p) => !p.elevation.lowerBound); }
     }
 
-    const clean = (t) => { const x = (t || '').replace(/<[^>]+>/g, ' '); return x.replace(/\s+/g, ' ').trim().length > 3 ? x.trim() : ''; };
-    const text = [b.avalancheActivity && b.avalancheActivity.comment, b.snowpackStructure && b.snowpackStructure.comment,
-      b.weatherForecast && b.weatherForecast.comment].map(clean).filter(Boolean).join('\n\n');
-    const tend = (b.tendency || [])[0];
+    // Plain text with one line per paragraph. Empty fields come as a lone "." from some services.
+    const clean = (t) => {
+      const x = (t || '').replace(/<(br|\/p)\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+      return x.length > 3 ? x : '';
+    };
+    const said = (k, x = b) => clean(x && x[k] && x[k].comment);
+    const tend = (b.tendency || [])[0], alb = (b.customData && b.customData.ALBINA) || {};
+    // The Romanian texts sometimes stay the same for a week while the levels move on: say so, and leave out their old weather.
+    let stale = false;
+    if (reg.svc === 'RO' && said('avalancheActivity')) {
+      const was = await bulletinFor(reg, isoDay(new Date(Date.now() - 3 * 864e5))).catch(() => null);
+      stale = said('avalancheActivity', was) === said('avalancheActivity');
+    }
+    const words = { activity: said('avalancheActivity'), snowpack: said('snowpackStructure'), weather: reg.svc === 'RO' ? '' : said('weatherForecast'), next: clean(tend && tend.highlights), stale };
+    // Past levels, where the service sends them along.
+    const prog = alb.tendencyProgression, past = prog && prog.dangerRatings && prog.dangerRatings[reg.id];
+    const history = past ? Object.fromEntries(prog.dates.map((d, i) => [d, LEVELS[past[i]] || 0])) : null;
+    // Some services rate the morning and the rest of the day apart.
+    const part = (k) => max(rs.filter((r) => r.validTimePeriod === k || r.validTimePeriod === 'all_day' || !r.validTimePeriod));
+    const parts = part('earlier') && part('later') && part('earlier') !== part('later') ? [part('earlier'), part('later')] : null;
     const from = (b.source && b.source.provider) || {};
     return {
       kind: 'rating', level, levelName: LEVEL_NAMES[level],
-      above, below, splitAt, problems, text,
+      above, below, splitAt, problems, words, history, parts, patterns: (b.customData && b.customData.LWD_Tyrol && b.customData.LWD_Tyrol.dangerPatterns) || [],
       tendency: tend && tend.tendencyType, regionId: reg.id, svc: reg.svc,
       region,
+      issued: b.publicationTime || null,
       until: b.validTime && new Date(b.validTime.endTime),
       highlight: clean(b.avalancheActivity && b.avalancheActivity.highlights),
       url: from.website || (reg.svc === 'RO' ? 'https://www.meteoromania.ro/' : 'https://www.avalanches.org/'),

@@ -243,6 +243,7 @@
   const sq = (lvl) => { const e = el('span', 'sq l' + lvl, lvl || '–'); e.style.background = Icons.DANGER[lvl] || ''; e.style.color = DANGER_TEXT[lvl]; return e; };
   const LEVEL_NAME = ['', 'Low', 'Moderate', 'Considerable', 'High', 'Very high'];
   const STAB = { good: 'Good', fair: 'Fair', poor: 'Weak', very_poor: 'Very weak' };
+  const SLIDE = { slab: 'Slab', loose: 'Loose snow', glide: 'Gliding' };
   const FREQ = { none: 'Rare', few: 'Isolated', some: 'Some slopes', many: 'Many slopes' };
   const SIZE = { 1: 'Small', 2: 'Medium', 3: 'Large', 4: 'Very large', 5: 'Extreme', small: 'Small', medium: 'Medium', large: 'Large', very_large: 'Very large', extreme: 'Extreme' };
   const pyramid = (up, down) => {
@@ -264,11 +265,11 @@
   }
   function resetConditions() {
     facts = {};
-    ['wxHours', 'wxGrid', 'wxDays', 'avyChips', 'avyMeta', 'avyText', 'avyWhere', 'avyTrend'].forEach((id) => ($(id).textContent = ''));
+    ['wxHours', 'wxGrid', 'wxDays', 'avyChips', 'avyMeta', 'avyText', 'avyWhere', 'avyTrend', 'avyHead'].forEach((id) => ($(id).textContent = ''));
     $('avySq').textContent = '–'; $('avySq').style.background = ''; $('avySq').style.color = '';
     $('avySq').classList.remove('pyr'); $('avyMeta').hidden = true;
     $('avyName').textContent = 'Loading…';
-    $('avyMore').hidden = true; $('avyLink').hidden = true;
+    $('avyLink').hidden = true;
     $('wxGrid').innerHTML = '<p class="muted">Loading weather…</p>';
   }
 
@@ -385,8 +386,8 @@
       });
     }
 
-    // One row per avalanche problem: rose, name, height and aspects, level, then snowpack / how often / size.
-    // Wide panels show it all on one line, phones put the three facts underneath (style.css).
+    // One row per avalanche problem: rose, name, height and aspects, level, then type / snowpack / how often / size.
+    // Wide panels show it all on one line, phones put the facts underneath (style.css).
     a.problems.forEach((p) => {
       const c = el('div', 'prob');
       const rose = el('span', 'pr'); rose.innerHTML = roseIn(p.aspects, Icons.DANGER[p.level] || '#d5dee7');
@@ -395,7 +396,7 @@
       const name = el('b'); name.append(ico(Icons.line[PROB_ICON[p.type] || 'snow'](), 'pi'), el('span', '', p.name));
       where.append(name, el('span', '', p.where), el('small', '', asp));
       const facts3 = el('div', 'pf');
-      [['stability', 'Snowpack', STAB[p.stability]], ['often', 'How often', FREQ[p.frequency]], ['size', 'Size', SIZE[p.size]]]
+      [['slide', 'Type', SLIDE[p.slide]], ['stability', 'Snowpack', STAB[p.stability]], ['often', 'How often', FREQ[p.frequency]], ['size', 'Size', SIZE[p.size]]]
         .forEach(([icn, lab, val]) => {
           if (!val) return;
           const f = el('div');
@@ -411,10 +412,10 @@
     if (a.tendency) $('avyTrend').textContent = `${a.tendency[0].toUpperCase() + a.tendency.slice(1)} tomorrow`;
 
     const bits = [a.region];
-    if (a.highlight) bits.push(a.highlight);
+    $('avyHead').textContent = a.highlight || '';
+    if (a.issued) bits.push(`published ${WHEN.format(new Date(a.issued))}`);
     if (a.until) bits.push(`valid until ${WHEN.format(a.until)}`);
     $('avyText').textContent = bits.join(' · ');
-    if (a.text) { $('avyMoreText').textContent = a.text; $('avyMore').hidden = false; }
     $('avyLinkText').textContent = a.source || 'Full bulletin';
     $('avyLink').href = a.url; $('avyLink').hidden = false;
   }
@@ -529,8 +530,8 @@
     if (t && !stale) updatedTimer = setInterval(() => { n.textContent = `Updated ${ago(updatedAt)}`; }, 60e3);
   }
   const clearAvy = () => {
-    ['avyChips', 'avyMeta', 'avyText', 'avyWhere', 'avyTrend'].forEach((id) => ($(id).textContent = ''));
-    $('avyMore').hidden = true; $('avyLink').hidden = true; $('avyMeta').hidden = true; $('avySq').classList.remove('pyr');
+    ['avyChips', 'avyMeta', 'avyText', 'avyWhere', 'avyTrend', 'avyHead'].forEach((id) => ($(id).textContent = ''));
+    $('avyLink').hidden = true; $('avyMeta').hidden = true; $('avySq').classList.remove('pyr');
   };
 
   function loadConditions(spot) {

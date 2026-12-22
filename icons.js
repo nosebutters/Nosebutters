@@ -115,6 +115,7 @@ window.Icons = (() => {
   const S = (col, body) => svg(`<g fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g>`);
   const line = {
     stability: () => S('#6B5BD6', '<path d="M3 8l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4"/><path d="M3 16l9 4 9-4"/>'),
+    slide: () => S('#1E7FD6', '<path d="M3 5l18 14H3z"/><path d="M12 5.5h8M16.5 2l3.5 3.5L16.5 9"/>'),
     often: () => S('#0E9488', '<circle cx="6" cy="17" r="1.6"/><circle cx="12" cy="11" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="17" cy="16" r="1.6"/><circle cx="8" cy="8" r="1.6"/>'),
     size: () => S('#D64545', '<path d="M3 20 12 5l9 15z"/><path d="M8 20l4-7 4 7"/>'),
     temp: (t) => S(t <= 0 ? '#1E7FD6' : '#D64545', '<path d="M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>'),
