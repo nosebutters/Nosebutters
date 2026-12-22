@@ -75,11 +75,11 @@ window.TuraTerrain = (() => {
   // Limits as rise over run, squared, so no square root or arctangent is needed for each pixel.
   const sq = (deg) => Math.tan(deg * Math.PI / 180) ** 2;
   const S30 = sq(30), S8 = sq(8), EDGE = sq(28.5);
-  // Soft edges. Each colour is already full at its limit, so nothing looks less steep than it is.
+  // Soft edges. Each colour is already full at its limit, so nothing looks less steep than it is; the milder ones let more of the map through.
   const soft = (s) => Math.round(255 * (s - EDGE) / (S30 - EDGE));
-  const BANDS = [[30, [250, 214, 0]], [35, [255, 140, 0]], [40, [240, 40, 40]], [45, [150, 40, 230]]].map(([deg, c]) => [sq(deg), c, sq(deg - 1.2)]);
+  const BANDS = [[30, [250, 214, 0, 150]], [35, [255, 140, 0, 200]], [40, [240, 40, 40, 235]], [45, [150, 40, 230, 255]]].map(([deg, c]) => [sq(deg), c, sq(deg - 1.2)]);
   const slope = new TerrainLayer(() => (s) => {
-    if (s < EDGE) return null; if (s < S30) return [...BANDS[0][1], soft(s)];
+    if (s < EDGE) return null; if (s < S30) { const [r, g, b, a] = BANDS[0][1]; return [r, g, b, a * soft(s) / 255]; }
     let i = 3; while (s < BANDS[i][0]) i--;
     const n = BANDS[i + 1]; if (!n || s < n[2]) return BANDS[i][1];
     const t = (s - n[2]) / (n[0] - n[2]); return BANDS[i][1].map((v, k) => v + (n[1][k] - v) * t);
