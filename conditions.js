@@ -286,7 +286,7 @@ window.Conditions = (() => {
   // When to turn back: two hours before dark, or sooner when the forecast turns bad first.
   // hours: [{ time, gust, temp, code, snow }], set and from: Date. Gives { at, why }.
   function turnBack({ hours, set, from, ski }) {
-    let at = new Date(set - 2 * 3600e3);
+    let at = new Date(Math.floor((set - 2 * 3600e3) / 300e3) * 300e3);
     for (const h of hours) {
       const t = new Date(h.time), now = new Date(Math.max(t, from));
       if (+t + 3600e3 <= +from) continue;

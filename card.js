@@ -64,7 +64,8 @@
       let s = 10; const g = h.gust || 0;
       s -= g >= 70 ? 6 : g >= 50 ? 4 : g >= 35 ? 2 : 0;
       if (h.code >= 95) s -= 6;
-      if (h.vis != null) s -= h.vis < 1000 ? 4 : h.vis < 5000 ? 2 : 0;
+      if (h.code === 45 || h.code === 48) s -= 4;
+      else if (h.vis != null) s -= h.vis < 1000 ? 4 : h.vis < 5000 ? 2 : 0;
       if ((h.rain || 0) >= 0.1 || (h.snow || 0) >= 0.1) s -= (h.rain || 0) >= 2 || (h.snow || 0) >= 1 ? 4 : 2;
       if (h.code >= 3) s -= 1;
       if (ski && h.temp >= 2 && h.code <= 2 && +hh(h.time) >= 11 && w.snowDepth >= 0.2) s -= 3; // the sun softens the snow
@@ -186,7 +187,7 @@
   }
   // The sections are filled in by different files, so follow the card itself instead of each of them.
   let queued = 0;
-  new MutationObserver(() => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; refresh(); }); })
+  new MutationObserver(() => { if (!queued) queued = setTimeout(() => { queued = 0; refresh(); }, 40); })
     .observe(sheet, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
   $('spotNotes').addEventListener('input', refresh);
   const reveal = (id) => { const s = SECTIONS.find((x) => x.id === id); if (s && !open.has(id)) s.head.click(); if (s) s.head.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
