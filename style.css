@@ -787,8 +787,10 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .routeRows .savedRow > div:not(.savedNow) { flex: 1; }
 
 /* v55: resizable pull-up panels. The bar on top stays in view while the content scrolls. */
-.sheet, .routeBar { padding-top: 0; transition: max-height .2s ease; overscroll-behavior: contain; }
-.sheet.dragging, .routeBar.dragging { transition: none; user-select: none; }
+.sheet, .routeBar { padding-top: 0; overscroll-behavior: contain; }
+.dragging, .settling { will-change: transform; user-select: none; }
+.dragging { transition: none !important; }
+.settling { transition: transform .26s cubic-bezier(.2, .8, .2, 1) !important; }
 .grab { position: sticky; top: 0; z-index: 5; width: auto; height: 24px; margin: 0 -20px 2px; padding: 0; border-radius: 0; background: var(--paper); cursor: ns-resize; touch-action: none; }
 .routeBar .grab { margin: 0 -16px; }
 .grab::before { content: ''; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: #a9b6c3; }

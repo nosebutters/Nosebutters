@@ -192,7 +192,7 @@
     $('spotPos').textContent = fmtPos(spot.lat, spot.lng);
     // Show the card first, so a failure in any loader can never keep it hidden.
     $('sheet').hidden = false;
-    $('sheet').style.removeProperty('--ph');
+    if ($('sheet').resetSize) $('sheet').resetSize();
     try { setSaveBtn(isSaved); } catch (e) { console.error(e); }
     try { syncCtl(); } catch (e) { console.error(e); }
     try { Promise.resolve(loadConditions(spot)).catch((e) => console.error(e)); } catch (e) { console.error(e); }
@@ -578,7 +578,7 @@
 
   function closeSheet() {
     $('sheet').hidden = true;
-    $('sheet').style.removeProperty('--ph');
+    if ($('sheet').resetSize) $('sheet').resetSize();
     syncCtl();
     if (tempMarker) { map.removeLayer(tempMarker); tempMarker = null; }
     current = null;
@@ -891,39 +891,65 @@
 
   // ---------- pull-up panels: drag to any height ----------
   // The bar on top always resizes. Swiping the content up first grows the panel, then scrolls it;
-  // swiping down from the top of the content shrinks it. The height lives in the --ph CSS variable.
+  // swiping down from the top of the content shrinks it. The resting height lives in the --ph CSS variable.
+  // While it moves, the panel is laid out once at its tallest and only slid with a transform, which the
+  // phone can do without redrawing the content on every frame.
   function resizable(panel, { onClose, enabled = () => !desk.matches }) {
     const grab = panel.querySelector('.grab');
-    const MIN = 120;
+    const MIN = 120, EASE = 260;
     const limit = () => innerHeight - parseFloat(getComputedStyle(panel).bottom || 0) - 12;
     const setH = (h) => panel.style.setProperty('--ph', `${Math.round(h)}px`);
-    const reset = () => panel.style.removeProperty('--ph');
-    let g = null; // the drag in progress
+    const slide = (y) => { panel.style.transform = y ? `translate3d(0, ${Math.round(y)}px, 0)` : ''; };
+    const visible = () => innerHeight - parseFloat(getComputedStyle(panel).bottom || 0) - panel.getBoundingClientRect().top;
+    let g = null, timer = 0; // g: the drag in progress
+    const stop = () => { clearTimeout(timer); panel.classList.remove('settling'); };
+    const reset = () => { stop(); panel.classList.remove('dragging'); slide(0); panel.style.removeProperty('--ph'); };
+    panel.resetSize = reset;
+
+    // Glide from the current height to h (null = the normal height), then lay it out at that height.
+    function settle(h, then) {
+      const from = visible();
+      stop(); slide(0); panel.classList.remove('dragging');
+      if (h == null) panel.style.removeProperty('--ph'); else setH(h);
+      const to = h === 0 ? 0 : panel.offsetHeight;
+      const end = () => { stop(); slide(0); if (h == null || h === 0) reset(); if (then) then(); };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(from - to) < 2) return end();
+      const tall = Math.max(from, to);
+      setH(tall); slide(tall - from);
+      panel.getBoundingClientRect(); // start from here
+      panel.classList.add('settling'); slide(tall - to);
+      timer = setTimeout(() => { if (h) setH(h); end(); }, EASE);
+    }
+
     const begin = (y, onBar) => {
-      g = { y0: y, last: y, t: performance.now(), v: 0, h0: panel.offsetHeight, h: panel.offsetHeight, s0: panel.scrollTop, onBar, on: onBar };
+      const h = visible();
+      g = { y0: y, last: y, t: performance.now(), v: 0, h0: h, h, s0: panel.scrollTop, onBar, on: onBar, max: 0 };
     };
     const drag = (y) => {
       const now = performance.now();
       if (now > g.t) g.v = 0.6 * g.v + 0.4 * (y - g.last) / (now - g.t);
       g.last = y; g.t = now;
-      panel.classList.add('dragging');
-      const want = g.h0 - (y - g.y0), max = Math.min(limit(), Math.max(g.h0, panel.scrollHeight));
-      g.h = Math.max(60, Math.min(max, want));
-      setH(g.h);
-      if (!g.onBar) panel.scrollTop = g.s0 + Math.max(0, want - max); // fully open: the same swipe goes on scrolling
+      if (!g.max) {
+        stop(); panel.classList.add('dragging');
+        g.max = Math.min(limit(), Math.max(g.h0, panel.scrollHeight));
+        setH(g.max);
+      }
+      const want = g.h0 - (y - g.y0);
+      g.h = Math.max(60, Math.min(g.max, want));
+      slide(g.max - g.h);
+      if (!g.onBar) panel.scrollTop = g.s0 + Math.max(0, want - g.max); // fully open: the same swipe goes on scrolling
     };
     const finish = () => {
       if (!g) return;
-      const { on, h, h0, v, t } = g; g = null;
-      panel.classList.remove('dragging');
-      if (!on || h === h0) return;
+      const { max, h, h0, v, t } = g; g = null;
+      if (!max) return;
       const flick = performance.now() - t < 80 ? v : 0; // px per ms, up is negative
-      if (flick < -0.3 || h >= limit() - 24) setH(limit());
-      else if (h < MIN || flick > 0.7) {
-        const wasTall = h0 > innerHeight * 0.8;
-        reset(); panel.scrollTop = 0;
-        if (!wasTall || h < MIN) onClose();
-      }
+      if (h > h0 && flick < -0.3 || h >= limit() - 24) settle(limit());
+      else if (h < h0 && (h < MIN || flick > 0.7)) {
+        const wasTall = h0 > innerHeight * 0.8 && h >= MIN;
+        panel.scrollTop = 0;
+        if (wasTall) settle(null); else settle(0, onClose);
+      } else settle(h);
     };
     panel.addEventListener('touchstart', (e) => {
       g = null;
@@ -938,7 +964,7 @@
       if (!g.on) {
         const dx = x - g.x0, dy = y - g.y0;
         if (!dx && !dy) return;
-        const grow = dy < 0 && panel.offsetHeight < Math.min(limit(), panel.scrollHeight) - 1;
+        const grow = dy < 0 && visible() < Math.min(limit(), panel.scrollHeight) - 1;
         const shrink = dy > 0 && panel.scrollTop <= 0;
         if (Math.abs(dx) > Math.abs(dy) || !(grow || shrink)) { g = null; return; } // sideways or normal scrolling
         g.on = true;
@@ -957,12 +983,12 @@
     });
     grab.addEventListener('pointermove', (e) => { if (g && e.pointerType === 'mouse') { if (Math.abs(e.clientY - g.y0) > 3) moved = true; if (moved) drag(e.clientY); } });
     grab.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') finish(); });
-    const toggle = () => { if (panel.style.getPropertyValue('--ph')) reset(); else setH(limit()); };
+    const toggle = () => settle(panel.style.getPropertyValue('--ph') ? null : limit());
     grab.addEventListener('click', () => { if (!moved && enabled()) toggle(); moved = false; });
     grab.tabIndex = 0; grab.setAttribute('role', 'button'); grab.setAttribute('aria-label', 'Resize this panel'); grab.title = 'Drag to resize';
     grab.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
-      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setH(Math.max(MIN, Math.min(limit(), panel.offsetHeight + (e.key === 'ArrowUp' ? 60 : -60)))); }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); settle(Math.max(MIN, Math.min(limit(), panel.offsetHeight + (e.key === 'ArrowUp' ? 60 : -60)))); }
     });
     return { reset };
   }

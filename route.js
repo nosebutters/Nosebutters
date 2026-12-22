@@ -298,6 +298,7 @@
       f.seen = new IntersectionObserver(async (es) => {
         if (!es.some((x) => x.isIntersecting) || f.busy) return;
         f.busy = true;
+        while (bar.matches('.dragging, .settling')) await new Promise((r) => setTimeout(r, 80)); // don't draw while the panel moves
         if (await f.load(top)) f.seen.disconnect(); // offline: try again next time it scrolls into view
         f.busy = false;
       }, { root: bar, rootMargin: '0px 0px 300px 0px' });
