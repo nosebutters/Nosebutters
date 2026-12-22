@@ -1,9 +1,9 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v72';
+const APP = 'tura-app-v73';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=72', 'app.js?v=72', 'conditions.js?v=72', 'config.js?v=72', 'icons.js?v=72', 'access.js?v=72', 'slope.js?v=72', 'wxdetail.js?v=72', 'smoothmap.js?v=72', 'route.js?v=72', 'alerts.js?v=72', 'more.js?v=72', 'view3d.js?v=72', 'ux.js?v=72', 'vendor/qrcode.js', 'hike.js?v=72', 'models.js?v=72', 'skiday.js?v=72', 'i18n.js?v=72', 'card.js?v=72', 'bulletin.js?v=72', 'tour.js?v=72', 'sync.js?v=72', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=72',
+const SHELL = ['./', 'index.html', 'style.css?v=73', 'app.js?v=73', 'conditions.js?v=73', 'config.js?v=73', 'icons.js?v=73', 'access.js?v=73', 'slope.js?v=73', 'wxdetail.js?v=73', 'smoothmap.js?v=73', 'route.js?v=73', 'alerts.js?v=73', 'more.js?v=73', 'view3d.js?v=73', 'ux.js?v=73', 'vendor/qrcode.js', 'hike.js?v=73', 'models.js?v=73', 'skiday.js?v=73', 'i18n.js?v=73', 'card.js?v=73', 'bulletin.js?v=73', 'tour.js?v=73', 'sync.js?v=73', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=73',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/favicon.svg?v=2'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod'];
 const MAX_TILES = 6000;
@@ -62,7 +62,7 @@ self.addEventListener('fetch', (e) => {
 
 // Background alerts (Android, installed app): avalanche level changes and fresh snow.
 self.window = self;
-try { importScripts('conditions.js?v=72', 'alerts.js?v=72'); } catch (e) { /* offline at install */ }
+try { importScripts('conditions.js?v=73', 'alerts.js?v=73'); } catch (e) { /* offline at install */ }
 self.addEventListener('periodicsync', (e) => {
   if (e.tag !== 'tura-alerts' || !self.TuraAlerts) return;
   e.waitUntil((async () => {
