@@ -7,7 +7,7 @@
   const RO = {
     // verdict and folding sections
     'No signal: showing the saved Topo map': 'Fără semnal: se afișează harta Topo salvată', 'The avalanche report is out of date': 'Buletinul de avalanșe nu mai este actual', 'The saved forecast is too old for a verdict.': 'Prognoza salvată e prea veche pentru o evaluare.',
-    'Type': 'Tip', 'Slab': 'Placă', 'Loose snow': 'Zăpadă mobilă', 'Gliding': 'Alunecare', 'Read all': 'Citește tot', 'Show less': 'Arată mai puțin',
+    'Type': 'Tip', 'Best conditions': 'Condiții bune', 'Nearest': 'Apropiate', 'Favourites': 'Favorite', 'Others': 'Celelalte', 'Add to favourites': 'Adaugă la favorite', 'Remove from favourites': 'Scoate de la favorite', 'Ridges': 'Creste', 'Wind on ridges': 'Vânt pe creste', 'Measured snow': 'Zăpadă măsurată', 'Patches': 'Petice', 'Slab': 'Placă', 'Loose snow': 'Zăpadă mobilă', 'Gliding': 'Alunecare', 'Read all': 'Citește tot', 'Show less': 'Arată mai puțin',
     'What can happen': 'Ce se poate întâmpla', 'Inside the snow': 'În stratul de zăpadă', 'Mountain weather': 'Vremea la munte', 'Tomorrow': 'Mâine', 'Typical danger pattern': 'Tipar de pericol', 'Last 7 days': 'Ultimele 7 zile',
     'Changes during the day': 'Se schimbă în timpul zilei', 'Morning': 'Dimineața', 'Later': 'Mai târziu',
     'The snow is mostly stable. Take care on very steep and wind-loaded spots.': 'Zăpada este în general stabilă. Atenție în locurile foarte abrupte și cu zăpadă adusă de vânt.',
@@ -146,6 +146,7 @@
     [/^(Low|Moderate|Considerable|High|Very high) (below|above) (\d+) m$/, (m, l, w, n) => `${RO[l]} ${w === 'below' ? 'sub' : 'peste'} ${n} m`], [/^(Low|Moderate|Considerable|High|Very high) (\d+–\d+ m)$/, (m, l, r) => `${RO[l]} ${r}`],
     [/^On this route: (.+)$/, (m, l) => `Pe acest traseu: ${l.split(', ').map((x) => (RO[x[0].toUpperCase() + x.slice(1)] || x).toLowerCase()).join(', ')}`],
     [/^Careful: (\d+) m of this route is steeper than 30° with danger (\d)\.$/, (m, n, d) => `Atenție: ${n} m din acest traseu au peste 30°, cu pericol ${d}.`],
+    [/^Weather stations, (\d+) (\w+) (\S+)$/, (m, d, mo, h) => `Stații meteo, ${d} ${{ Jan: 'ian.', Feb: 'feb.', Mar: 'mar.', Apr: 'apr.', May: 'mai', Jun: 'iun.', Jul: 'iul.', Aug: 'aug.', Sep: 'sep.', Oct: 'oct.', Nov: 'nov.', Dec: 'dec.' }[mo]} ${h}`],
     [/^What level (\d) means$/, (m, n) => `Ce înseamnă nivelul ${n}`],
     [/^(.+): likely closed now$/, (m, r) => `${r}: probabil închis acum`],
     [/^Why (\w+): (.+)\. Scored from wind, precipitation, sunshine and avalanche level\.$/, (m, d, w) => `De ce ${d === 'today' ? 'azi' : DAYS[d] || d}: ${w.split(', ').map((x) => WHY[x] || x).join(', ')}. Scor din vânt, precipitații, soare și nivelul de avalanșă.`],
@@ -163,6 +164,7 @@
     [/^Turn back because the snow turns wet in the sun\.$/, () => 'Întoarce-te: zăpada se înmoaie la soare.'],
     [/^Turn back because heavy snowfall starts\.$/, () => 'Întoarce-te: începe ninsoarea puternică.'],
     [/^(Strong|Moderate|Light), up to (\d+)$/, (m, a, n) => `${{ Strong: 'Puternic', Moderate: 'Moderat', Light: 'Slab' }[a]}, până la ${n}`],
+    [/^Strong wind on ridges, up to (\d+) km\/h$/, (m, n) => `Vânt puternic pe creste, până la ${n} km/h`],
     [/^Strong gusts up to (\d+) km\/h$/, (m, n) => `Rafale puternice de până la ${n} km/h`], [/^Storm gusts up to (\d+) km\/h$/, (m, n) => `Rafale de furtună de până la ${n} km/h`],
     [/^Thunderstorm expected around (\d\d:\d\d)$/, (m, t) => `Furtună așteptată în jurul orei ${t}`],
     [/^Fresh wind slabs on (.+) slopes$/, (m, d) => `Plăci de vânt noi pe versanții ${d.split(', ').map((x) => DIR[x] || x).join(', ')}`],

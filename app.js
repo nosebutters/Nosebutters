@@ -323,7 +323,7 @@
     grid.append(
       stat(L.temp(w.temp), `${r0(w.temp)}°`, '', 'Temperature'),
       stat(L.wind(), String(r0(w.wind)), `km/h ${w.windDir}`, w.gust >= 40 ? `Wind, gusts ${r0(w.gust)}` : 'Wind here'),
-      hike ? stat(L.temp(w.feels), w.feels != null ? `${r0(w.feels)}°` : '–', '', 'Feels like') : stat(L.windUp(), w.wind3000 != null ? String(r0(w.wind3000)) : '–', 'km/h', 'Wind at ~3000 m'),
+      hike ? stat(L.temp(w.feels), w.feels != null ? `${r0(w.feels)}°` : '–', '', 'Feels like') : w.ridge != null ? stat(L.windUp(), String(r0(w.ridge)), 'km/h', 'Wind on ridges') : stat(L.windUp(), w.wind3000 != null ? String(r0(w.wind3000)) : '–', 'km/h', 'Wind at ~3000 m'),
       stat(L.depth(), w.snowDepth != null ? String(r0(w.snowDepth * 100)) : '–', 'cm', 'Snow depth'),
       hike ? stat(L.drop(), w.rainChance != null ? String(r0(w.rainChance)) : '–', '%', 'Rain or snow chance today') : stat(L.snow(), String(r0(w.snow24)), 'cm', 'New snow 24 h'),
       stat(L.freezing(), w.frz != null ? String(Math.round(w.frz / 50) * 50) : '–', 'm', 'Freezing level'),
@@ -671,39 +671,77 @@
     if (w) row.left.append(snowGlance(w.snowNext, 'inList'));
   }
 
+  // ---------- order of the Saved lists ----------
+  const sortMode = () => localStorage.getItem('tura.sort') || 'name';
+  // How bad today looks: the verdict first, then the avalanche level and the wind. Unknown goes last.
+  function badness(c) {
+    if (!c || !c.w) return 1e4;
+    const v = TuraCard.verdict(c.w, c.avy || { kind: 'error' }, mode); if (!v) return 1e4;
+    const gust = Math.max(0, ...Conditions.ahead(c.w).slice(0, 12).map((h) => h.gust || 0));
+    return { good: 0, careful: 1000, avoid: 2000 }[v.kind] + (v.kind === 'good' ? 0 : v.reasons.length * 100) + ((c.avy && c.avy.level) || 0) * 60 + gust;
+  }
+  function savedOrder({ name, far, bad, tag }) {
+    const by = sortMode(), t = (x) => (tag && tag(x)) || '\uffff';
+    return (a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)
+      || (by === 'best' ? bad(a) - bad(b) : (a.fav ? 0 : t(a).localeCompare(t(b))) || (by === 'near' ? far(a) - far(b) : 0))
+      || name(a).localeCompare(name(b));
+  }
+  // Once today's answers are in: put the rows in their new order, each inside its own group.
+  function reorder(ul, list, rows, c) {
+    [true, false].forEach((fav) => {
+      const mine = list.filter((x) => !!x.fav === fav && rows[x.id]); if (!mine.length) return;
+      const spot = document.createComment(''); rows[mine[0].id].li.before(spot);
+      mine.map((x) => [badness(c[x.id]), x]).sort((a, b) => a[0] - b[0]).forEach(([, x]) => spot.before(rows[x.id].li));
+      spot.remove();
+    });
+  }
+  function starBtn(item, done) {
+    const b = el('button', 'favBtn' + (item.fav ? ' on' : '')); b.type = 'button';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.7 5.5 6 .9-4.35 4.2 1 6L12 17.2 6.65 20l1-6L3.3 9.8l6-.9z"/></svg>';
+    b.title = item.fav ? 'Remove from favourites' : 'Add to favourites'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', !!item.fav);
+    b.onclick = (e) => {
+      e.stopPropagation();
+      const top = $('list').scrollTop;
+      if (item.fav) delete item.fav; else item.fav = true;
+      done(); $('list').scrollTop = top;
+    };
+    return b;
+  }
+
   function openList() {
     closeSheet();
     const ul = $('savedList');
     ul.textContent = '';
-    // Sort by name or by distance from the middle of the map (or from you, once "Me" has found you),
-    // grouped by folder.
-    const sortBy = localStorage.getItem('tura.sort') || 'name';
+    // Sort by name, by distance from the middle of the map (or from you, once "Me" has found you), or by
+    // today's conditions. Favourites always come first; the rest is grouped by folder.
+    const sortBy = sortMode();
     const from = meMarker ? meMarker.getLatLng() : map.getCenter();
     const far = (s) => map.distance(from, [s.lat, s.lng]);
-    const sorted = [...spots].sort((a, b) => (a.tag || '\uffff').localeCompare(b.tag || '\uffff')
-      || (sortBy === 'near' ? far(a) - far(b) : a.name.localeCompare(b.name)));
+    const old = lastAll(), known = (s) => { const o = old[lastKey(s)] || {}; return badness({ w: o.w, avy: o.a }); };
+    const sorted = [...spots].sort(savedOrder({ name: (s) => s.name, far, bad: known, tag: (s) => s.tag }));
     let bar = $('sortBar');
     if (!bar) { bar = el('div', 'sortBar'); bar.id = 'sortBar'; ul.parentNode.insertBefore(bar, ul); }
-    bar.textContent = ''; bar.hidden = spots.length < 2;
-    [['name', 'A–Z'], ['near', meMarker ? 'Nearest to me' : 'Nearest to map centre']].forEach(([k, label]) => {
+    bar.textContent = ''; bar.hidden = spots.length + window.TuraRoute.routes().length < 2;
+    [['name', 'A–Z'], ['best', 'Best conditions'], ['near', meMarker ? 'Nearest to me' : 'Nearest']].forEach(([k, label]) => {
       const b = el('button', 'seg' + (k === sortBy ? ' on' : ''), label); b.type = 'button';
       b.onclick = () => { localStorage.setItem('tura.sort', k); openList(); };
       bar.append(b);
     });
-    const hasTags = spots.some((x) => x.tag);
+    const heads = sortBy !== 'best' && spots.some((x) => x.tag);
     let lastTag = null;
     const rows = {};
     sorted.forEach((s) => {
-      if (hasTags && (s.tag || '') !== lastTag) { lastTag = s.tag || ''; ul.append(el('li', 'tagHead', lastTag || 'No folder')); }
+      const group = s.fav ? 'Favourites' : heads ? s.tag || 'No folder' : spots.some((x) => x.fav) ? 'Others' : null;
+      if (group && group !== lastTag) { lastTag = group; ul.append(el('li', 'tagHead', group)); }
       const li = el('li', 'savedRow');
       const left = el('div');
       left.append(el('b', null, s.name), el('small', null, [s.alt != null ? `${s.alt} m` : '', sortBy === 'near' ? `${(far(s) / 1000).toFixed(far(s) < 10000 ? 1 : 0)} km away` : ''].filter(Boolean).join(' · ')));
       const right = el('div', 'savedNow');
       const sign = el('span', 'vSign');
-      li.append(sign, left, right);
+      li.append(sign, left, right, starBtn(s, () => { persist(); openList(); }));
       li.onclick = () => { map.setView([s.lat, s.lng], Math.max(map.getZoom(), 13)); openSpot(s); };
       ul.append(li);
-      rows[s.id] = { sign, left, right };
+      rows[s.id] = { li, sign, left, right };
     });
     listConditions(sorted).then((c) => {
       sorted.forEach((s) => {
@@ -712,6 +750,7 @@
         if (info.avy && info.avy.region) row.left.querySelector('small').textContent = [info.avy.region, s.alt != null ? `${s.alt} m` : '', sortBy === 'near' ? `${(far(s) / 1000).toFixed(far(s) < 10000 ? 1 : 0)} km away` : ''].filter(Boolean).join(' · ');
         fillNow(row, info);
       });
+      if (sortBy === 'best') reorder(ul, sorted, rows, c);
     });
     $('emptyList').hidden = spots.length > 0;
     $('list').hidden = false;
@@ -1003,7 +1042,7 @@
 
   // Shared with the feature modules (route.js, more.js).
   window.Tura = {
-    map, busy: false, fold: (on) => { if (desk.matches) setFold(on); }, toast, el, ico, sq, persist, openSpot, closeSheet, openList, setBack: (v) => { backTo = v; },
+    map, busy: false, fold: (on) => { if (desk.matches) setFold(on); }, toast, el, ico, sq, persist, savedOrder, reorder, starBtn, sortMode, openSpot, closeSheet, openList, setBack: (v) => { backTo = v; },
     mode: () => mode, overlayIds: () => onIds,
     setMode: (m) => {
       mode = m; localStorage.setItem('tura.mode', m);

@@ -12,6 +12,7 @@
     next: S('#0E9488', '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 15.5h6M12.8 13l2.5 2.5-2.5 2.5"/>'),
     pattern: S('#E08A00', '<path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/>'),
     clock: S('#E08A00', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),
+    depth: Icons.line.depth(),
     week: S('#1E7FD6', '<path d="M5 20v-6M12 20V5M19 20v-9"/>')
   };
   const MEANS = ['',
@@ -23,6 +24,7 @@
   // The ten danger patterns of the Tyrolean warning service, used across the eastern Alps.
   const PATTERN = { DP1: 'Weak layer deep in the old snow', DP2: 'Gliding snow', DP3: 'Rain on snow', DP4: 'Cold after warm, or warm after cold',
     DP5: 'First snowfall after a long cold spell', DP6: 'Loose snow and wind', DP7: 'Thin snow next to deep snow', DP8: 'Surface frost buried by snow', DP9: 'Graupel buried by snow', DP10: 'Spring conditions' };
+  const MONTHS = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'noi', 'dec'], EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
   const iso = (d) => new Date(d - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 10);
 
@@ -67,6 +69,12 @@
       const s = el('div', 'bWeek');
       [['Morning', a.parts[0]], ['Later', a.parts[1]]].forEach(([t, l]) => { const c = el('span'); c.append(sq(l), el('small', '', t)); s.append(c); });
       row(IC.clock, 'Changes during the day', s);
+    }
+    if (a.snow) {
+      const s = el('div', 'bSnow');
+      a.snow.list.forEach((x) => { const c = el('span'); c.append(el('b', '', x.cm ? `${x.cm} cm` : 'Patches'), el('small', '', `${x.name} · ${x.alt} m`)); s.append(c); });
+      const m = /^(\d+) (\p{L}+), (.+)$/u.exec(a.snow.when), mon = m ? MONTHS.indexOf(m[2].slice(0, 3)) : -1;
+      row(IC.depth, 'Measured snow', s, ...(mon >= 0 ? [el('small', 'muted', `Weather stations, ${m[1]} ${EN[mon]} ${m[3]}`)] : []));
     }
     const t = a.words || {};
     words(IC.slide, 'What can happen', t.activity);

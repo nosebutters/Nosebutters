@@ -39,6 +39,9 @@
     const gust = max('gust');
     if (gust >= 80) add(3, `Storm gusts up to ${Math.round(gust)} km/h`);
     else if (gust >= 50) add(2, `Strong gusts up to ${Math.round(gust)} km/h`);
+    // Ridges get more wind than the forecast for the spot itself shows.
+    const ridge = max('ridge');
+    if (ridge >= (gust < 50 ? 50 : 80) && gust < 80) add(ridge >= 80 ? 3 : 2, `Strong wind on ridges, up to ${Math.round(ridge)} km/h`);
     const storms = H.filter((h) => h.code >= 95);
     if (storms.length) add(storms.length >= H.length / 2 ? 3 : 2, `Thunderstorms from ${hh(storms[0].time)}:00`);
     if (H.filter((h) => h.vis != null && h.vis < 1000).length >= H.length / 2) add(2, 'Poor visibility most of the day');

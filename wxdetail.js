@@ -107,8 +107,10 @@ window.WxDetail = (() => {
     at.dayTitle.textContent = `Hour by hour · ${DATE.format(new Date(d.date + 'T12:00'))}`;
     const box = at.table;
     box.textContent = '';
+    // High up, the wind on open ridges gets its own column.
+    const high = data.hours.some((h) => h.ridge != null); box.classList.toggle('high', high);
     const head = el('div', 'hrow hhead');
-    ['', '', 'Temp', 'Rain/snow', 'Wind km/h', 'Clouds', '0° lvl m', 'Vis. km'].forEach((t) => head.append(el('span', null, t)));
+    ['', '', 'Temp', 'Rain/snow', 'Wind km/h', ...(high ? ['Ridges'] : []), 'Clouds', '0° lvl m', 'Vis. km'].forEach((t) => head.append(el('span', null, t)));
     box.append(head);
     data.hours.filter((h) => h.time.startsWith(d.date)).forEach((h) => {
       const row = el('div', 'hrow');
@@ -123,7 +125,7 @@ window.WxDetail = (() => {
       if (h.gust >= 40) wind.append(el('small', h.gust >= 60 ? 'gust' : '', ` ${r0(h.gust)}`));
       const temp = el('span', 'tp');
       temp.append(el('b', h.temp <= 0 ? 'cold' : 'warm', `${r0(h.temp)}°`), el('small', null, `${r0(h.feels)}°`));
-      row.append(el('span', 'tm', h.time.slice(11, 16)), ico(Icons.weather(h.code, h.isDay), 'wi'), temp, prEl, wind,
+      row.append(el('span', 'tm', h.time.slice(11, 16)), ico(Icons.weather(h.code, h.isDay), 'wi'), temp, prEl, wind, ...(high ? [el('span', h.ridge >= 50 ? 'rdg strong' : 'rdg', h.ridge != null ? `${r0(h.ridge)}` : '–')] : []),
         el('span', null, `${r0(h.cloud)}%`), el('span', null, `${Math.round(h.frz / 50) * 50}`),
         el('span', null, h.vis >= 10000 ? '10+' : h.vis >= 1000 ? `${(h.vis / 1000).toFixed(0)}` : `${(h.vis / 1000).toFixed(1)}`));
       box.append(row);

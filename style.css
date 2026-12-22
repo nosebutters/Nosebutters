@@ -621,7 +621,7 @@ body.dark .ghostBtn svg, body.dark .ghostBtn svg * { stroke: var(--ink); } body.
 .sortBar { display: inline-flex; margin: 10px 0 2px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .sortBar .seg { border: 0; background: none; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--ink2); }
 .sortBar .seg.on { background: var(--ground); color: var(--ink); }
-#savedList .tagHead { padding: 14px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); border-top: 0; cursor: default; }
+#savedList .tagHead, .routeRows .tagHead { padding: 14px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); border-top: 0; cursor: default; }
 
 /* ---------- route handles ---------- */
 .rdot { width: 14px; height: 14px; margin: 2px; border-radius: 50%; background: #fff; border: 2.5px solid #0f2a44; cursor: grab; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
@@ -884,3 +884,8 @@ body.dark .switch { background-color: #3a4f66; } body.dark .switch:checked { bac
 .routeCard { margin: 12px 0 0; padding: 4px 0 0; } .routeCard[hidden] { display: none; }
 .gliding .leaflet-tile-container { will-change: transform; }
 .routeCard .ravy { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+/* measured snow depth at the nearest stations */
+.bSnow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 4px 0 6px; } .bRow .bSnow b { font-size: 16px; font-weight: 700; } .bSnow small { display: block; font-size: 12px; color: var(--ink2); }
+.favBtn { flex: none; width: 40px; height: 44px; margin: -6px -10px -6px -2px; border: 0; background: none; padding: 9px; cursor: pointer; } .favBtn svg { width: 22px; height: 22px; display: block; fill: none; stroke: var(--ink2); stroke-width: 1.8; stroke-linejoin: round; opacity: .6; }
+.favBtn:hover svg { opacity: 1; } .favBtn.on svg { fill: #FFB020; stroke: #E09400; opacity: 1; }
+.hourTable.high .hrow { grid-template-columns: 40px 24px 66px 84px 62px 40px 40px 50px 40px; min-width: 490px; } .rdg.strong { font-weight: 700; color: #D64545; }

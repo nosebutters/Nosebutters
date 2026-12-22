@@ -442,7 +442,7 @@
     if (!route || route.pts.length < 2) return toast('Add at least two points');
     route.name = route.name.trim() || `Route ${new Date().toLocaleDateString()}`;
     route.saved = true;
-    routes = routes.filter((r) => r.id !== route.id).concat([{ id: route.id, name: route.name, pts: route.pts, ele: route.ele, saved: true, ...(route.backFrom ? { backFrom: route.backFrom } : {}) }]);
+    routes = routes.filter((r) => r.id !== route.id).concat([{ id: route.id, name: route.name, pts: route.pts, ele: route.ele, saved: true, ...(route.backFrom ? { backFrom: route.backFrom } : {}), ...((routes.find((r) => r.id === route.id) || {}).fav ? { fav: true } : {}) }]);
     saveRoutes(); toast('Route saved'); drawBar(); drawSavedLines();
   }
   function deleteRoute() {
@@ -570,6 +570,7 @@
     return top;
   }
 
+  const lastBad = new Map(); // the order by conditions from last time, so the rows don't jump on opening
   document.addEventListener('tura:list', () => {
     const list = $('list');
     let box = $('routeList');
@@ -582,16 +583,21 @@
     if (!routes.length) { box.append(el('p', 'muted', 'No routes yet. Draw one on the map or load a GPX file.')); return; }
     const ul = el('ul', 'routeRows');
     const rows = {};
-    routes.forEach((r) => {
+    const mid = map.getCenter(), far = (r) => (r.pts.length ? map.distance(mid, r.pts[0]) : Infinity);
+    const sorted = [...routes].sort(T.savedOrder({ name: (r) => r.name, far, bad: (r) => lastBad.get(r.id) || 0 }));
+    let group = null;
+    sorted.forEach((r) => {
+      const g = !routes.some((x) => x.fav) ? null : r.fav ? 'Favourites' : 'Others';
+      if (g !== group) { group = g; ul.append(el('li', 'tagHead', g)); }
       let km = 0; for (let i = 1; i < r.pts.length; i++) km += dist(r.pts[i - 1], r.pts[i]) / 1000;
       const li = el('li', 'savedRow');
       const left = el('div'); left.append(el('b', '', r.name), el('small', '', `${km.toFixed(1)} km`));
       const right = el('div', 'savedNow');
       const sign = el('span', 'vSign');
-      li.append(sign, left, right);
+      li.append(sign, left, right, T.starBtn(r, () => { saveRoutes(); T.openList(); }));
       li.onclick = () => openRoute(r);
       ul.append(li);
-      rows[r.id] = { sign, left, right, km };
+      rows[r.id] = { li, sign, left, right, km };
     });
     box.append(ul);
     // Conditions at each route's highest point, same as for the saved spots.
@@ -603,6 +609,7 @@
         row.left.querySelector('small').textContent = `${row.km.toFixed(1)} km · top ${Math.round(t.ele)} m`;
         if (c[t.id]) T.fillNow(row, c[t.id]);
       });
+      if (T.sortMode() === 'best') { T.reorder(ul, sorted, rows, c); [...ul.children].forEach((li, i) => { const r = sorted.find((x) => rows[x.id].li === li); if (r) lastBad.set(r.id, i); }); }
     });
   });
 

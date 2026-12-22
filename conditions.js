@@ -13,6 +13,15 @@ window.Conditions = (() => {
   const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   const dirName = (deg) => DIRS[Math.round(deg / 45) % 8];
 
+  // Wind on open summits and ridges at this height. The usual "10 m" forecast sees smoothed-out mountains and
+  // misses most of the wind up there; checked against the summit stations (Omu, Țarcu, Ceahlău, Călimani), the wind
+  // of the free air at the same height is about twice as close. 850 hPa is near 1500 m, 700 hPa near 3000 m.
+  function ridgeWind(H, i, alt) {
+    const lo = H.wind_speed_850hPa && H.wind_speed_850hPa[i], hi = H.wind_speed_700hPa && H.wind_speed_700hPa[i];
+    if (alt == null || alt < 1400 || lo == null || hi == null) return null;
+    return Math.max(H.wind_speed_10m[i] || 0, lo + (hi - lo) * Math.min(1, Math.max(0, (alt - 1500) / 1500)));
+  }
+
   // One request for a list of places: [{ lat, lng }]. Gives one answer per place, in the same order.
   async function weatherFor(list) {
     // Open-Meteo adjusts temperatures to the real terrain height at this point.
@@ -63,7 +72,7 @@ window.Conditions = (() => {
       if (t >= now - 3599e3 && hours.length < 24) {
         const h = j.hourly;
         hours.push({ time: h.time[i], temp: h.temperature_2m[i], code: h.weather_code[i], isDay: h.is_day[i],
-          snow: h.snowfall[i], rain: h.precipitation[i], wind: h.wind_speed_10m[i], gust: h.wind_gusts_10m[i], vis: h.visibility[i] });
+          snow: h.snowfall[i], rain: h.precipitation[i], wind: h.wind_speed_10m[i], gust: h.wind_gusts_10m[i], vis: h.visibility[i], ridge: ridgeWind(h, i, j.elevation) });
       }
     });
 
@@ -80,7 +89,7 @@ window.Conditions = (() => {
       snowDepth: at('snow_depth'), visibility: at('visibility'),
       // Snow usually falls down to roughly 300 m below the freezing level.
       snowLine: frz != null ? Math.max(0, Math.round((frz - 300) / 50) * 50) : null,
-      wind1500: at('wind_speed_850hPa'), wind3000: at('wind_speed_700hPa'),
+      ridge: cur >= 0 ? ridgeWind(H, cur, j.elevation) : null, wind3000: at('wind_speed_700hPa'),
       temp: j.current.temperature_2m, feels: j.current.apparent_temperature,
       rainChance: ti >= 0 && j.daily.precipitation_probability_max ? j.daily.precipitation_probability_max[ti] : null,
       uv: ti >= 0 && j.daily.uv_index_max ? j.daily.uv_index_max[ti] : null,
@@ -204,6 +213,24 @@ window.Conditions = (() => {
     if (failed) throw failed;
     return null;
   }
+  // Romania: the shared feed leaves the forecasters' texts out, so they come from a copy of the official PDF
+  // that a small job in this repository renews a few times a day (tools/anm.mjs).
+  const ANM = 'https://raw.githubusercontent.com/nosebutters/Tura/claude/project-thread-hxdkrw/data/anm.json';
+  const RO_STATIONS = [['Vârful Omu', 45.446, 25.457, 2504], ['Bâlea Lac', 45.604, 24.615, 2070], ['Țarcu', 45.281, 22.533, 2180], ['Cuntu', 45.300, 22.502, 1456], ['Păltiniș', 45.657, 23.934, 1454],
+    ['Parâng', 45.388, 23.464, 1561], ['Predeal', 45.506, 25.584, 1090], ['Fundata', 45.431, 25.272, 1384], ['Sinaia', 45.355, 25.515, 1510], ['Lăcăuți', 45.824, 26.376, 1776], ['Penteleu', 45.603, 26.410, 1632],
+    ['Bucin', 46.649, 25.296, 1282], ['Călimani', 47.098, 25.246, 2022], ['Ceahlău', 46.978, 25.950, 1897], ['Vârful Iezer', 47.603, 24.650, 1785], ['Stâna de Vale', 46.690, 22.623, 1108],
+    ['Semenic', 45.181, 22.056, 1432], ['Vlădeasa', 46.759, 22.795, 1836], ['Băișoara', 46.536, 23.310, 1360], ['Roșia Montană', 46.318, 23.139, 1196]];
+  const bare = (s) => s.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
+  async function fromPdf(reg, lat, lng) {
+    const j = await getJson(ANM, 30), now = Date.now();
+    const b = j && (j.bulletins.find((x) => Date.parse(x.from) <= now && Date.parse(x.until) > now) || j.bulletins.find((x) => Date.parse(x.until) > now - 6 * 3600e3));
+    const r = b && b.reports.find((x) => x.regions.includes(reg.id)); if (!r) return null;
+    const near = b.stations.map((s) => { const k = RO_STATIONS.find((x) => bare(x[0]) === bare(s.name)); return k && { name: k[0], alt: k[3], cm: s.cm, km: km([lat, lng], [k[1], k[2]]) }; })
+      .filter((s) => s && s.km < 70).sort((x, y) => x.km - y.km).slice(0, 4);
+    const range = (above) => { const t = b.temps.filter((x) => x.above === above); return t.length ? `${above ? 'Peste' : 'Sub'} ${t[0].at} m: ${Math.min(...t.map((x) => x.lo))}…${Math.max(...t.map((x) => x.hi))}°C` : ''; };
+    const more = [range(true), range(false), b.zero && `Izoterma 0°: ${b.zero}`].filter(Boolean).join('\n');
+    return { activity: r.activity, snowpack: r.snowpack, weather: [b.weather, more].filter(Boolean).join('\n'), stations: near, measured: b.measured || '' };
+  }
   const levelOf = (b) => (b ? b.level ?? Math.max(0, ...(b.dangerRatings || []).map((r) => LEVELS[r.mainValue] || 0)) : 0);
 
   // Danger level on another day ('YYYY-MM-DD') for a region id returned by avalanche(); null when unknown.
@@ -269,6 +296,14 @@ window.Conditions = (() => {
       stale = said('avalancheActivity', was) === said('avalancheActivity');
     }
     const words = { activity: said('avalancheActivity'), snowpack: said('snowpackStructure'), weather: reg.svc === 'RO' ? '' : said('weatherForecast'), next: clean(tend && tend.highlights), stale };
+    let snow = null;
+    if (reg.svc === 'RO') {
+      const pdf = await fromPdf(reg, lat, lng).catch(() => null);
+      if (pdf) {
+        Object.assign(words, { activity: pdf.activity || words.activity, snowpack: pdf.snowpack || words.snowpack, weather: pdf.weather, stale: false });
+        if (pdf.stations.length) snow = { list: pdf.stations, when: pdf.measured };
+      }
+    }
     // Past levels, where the service sends them along.
     const prog = alb.tendencyProgression, past = prog && prog.dangerRatings && prog.dangerRatings[reg.id];
     const history = past ? Object.fromEntries(prog.dates.map((d, i) => [d, LEVELS[past[i]] || 0])) : null;
@@ -278,7 +313,7 @@ window.Conditions = (() => {
     const from = (b.source && b.source.provider) || {};
     return {
       kind: 'rating', level, levelName: LEVEL_NAMES[level],
-      above, below, splitAt, problems, words, history, parts, patterns: (b.customData && b.customData.LWD_Tyrol && b.customData.LWD_Tyrol.dangerPatterns) || [],
+      above, below, splitAt, problems, words, snow, history, parts, patterns: (b.customData && b.customData.LWD_Tyrol && b.customData.LWD_Tyrol.dangerPatterns) || [],
       tendency: tend && tend.tendencyType, regionId: reg.id, svc: reg.svc,
       region,
       issued: b.publicationTime || null,
@@ -294,7 +329,7 @@ window.Conditions = (() => {
     const url = 'https://api.open-meteo.com/v1/forecast'
       + `?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}`
       + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,snowfall,weather_code,'
-      + 'cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height,visibility,is_day'
+      + 'cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height,visibility,is_day,wind_speed_850hPa,wind_speed_700hPa'
       + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,'
       + 'precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset'
       + '&forecast_days=7&timezone=auto';
@@ -305,7 +340,7 @@ window.Conditions = (() => {
       time: t, temp: H.temperature_2m[i], feels: H.apparent_temperature[i], prob: H.precipitation_probability[i],
       precip: H.precipitation[i], snow: H.snowfall[i], code: H.weather_code[i], cloud: H.cloud_cover[i],
       wind: H.wind_speed_10m[i], gust: H.wind_gusts_10m[i], dir: H.wind_direction_10m[i],
-      frz: H.freezing_level_height[i], vis: H.visibility[i], isDay: H.is_day[i]
+      frz: H.freezing_level_height[i], vis: H.visibility[i], isDay: H.is_day[i], ridge: ridgeWind(H, i, j.elevation)
     }));
     const D = j.daily;
     const days = D.time.map((d, i) => ({
