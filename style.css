@@ -394,10 +394,10 @@ textarea::placeholder { color: var(--ink2); }
   .avyGlance .trend { flex: none; }
   .prob .pf { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
 }
-@container (min-width: 680px) {
-  .prob { grid-template-columns: 56px minmax(130px, 1fr) minmax(440px, 2.6fr) 26px; column-gap: 16px; }
+@container (min-width: 820px) {
+  .prob { grid-template-columns: 56px minmax(130px, 1fr) minmax(540px, 2.6fr) 26px; column-gap: 16px; }
   .prob > .sq { grid-column: 4; }
-  .prob .pf { grid-column: 3; grid-row: 1; }
+  .prob .pf { grid-column: 3; grid-row: 1; } .prob .pf > div { column-gap: 8px; }
 }
 
 /* ---------- desktop: side panel + big map ---------- */
