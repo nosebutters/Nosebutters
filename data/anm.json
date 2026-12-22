@@ -2,6 +2,146 @@
  "source": "https://www.meteoromania.ro/Upload-Produse/nivologie/nivologie.pdf",
  "bulletins": [
   {
+   "issued": "2026-12-22T15:12:00.000Z",
+   "from": "2026-12-22T18:00:00.000Z",
+   "until": "2026-12-24T18:00:00.000Z",
+   "reports": [
+    {
+     "regions": [
+      "RO-3",
+      "RO-4",
+      "RO-5",
+      "RO-6"
+     ],
+     "activity": "La peste 1800 m: Vor fi condiții pentru declanșarea unor avalanșe mici și izolat medii care să angreneze stratul umezit și cu rezistență relativ redusă de la suprafață, atât spontan, pe fondul temperaturilor diurne apropiate de 0 grade, cât și la supraîncărcări, iar în special în masivele vestice și stratul de zăpadă care se va mai depune. Se menține riscul unele structuri mai vechi de placă și umezite la suprafață, prezente în apropierea crestelor pe versanții estici și parțial pe cei nordici și sudici, să se disloce sub acțiunea unor supraîncărcări și să alunece peste zăpada mai veche și mai dură (risc moderat - 2).\nSub 1800 m: Izolat se vor semnala avalanșe de dimensiuni în general mici, atât spontan, cât și la supraîncărcări ale stratului, pe fondul temperaturilor crescute (risc redus - 1).",
+     "snowpack": "La peste 1800 m: temperaturile pozitive din ultimele zile au favorizat umezirea zăpezii din partea superioară a stratului, ce este depusă peste zăpada mai veche și dură din profunzime. Se mențin și unele structuri mai vechi de placă în apropierea crestelor, pe versanții sud-estici, estici și parțial nordici, umezite în partea lor superioară. Pe versanții adăpostiți întâlnim depozite mai mari (pe alocuri de peste 60 cm). Stratul va continua să se umezească, pe fondul temperaturilor diurne apropiate de 0 grade, dar temperaturile negative din cursul nopții vor determina apariția unor cruste temporare de gheață la suprafață. Trecător se vor semnala ninsori slabe, ce pot depune local peste 5 cm în masivele Țarcu-Godeanu.\nSub 1800 m: stratul de zăpadă este umezit și va continua să se topească și umezească, sub acțiunea temperaturilor diurne pozitive și trecător al precipitațiilor lichide. Spre finalul intervalului se vor semnala unele ninsori și spre altitudini mai joase."
+    },
+    {
+     "regions": [
+      "RO-7"
+     ],
+     "activity": "La peste 1600 m: Pe majoritatea pantelor stratul este stabilizat. Pe fondul temperaturilor apropiate de 0 grade și la supraîncărcări ale stratului, zăpada umezită din partea superioară a stratului și ulterior cea care se va mai depune, poate aluneca peste zăpada mai veche și întărită de la baza stratului pe anumite pante sau văi izolate. Unele structuri mai vechi de placă din apropierea crestelor pot să cedeze la supraîncărcări și să alunece peste zăpadă mai dură de la bază, ducând la declanșarea de avalanșe de dimensiuni mici (risc redus - 1).\nSub 1600 m: Stratul de zăpadă este umezit și pe alocuri are încă dimensiuni importante, îndeosebi pe versanții vestici. Pe fondul temperaturilor pozitive, zăpada umezită din partea superioară poate aluneca pe pantele mai înclinate și pe unele văi, mai ales la supraîncărcări ale stratului (risc redus - 1).",
+     "snowpack": "La peste 1600 m: În partea superioară a stratului întâlnim un strat de zăpadă umezită, cu rezistență în creștere, precum și unele structuri mai vechi de placă în apropierea crestelor, umezite în partea superioară. De asemenea, pe versanții adăpostiți sunt unele depozite mai mari (pe alocuri de peste 60 cm). Temperaturile apropiate de 0 grade, vor umezi în continuare stratul. Temporar va ninge și se pot depune local peste 5 cm de zăpadă proaspătă.\nSub 1600 m: stratul de zăpadă este pe alocuri consistent, în special pe versanții vestici. Stratul va continua să se umezească și să se topească, pe fondul temperaturilor diurne pozitive. Se vor semnala precipitații mixte."
+    },
+    {
+     "regions": [
+      "RO-1",
+      "RO-2"
+     ],
+     "activity": "La peste 1800 m: Vor fi condiții pentru declanșarea unor avalanșe mici care să angreneze stratul umezit și incomplet stabilizat de la suprafață și cel care se va mai depune, pe fondul temperaturilor diurne apropiate de 0 grade și mi ales la supraîncărcări. Se menține riscul unele structuri mai vechi de placă și umezite la suprafață, prezente în apropierea crestelor pe versanții estici și parțial pe cei nordici și sudici, să se disloce sub acțiunea unor supraîncărcări mari și să alunece peste zăpada mai veche și mai dură (risc redus - 1).\nSub 1800 m: Izolat se pot semnala curgeri și avalanșe în general de dimensiuni în general mici la supraîncărcări ale stratului și pe fondul temperaturilor încă mari (risc redus - 1).",
+     "snowpack": "La peste 1800 m: temperaturile pozitive din ultimele zile au favorizat umezirea zăpezii din partea superioară a stratului, ce este depusă peste zăpada mai veche și dură din profunzime. Se mențin și unele structuri mai vechi de placă în apropierea crestelor umezite în partea lor superioară. Pe versanții adăpostiți întâlnim depozite mai mari (pe alocuri de peste 60 cm). Stratul va continua să se umezească, pe fondul temperaturilor diurne pozitive, dar temperaturile ușor negative din cursul nopții în apropierea crestelor vor determina apariția unor cruste temporare de gheață la suprafață. Se vor semnala precipitații mixte slabe, temporar ninsori, ce pot depune local peste 5 cm.\nSub 1800 m: stratul de zăpadă este umezit și va continua să se topească și umezească, sub acțiunea temperaturilor diurne pozitive și trecător al precipitațiilor lichide. Temporar va ninge slab."
+    }
+   ],
+   "stations": [
+    {
+     "name": "Vârful Omu",
+     "cm": 39
+    },
+    {
+     "name": "Bâlea-Lac",
+     "cm": 44
+    },
+    {
+     "name": "Țarcu",
+     "cm": 29
+    },
+    {
+     "name": "Cuntu",
+     "cm": 27
+    },
+    {
+     "name": "Păltiniș",
+     "cm": 5
+    },
+    {
+     "name": "Predeal",
+     "cm": 2
+    },
+    {
+     "name": "Lăcăuți",
+     "cm": 34
+    },
+    {
+     "name": "Bucin",
+     "cm": 30
+    },
+    {
+     "name": "Călimani",
+     "cm": 31
+    },
+    {
+     "name": "Ceahlău",
+     "cm": 14
+    },
+    {
+     "name": "Vârful Iezer",
+     "cm": 9
+    },
+    {
+     "name": "Stâna de Vale",
+     "cm": 31
+    },
+    {
+     "name": "Semenic",
+     "cm": 6
+    },
+    {
+     "name": "Vlădeasa",
+     "cm": 5
+    },
+    {
+     "name": "Băișoara",
+     "cm": 2
+    },
+    {
+     "name": "Parâng",
+     "cm": 0
+    },
+    {
+     "name": "Fundata",
+     "cm": 0
+    },
+    {
+     "name": "Sinaia",
+     "cm": 0
+    }
+   ],
+   "weather": "În următoarele 48 de ore vremea se va răci ușor. Cerul va fi temporar noros. Se vor semnala precipitații mixte slabe, temporar ninsori, în primele 24 de ore ale intervalului la peste 1700 m, iar din noaptea de 23/24 decembrie trecător și la altitudini mai joase, cu depunerea pe alocuri a câtorva centimetri de zăpadă, local de peste 5 cm la peste 1800 m. Vântul va sufla slab și moderat la altitudini joase și va prezenta intensificări temporare de 40–50 km/h în zonele înalte. Trecător va fi ceață, asociată izolat și cu depuneri de chiciură pe creste.",
+   "temps": [
+    {
+     "max": false,
+     "above": true,
+     "at": 1800,
+     "lo": -7,
+     "hi": -2
+    },
+    {
+     "max": true,
+     "above": true,
+     "at": 1800,
+     "lo": -4,
+     "hi": 0
+    },
+    {
+     "max": false,
+     "above": false,
+     "at": 1800,
+     "lo": -3,
+     "hi": 2
+    },
+    {
+     "max": true,
+     "above": false,
+     "at": 1800,
+     "lo": -2,
+     "hi": 5
+    }
+   ],
+   "zero": "în scădere la 1500–2000 m, cu cele mai scăzute valori în masivele vestice și nordice",
+   "measured": "22 decembrie, 14:00",
+   "review": "În ultimele 24 de ore vremea a fost mai caldă decât normalul perioadei. Cerul a fost temporar noros. Local s-au semnalat precipitații slabe predominant sub formă de ploaie, trecător mixte la peste 1800 m. Vântul a suflat moderat, cu intensificări de 40–70 km/h în toate masivele, temporar de 70–90 km/h în zona înaltă și cu rafale de până la 100-110 km/h pe crestele Carpaților Meridionali. Trecător s-a semnalat ceață, asociată izolat și cu depuneri de chiciură pe crestele din Bucegi. Stratul de zăpadă a scăzut la altitudini de sub 1800 m, cu până la 11 cm la Cuntu, 9 cm la Stâna de Vale și 6 cm la Semenic, crescând ușor pe crestele din Meridionali, local cu 2 cm."
+  },
+  {
    "issued": "2026-12-21T14:08:00.000Z",
    "from": "2026-12-21T18:00:00.000Z",
    "until": "2026-12-22T18:00:00.000Z",
