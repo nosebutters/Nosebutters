@@ -269,6 +269,7 @@
       tools.append(ob);
     }
     const card = inCard(), end = (run) => () => { if (card) T.closeSheet(); run(); };
+    if (!editing && window.TuraRelief && route.pts.length > 1) { const f = btn('Fly in 3D', () => TuraRelief.fly()); f.title = 'Fly along the route in the 3D view'; tools.append(f); }
     if (!editing) tools.append(btn('Close route', end(closeRoute)));
     tools.append(btn('GPX ↓', exportGpx), btn(route.saved ? 'Delete' : 'Save', route.saved ? end(deleteRoute) : saveRoute, route.saved ? 'rb' : 'rb main'));
     return tools;

@@ -957,3 +957,7 @@ body.reporting #mapCtl, body.reporting .mapKey { display: none; }
 .look3d small { font-size: 11px; line-height: 1.3; color: var(--ink2); } .look3d .lookFly { height: 38px; border-radius: 12px; background: #1E7FD6; color: #fff; font-weight: 700 !important; font-size: 13px !important; } .lookFly[hidden] { display: none; } .shut .lookFly { margin-bottom: 10px; padding: 0 12px; }
 body.is3d .mapKey { bottom: calc(var(--bottom) + 12px + var(--look, 0px)); } body.reporting .look3d { display: none; } body.is3d .mapyLogo3d { left: auto; right: 130px; bottom: 34px; } .mapyLogo3d[hidden] { display: none; } .hint3d { bottom: auto; top: 76px; z-index: 7; }
 @media (min-width: 1024px) { .look3d { left: 36px; bottom: 36px; width: 300px; } body.is3d .mapKey { bottom: calc(36px + var(--look, 0px)); } }
+/* 3D: the look panel shares its corner with the route's panel. */
+.look3d { bottom: calc(12px + var(--rbar, 0px)); } body.routeFull .look3d { display: none; }
+body.is3d .mapKey { bottom: calc(var(--bottom) + 12px + var(--look, 0px) + var(--rbar, 0px)); }
+@media (min-width: 1024px) { .look3d { left: calc(var(--pw) + 36px); bottom: calc(36px + var(--rbar, 0px)); } body.folded .look3d { left: 36px; } body.is3d .mapKey { bottom: calc(36px + var(--look, 0px) + var(--rbar, 0px)); } }

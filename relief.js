@@ -13,7 +13,7 @@ window.TuraRelief = (() => {
   const crew = []; let seq = 0; const waiting = new Map();
   function ask(job) {
     if (!crew.length) for (let i = 0; i < (lite ? 2 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 2))); i++) {
-      const w = new Worker('relief-worker.js?v=80'); w.load = 0;
+      const w = new Worker('relief-worker.js?v=81'); w.load = 0;
       w.onmessage = ({ data }) => { const p = waiting.get(data.id); w.load--; waiting.delete(data.id); if (p) data.err ? p.no(new Error(data.err)) : p.ok(data.im); };
       crew.push(w);
     }
@@ -228,12 +228,12 @@ window.TuraRelief = (() => {
     while (playing === my && gl) { await relight(); if (playing !== my) return; await new Promise((r) => setTimeout(r, 60)); if (set.min + 20 > b) return stopPlay(); set.min = Math.round((set.min + 20) / 5) * 5; }
   }
   function drawPanel() {
-    stopPlay(); if (!panel) { panel = el('div', 'look3d'); }
+    stopPlay(); if (!panel) { panel = el('div', 'look3d'); new ResizeObserver(fit).observe(panel); }
     if (panel.parentNode !== box) box.append(panel);
     panel.textContent = ''; ui = {}; panel.classList.toggle('shut', !set.open);
     const head = el('button', 'lookHead'); head.type = 'button'; head.setAttribute('aria-expanded', set.open); head.innerHTML = svg(SUN); head.append(el('span', '', 'Sun and look')); head.onclick = () => { set.open = !set.open; keep(); drawPanel(); };
     const ar = el('i', 'lookArrow'); ar.innerHTML = svg('<path d="m6 9 6 6 6-6"/>'); head.append(ar); panel.append(head);
-    const fly = el('button', 'lookFly', flying ? 'Stop flying' : 'Fly along the route'); fly.type = 'button'; fly.onclick = () => (flying ? endFly() : startFly()); fly.hidden = !routePts(); ui.fly = fly;
+    const fly = el('button', 'lookFly', 'Stop flying'); fly.type = 'button'; fly.onclick = endFly; fly.hidden = !flying;
     if (set.open) {
       const seg = el('div', 'lookSeg'); [['winter', 'Winter'], ['satellite', 'Satellite'], ['map', 'Map']].forEach(([k, n]) => { const b = el('button', set.look === k ? 'on' : '', n); b.type = 'button'; b.onclick = () => setLook(k); seg.append(b); }); panel.append(seg);
       const row = el('div', 'lookRow'); ui.play = el('button', 'lookPlay'); ui.play.type = 'button'; ui.play.innerHTML = svg(PLAY); ui.play.setAttribute('aria-label', 'Play the day'); ui.play.onclick = play;
@@ -275,8 +275,18 @@ window.TuraRelief = (() => {
     setTimeout(() => { if (flying === step) requestAnimationFrame(step); }, 1900);
   }
   function endFly() { if (!flying) return; if (flying.end) flying.end(); flying = null; if (gl) drawPanel(); }
-  const flyBtn = () => { if (!gl || !ui.fly) return; ui.fly.hidden = !routePts(); fit(); };
-  document.addEventListener('tura:route', flyBtn); document.addEventListener('tura:routeopen', () => setTimeout(flyBtn, 0));
+  // From the route's own buttons: opens 3D first if needed, and makes room for the view.
+  async function fly() {
+    if (!routePts()) return; T.closeSheet(); TuraRoute.minimise();
+    if (!gl) { document.getElementById('btn3d').click(); for (let i = 0; i < 100 && !(gl && gl.loaded()); i++) { await new Promise((r) => setTimeout(r, 200)); if (gl && i > 40) break; } }
+    if (gl && !flying) startFly();
+  }
+  // The route's panel sits in the same corner: small, it lifts this one; full size, it takes its place.
+  const bar = document.getElementById('routeBar');
+  if (bar) new ResizeObserver(() => {
+    const h = bar.offsetHeight, small = bar.classList.contains('mini');
+    document.body.classList.toggle('routeFull', !!h && !small); document.body.style.setProperty('--rbar', `${h && small ? h + 8 : 0}px`);
+  }).observe(bar);
 
   // ---------- opening and closing ----------
   // Finer heights exist for the Alps, but not for Romania. Asking for a missing piece would leave holes.
@@ -293,5 +303,5 @@ window.TuraRelief = (() => {
     drawPanel(); logo();
   }
   function detach() { stopPlay(); endFly(); gl = null; ui = {}; document.body.style.setProperty('--look', '0px'); }
-  return { style, attach, detach, fineHere, lite, sunAt };
+  return { style, attach, detach, fineHere, lite, sunAt, fly };
 })();
