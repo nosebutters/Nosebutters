@@ -13,10 +13,11 @@ window.Conditions = (() => {
   const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   const dirName = (deg) => DIRS[Math.round(deg / 45) % 8];
 
-  async function weather(lat, lng) {
+  // One request for a list of places: [{ lat, lng }]. Gives one answer per place, in the same order.
+  async function weatherFor(list) {
     // Open-Meteo adjusts temperatures to the real terrain height at this point.
     const url = 'https://api.open-meteo.com/v1/forecast'
-      + `?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}`
+      + `?latitude=${list.map((s) => s.lat.toFixed(4)).join(',')}&longitude=${list.map((s) => s.lng.toFixed(4)).join(',')}`
       + '&current=apparent_temperature,temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code,is_day'
       + '&hourly=temperature_2m,weather_code,snowfall,precipitation,wind_speed_10m,wind_gusts_10m,freezing_level_height,is_day,snow_depth,visibility,dew_point_2m,wind_speed_850hPa,wind_speed_700hPa'
       + '&daily=precipitation_probability_max,uv_index_max,sunrise,sunset,daylight_duration,weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max'
@@ -24,7 +25,11 @@ window.Conditions = (() => {
     // (the API also returns the terrain height it used, as j.elevation)
     const j = await (await fetch(url)).json();
     if (j.error) throw new Error(j.reason);
+    return (Array.isArray(j) ? j : [j]).map(readWeather);
+  }
+  const weather = async (lat, lng) => (await weatherFor([{ lat, lng }]))[0];
 
+  function readWeather(j) {
     const now = new Date(j.current.time).getTime();
     const times = j.hourly.time.map((t) => new Date(t).getTime());
     let snow24 = 0, frz = null, cur = -1;
@@ -307,5 +312,5 @@ window.Conditions = (() => {
     if (m.size > 30) m.delete(m.keys().next().value);
     return p;
   }; };
-  return { weather: memo(weather), avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
+  return { weather: memo(weather), weatherFor, avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
 })();

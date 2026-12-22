@@ -280,10 +280,12 @@
       ob.title = 'Come back down the same way you went up';
       tools.append(ob);
     }
-    if (!editing && st && st.hasEle && window.TuraTour) { const g = btn('Start a tour', TuraTour.plan, 'rb go'); g.prepend(T.ico(TuraTour.FLAG, 'ti')); tools.prepend(g); }
+    let go = null;
+    if (!editing && st && st.hasEle && window.TuraTour) { go = btn('Start a tour', TuraTour.plan, 'goBtn'); go.prepend(T.ico(TuraTour.FLAG, 'ti')); }
     if (!editing) tools.append(btn('Close route', closeRoute));
     tools.append(btn('GPX ↓', exportGpx), btn(route.saved ? 'Delete' : 'Save', route.saved ? deleteRoute : saveRoute, route.saved ? 'rb' : 'rb main'));
     body.append(tools);
+    if (go) body.append(go);
     if (!editing && st && st.hasEle) { body.append(forecast()); fc.wrap.scrollLeft = keepX; }
     bar.scrollTop = keep;
   }
@@ -560,10 +562,11 @@
       const li = el('li', 'savedRow');
       const left = el('div'); left.append(el('b', '', r.name), el('small', '', `${km.toFixed(1)} km`));
       const right = el('div', 'savedNow');
-      li.append(T.ico(Icons.line.snowLine(), 'si'), left, right);
+      const sign = el('span', 'vSign');
+      li.append(sign, left, right);
       li.onclick = () => openRoute(r);
       ul.append(li);
-      rows[r.id] = { left, right, km };
+      rows[r.id] = { sign, left, right, km };
     });
     box.append(ul);
     // Conditions at each route's highest point, same as for the saved spots.

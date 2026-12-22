@@ -1,9 +1,9 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v61';
+const APP = 'tura-app-v62';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=61', 'app.js?v=61', 'conditions.js?v=61', 'config.js?v=61', 'icons.js?v=61', 'access.js?v=61', 'slope.js?v=61', 'wxdetail.js?v=61', 'route.js?v=61', 'alerts.js?v=61', 'more.js?v=61', 'view3d.js?v=61', 'ux.js?v=61', 'vendor/qrcode.js', 'hike.js?v=61', 'models.js?v=61', 'skiday.js?v=61', 'i18n.js?v=61', 'card.js?v=61', 'tour.js?v=61', 'sync.js?v=61', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=61',
+const SHELL = ['./', 'index.html', 'style.css?v=62', 'app.js?v=62', 'conditions.js?v=62', 'config.js?v=62', 'icons.js?v=62', 'access.js?v=62', 'slope.js?v=62', 'wxdetail.js?v=62', 'route.js?v=62', 'alerts.js?v=62', 'more.js?v=62', 'view3d.js?v=62', 'ux.js?v=62', 'vendor/qrcode.js', 'hike.js?v=62', 'models.js?v=62', 'skiday.js?v=62', 'i18n.js?v=62', 'card.js?v=62', 'tour.js?v=62', 'sync.js?v=62', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=62',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/favicon.svg?v=2', 'manifest.webmanifest'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod'];
 const MAX_TILES = 6000;
@@ -61,7 +61,7 @@ self.addEventListener('fetch', (e) => {
 
 // Background alerts (Android, installed app): avalanche level changes and fresh snow.
 self.window = self;
-try { importScripts('conditions.js?v=61', 'alerts.js?v=61'); } catch (e) { /* offline at install */ }
+try { importScripts('conditions.js?v=62', 'alerts.js?v=62'); } catch (e) { /* offline at install */ }
 self.addEventListener('periodicsync', (e) => {
   if (e.tag !== 'tura-alerts' || !self.TuraAlerts) return;
   e.waitUntil((async () => {

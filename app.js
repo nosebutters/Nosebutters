@@ -284,7 +284,7 @@
       const box = el('div', 'hr');
       box.append(el('span', 't', k === 0 ? 'Now' : h.time.slice(11, 13)), ico(Icons.weather(h.code, h.isDay), 'i'), el('b', null, `${r0(h.temp)}°`));
       if (h.snow >= 0.1) box.append(el('span', 'p sn', `${h.snow.toFixed(1)} cm`));
-      else if (h.rain >= 0.1) box.append(el('span', 'p', `${h.rain.toFixed(1)} mm`));
+      else if (h.rain >= 0.1) box.append(el('span', [71, 73, 75, 77, 85, 86].includes(h.code) ? 'p sn' : 'p', `${h.rain.toFixed(1)} mm`));
       strip.append(box);
     });
 
@@ -627,19 +627,7 @@
     if (!list.length) return {};
     const out = {};
     try {
-      const url = 'https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day,wind_speed_10m&hourly=snowfall&forecast_days=7&timezone=auto'
-        + `&latitude=${list.map((s) => s.lat.toFixed(4)).join(',')}&longitude=${list.map((s) => s.lng.toFixed(4)).join(',')}`;
-      let j = await (await fetch(url)).json();
-      if (!Array.isArray(j)) j = [j];
-      j.forEach((r, k) => {
-        if (!r || !r.current) return;
-        const o = out[list[k].id] = { wx: r.current };
-        if (r.hourly && r.hourly.snowfall) {
-          const now = new Date(r.current.time).getTime(); const n = { h24: 0, d3: 0, d6: 0 };
-          r.hourly.time.forEach((t, i) => { const tt = new Date(t).getTime(); const v = r.hourly.snowfall[i] || 0; if (tt > now) { if (tt <= now + 864e5) n.h24 += v; if (tt <= now + 2592e5) n.d3 += v; if (tt <= now + 5184e5) n.d6 += v; } });
-          o.snow = n;
-        }
-      });
+      (await Conditions.weatherFor(list)).forEach((w, k) => { out[list[k].id] = { w }; });
     } catch { /* offline: names only */ }
     await Promise.all(list.map(async (s) => {
       try { const a = await Conditions.avalanche(s.lat, s.lng); (out[s.id] = out[s.id] || {}).avy = a; } catch { /* none */ }
@@ -647,11 +635,14 @@
     return out;
   }
 
-  // Weather, temperature, avalanche danger and coming snow for one row of the Saved lists.
-  function fillNow(row, info) {
-    if (info.wx) row.right.append(ico(Icons.weather(info.wx.weather_code, info.wx.is_day), 'wi'), el('span', 'tmp', `${Math.round(info.wx.temperature_2m)}°`));
-    if (info.avy && info.avy.level) row.right.append(sq(info.avy.level));
-    if (info.snow) row.left.append(snowGlance(info.snow, 'inList'));
+  // Verdict sign, weather, temperature, avalanche danger and coming snow for one row of the Saved lists.
+  function fillNow(row, { w, avy }) {
+    if (w) {
+      row.right.append(ico(Icons.weather(w.code, w.isDay), 'wi'), el('span', 'tmp', `${Math.round(w.temp)}°`));
+      TuraCard.sign(row.sign, TuraCard.verdict(w, avy || { kind: 'error' }, mode));
+    }
+    if (avy && avy.level) row.right.append(sq(avy.level));
+    if (w) row.left.append(snowGlance(w.snowNext, 'inList'));
   }
 
   function openList() {
@@ -682,10 +673,11 @@
       const left = el('div');
       left.append(el('b', null, s.name), el('small', null, [s.alt != null ? `${s.alt} m` : '', sortBy === 'near' ? `${(far(s) / 1000).toFixed(far(s) < 10000 ? 1 : 0)} km away` : ''].filter(Boolean).join(' · ')));
       const right = el('div', 'savedNow');
-      li.append(left, right);
+      const sign = el('span', 'vSign');
+      li.append(sign, left, right);
       li.onclick = () => { map.setView([s.lat, s.lng], Math.max(map.getZoom(), 13)); openSpot(s); };
       ul.append(li);
-      rows[s.id] = { left, right };
+      rows[s.id] = { sign, left, right };
     });
     listConditions(sorted).then((c) => {
       sorted.forEach((s) => {

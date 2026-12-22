@@ -107,6 +107,18 @@
     careful: ['Be careful', S('#fff', '<path d="M12 6v7M12 17.5v.1"/>')],
     avoid: ['Avoid', S('#fff', '<path d="M7 7l10 10M17 7L7 17"/>')]
   };
+  // The same verdict as a small round sign, for the rows of the Saved list.
+  function sign(node, v) {
+    if (!v) return;
+    node.className = `vSign ${v.kind}`; node.innerHTML = LOOK[v.kind][1];
+    node.setAttribute('role', 'img'); node.setAttribute('aria-label', LOOK[v.kind][0]); node.title = LOOK[v.kind][0];
+    // In the evening the signs already speak about the next day: say so once, above the list.
+    if (v.when === 'Tomorrow' && !$('signNote')) { const n = el('p', 'muted small', 'The signs are for tomorrow.'); n.id = 'signNote'; $('savedList').before(n); }
+  }
+  document.addEventListener('tura:list', () => { const n = $('signNote'); if (n) n.remove(); });
+  // Ski and hike judge a day differently.
+  document.addEventListener('tura:mode', () => { if (!$('list').hidden) T.openList(); });
+
   let cur = null, w = null, a = null, before = null, timer = 0;
   function line(icon, ...parts) { const r = el('div', 'gRow'); const t = el('div'); t.append(...parts); r.append(ico(icon, 'gRi'), t); return r; }
   function dotted(list) { // each piece in its own element, so it can be translated on its own
@@ -195,5 +207,5 @@
   // A spot opened from a link is already loading before this file runs.
   if (T.current()) { cur = T.current(); if (T.lastW && T.lastW.spot === cur) onW(T.lastW); if (!a && T.lastA && T.lastA.spot === cur) onA(T.lastA); else draw(); }
   refresh();
-  window.TuraCard = { verdict, bestHours, reveal };
+  window.TuraCard = { verdict, sign, bestHours, reveal };
 })();

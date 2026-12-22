@@ -299,7 +299,7 @@
   // Ways in
   // =====================================================================
   const go = btn('Start a tour', () => openPlan(spotTarget(T.current())), 'goBtn'); go.id = 'goTour'; go.prepend(ico(FLAG, 'ti'));
-  $('glance').after(go);
+  $('sheet').append(go);
   openShared();
   window.TuraTour = { plan: () => openPlan(routeTarget()), planText, FLAG, rec: () => R };
 })();
