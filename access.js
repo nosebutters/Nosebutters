@@ -11,21 +11,25 @@ window.Access = (() => {
 
   // The public Overpass servers are often busy or down, so try several in turn.
   const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
-  window.overpass = async (q) => {
-    let lastErr;
-    for (let i = 0; i < OVERPASS.length; i++) {
-      const c = new AbortController(), timer = setTimeout(() => c.abort(), i === OVERPASS.length - 1 ? 25000 : 9000);
-      try {
-        const r = await fetch(OVERPASS[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: c.signal });
+  window.overpass = (q) => new Promise((ok, no) => {
+    const urls = [...OVERPASS], stops = []; let left = urls.length, done = false, timer = 0, err;
+    // One at a time; the next one also starts when the answer takes long, and the first good answer wins.
+    const next = () => {
+      clearTimeout(timer); const url = urls.shift(); if (!url || done) return;
+      const c = new AbortController(), limit = setTimeout(() => c.abort(), 25000); stops.push(c);
+      timer = setTimeout(next, 5000);
+      fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: c.signal }).then(async (r) => {
         if (!r.ok) throw new Error('overpass ' + r.status);
         const j = JSON.parse(await r.text());
-        if (!Array.isArray(j.elements)) throw new Error('overpass answer');
-        if (i > 0) OVERPASS.unshift(OVERPASS.splice(i, 1)[0]);   // remember the one that works
-        return j;
-      } catch (e) { lastErr = e; } finally { clearTimeout(timer); }
-    }
-    throw lastErr;
-  };
+        // A busy server can answer "all fine" with nothing in it, and only say so in a remark.
+        if (!Array.isArray(j.elements) || /error|timed out/i.test(j.remark || '')) throw new Error('overpass answer');
+        if (done) return; done = true; clearTimeout(timer); stops.forEach((s) => s !== c && s.abort());
+        const i = OVERPASS.indexOf(url); if (i > 0) OVERPASS.unshift(OVERPASS.splice(i, 1)[0]); // remember the one that works
+        ok(j);
+      }).catch((e) => { err = e; if (!--left && !done) { done = true; no(err); } else if (!done) next(); }).finally(() => clearTimeout(limit));
+    };
+    next();
+  });
 
   // ---------- nearby places from OpenStreetMap (Overpass) ----------
   async function nearby(lat, lng) {

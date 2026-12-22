@@ -1,0 +1,31 @@
+# Prepares the Romanian trails, ski slopes, lifts, peaks and huts for the map (data/osm). Runs by hand, or when its script changes.
+name: Trails for the map
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/osm.py', '.github/workflows/osm.yml']
+permissions:
+  contents: write
+concurrency: osm
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool && pip install osmium==4.4.0
+      - run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o ro.osm.pbf https://download.geofabrik.de/europe/romania-latest.osm.pbf
+          curl -fsSL -o ro.poly https://download.geofabrik.de/europe/romania.poly
+          osmium tags-filter ro.osm.pbf r/route=hiking,foot w/piste:type=downhill,skitour,nordic w/aerialway n/natural=peak nw/tourism=alpine_hut,wilderness_hut -o cut.osm.pbf
+          ls -la
+      - run: python3 tools/osm.py "$RUNNER_TEMP/cut.osm.pbf" "$RUNNER_TEMP/ro.poly" data/osm
+      - name: Save when something changed
+        run: |
+          git add data/osm
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Trails for the map, from OpenStreetMap'
+          git pull --rebase && git push

@@ -13,7 +13,7 @@ window.TuraRelief = (() => {
   const crew = []; let seq = 0; const waiting = new Map();
   function ask(job) {
     if (!crew.length) for (let i = 0; i < (lite ? 2 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 2))); i++) {
-      const w = new Worker('relief-worker.js?v=86'); w.load = 0;
+      const w = new Worker('relief-worker.js?v=87'); w.load = 0;
       w.onmessage = ({ data }) => { const p = waiting.get(data.id); w.load--; waiting.delete(data.id); if (p) data.err ? p.no(new Error(data.err)) : p.ok(data.im); };
       crew.push(w);
     }
@@ -118,11 +118,23 @@ window.TuraRelief = (() => {
   const CW = 0.24, CH = 0.18, cells = new Map(); let busy = false, okCells = new Set();
   const PISTE = { novice: '#2E9E4F', easy: '#1E6FD6', intermediate: '#D7263D', advanced: '#15191f', expert: '#15191f', freeride: '#F08A00' };
   const TRAIL = { red: '#D7263D', blue: '#1E5FD0', yellow: '#E0A800', green: '#2E9E4F', orange: '#F08A00', black: '#222', purple: '#8B3FD1', brown: '#8A5A2B' };
+  // Romania is prepared ahead (tools/osm.py), so it comes at once. The rest is asked from the public OpenStreetMap servers.
+  let index = null;
+  async function ready(cx, cy) {
+    if (!index) { index = fetch('data/osm/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => j && { full: new Set(j.full), empty: new Set(j.empty) }); index.catch(() => { index = null; }); }
+    let d; try { const i = await index, k = `${cx},${cy}`; if (!i) return null; if (i.empty.has(k)) return { lines: [], names: [] }; if (!i.full.has(k)) return null; const r = await fetch(`data/osm/${cx}_${cy}.json`); if (!r.ok) return null; d = await r.json(); } catch { return null; }
+    const colours = { l: () => '#1b2430', s: () => '#D6249F', p: (x) => (x === 'nordic' ? '#0E9488' : PISTE[x] || '#1E6FD6'), h: (x) => TRAIL[x] || '#8B3FD1' }, kinds = { l: 'lift', s: 'tour', p: 'piste', h: 'trail' };
+    return {
+      lines: d.l.map(([t, key, m, n, q]) => { const g = []; let x = 0, y = 0; for (let i = 0; i < q.length; i += 2) { x += q[i]; y += q[i + 1]; g.push([x / 1e5, y / 1e5]); } return { type: 'Feature', properties: { t: kinds[t], c: colours[t](key), n, ...(m ? { m } : {}) }, geometry: { type: 'LineString', coordinates: g } }; }),
+      names: d.n.map(([n, e, hut, x, y]) => ({ type: 'Feature', properties: { n, h: hut ? e + 700 : e, e, hut: !!hut }, geometry: { type: 'Point', coordinates: [x, y] } }))
+    };
+  }
   async function cell(cx, cy) {
     const k = `${cx},${cy}`; if (cells.has(k)) return cells.get(k);
-    const url = `https://tura.local/osm3d/4/${k}`, store = await caches.open('tura-data-v1').catch(() => null), hit = store && await store.match(url);
+    const url = `https://tura.local/osm3d/5/${k}`, store = await caches.open('tura-data-v1').catch(() => null), hit = store && await store.match(url);
     let j = hit && await hit.json(), fresh = j && Date.now() - j.at < 14 * 864e5;
     if (!fresh) try {
+      const own = await ready(cx, cy); if (own) { if (store) store.put(url, new Response(JSON.stringify({ at: Date.now(), f: own }))).catch(() => {}); cells.set(k, own); return own; }
       const bb = `${(cy * CH).toFixed(3)},${(cx * CW).toFixed(3)},${((cy + 1) * CH).toFixed(3)},${((cx + 1) * CW).toFixed(3)}`;
       const r = await window.overpass(`[out:json][timeout:30][bbox:${bb}];rel[route~"^(hiking|foot)$"]->.r;.r out body;way(r.r);out ids geom;(way["piste:type"~"^(downhill|skitour|nordic)$"];way[aerialway~"^(cable_car|gondola|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet)$"];);out tags geom;(node[natural=peak][name];node[tourism~"^(alpine_hut|wilderness_hut)$"][name];);out;way[tourism~"^(alpine_hut|wilderness_hut)$"][name];out tags center;`);
       j = { at: Date.now(), f: shape(r.elements) };
