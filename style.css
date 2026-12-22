@@ -989,12 +989,13 @@ body.is3d .mapKey { bottom: calc(var(--bottom) + 12px + var(--look, 0px) + var(-
 .ovDot.d-snow { background: linear-gradient(135deg, #4FB0FF 50%, #A9DBFF 50%); } .ovDot.d-shade { background: linear-gradient(135deg, #d5dce3, #66788a); }
 @media (max-width: 1023px) { #layerPanel .ovGroup .ovRow { min-height: 42px; } }
 
-/* ---------- phone: three buttons with a name, the rest small, so more of the map shows ---------- */
+/* ---------- phone: three buttons with a name, all as wide as the row of three small ones above them ---------- */
 @media (max-width: 1023px) {
-  #mapCtl:not([hidden]) { display: grid; grid-template-columns: repeat(3, 40px); gap: 8px 6px; pointer-events: none; }
-  #mapCtl button { pointer-events: auto; grid-column: 1 / -1; justify-self: end; }
-  #mapCtl #btn3d, #mapCtl #locBtn, #mapCtl #modeBtn { grid-column: auto; grid-row: 1; justify-self: stretch; min-width: 0; width: 40px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  #mapCtl:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(40px, 1fr)); gap: 8px 6px; pointer-events: none; }
+  #mapCtl button { pointer-events: auto; grid-column: 1 / -1; }
+  #mapCtl #btn3d, #mapCtl #locBtn, #mapCtl #modeBtn { grid-column: auto; grid-row: 1; min-width: 0; padding: 0; gap: 0; justify-content: center; font-size: 0; }
   #mapCtl #btn3d { font-size: 13px; font-weight: 700; } #mapCtl #btn3d::before { display: none; }
+  .northArrow { right: 12px; height: 40px; } .northArrow svg { width: 18px; height: 18px; }
 }
 
 /* ---------- the main danger in the top card ---------- */

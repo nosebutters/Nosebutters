@@ -13,7 +13,7 @@ window.TuraRelief = (() => {
   const crew = []; let seq = 0; const waiting = new Map();
   function ask(job) {
     if (!crew.length) for (let i = 0; i < (lite ? 2 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 2))); i++) {
-      const w = new Worker('relief-worker.js?v=88'); w.load = 0;
+      const w = new Worker('relief-worker.js?v=89'); w.load = 0;
       w.onmessage = ({ data }) => { const p = waiting.get(data.id); w.load--; waiting.delete(data.id); if (p) data.err ? p.no(new Error(data.err)) : p.ok(data.im); };
       crew.push(w);
     }
