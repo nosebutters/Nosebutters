@@ -16,8 +16,10 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool && pip install osmium==4.4.0
       - run: |
           cd "$RUNNER_TEMP"
-          curl -fsSL -o ro.osm.pbf https://download.geofabrik.de/europe/romania-latest.osm.pbf
-          curl -fsSL -o ro.poly https://download.geofabrik.de/europe/romania.poly
+          get() { curl -fsSL --connect-timeout 20 --retry 4 --retry-delay 15 --retry-all-errors -o "$1" "$2"; }
+          # Two places offer the same extract; the second one is for when the first cannot be reached.
+          { get ro.osm.pbf https://download.geofabrik.de/europe/romania-latest.osm.pbf && get ro.poly https://download.geofabrik.de/europe/romania.poly; } ||
+          { get ro.osm.pbf https://download.openstreetmap.fr/extracts/europe/romania-latest.osm.pbf && get ro.poly https://download.openstreetmap.fr/polygons/europe/romania.poly; }
           osmium tags-filter ro.osm.pbf r/route=hiking,foot w/piste:type=downhill,skitour,nordic w/aerialway n/natural=peak nw/tourism=alpine_hut,wilderness_hut -o cut.osm.pbf
           ls -la
       - run: python3 tools/osm.py "$RUNNER_TEMP/cut.osm.pbf" "$RUNNER_TEMP/ro.poly" data/osm
