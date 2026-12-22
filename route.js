@@ -194,7 +194,14 @@
   let mini = false, loadingEle = false;
   document.addEventListener('tura:mode', () => { if (route) drawBar(); });
   const bar = el('section', 'routeBar'); bar.id = 'routeBar'; bar.hidden = true;
+  const body = el('div', 'rbody'); // redrawn often; the resize bar above it stays put
+  bar.append(el('div', 'grab'), body);
   document.body.append(bar);
+  const size = T.resizable(bar, { enabled: () => !(mini && !editing), onClose: () => { if (editing) return; mini = true; drawBar(); } });
+  // Swipe the minimised line up to open the panel again.
+  let my = null;
+  bar.addEventListener('touchstart', (e) => { my = mini && !editing ? e.touches[0].clientY : null; }, { passive: true });
+  bar.addEventListener('touchend', (e) => { if (my != null && mini && my - e.changedTouches[0].clientY > 25) { e.preventDefault(); mini = false; drawBar(); } my = null; });
   const file = el('input'); file.type = 'file'; file.accept = '.gpx,application/gpx+xml'; file.hidden = true;
   document.body.append(file);
 
@@ -204,7 +211,8 @@
     document.dispatchEvent(new CustomEvent('tura:route'));
     if (!route) { bar.hidden = true; return; }
     bar.hidden = false;
-    bar.textContent = '';
+    const keep = bar.scrollTop, keepX = fc ? fc.wrap.scrollLeft : 0; // redrawing must not lose your place
+    body.textContent = '';
     bar.classList.toggle('mini', mini && !editing);
     if (mini && !editing) {
       // Minimised: one small line that brings the full panel back.
@@ -213,7 +221,7 @@
       show.title = 'Show route details';
       show.append(T.ico(Icons.line.snowLine(), 'si'), el('b', '', route.name || 'Route'), el('small', '', st0 ? `${st0.km.toFixed(1)} km${st0.hasEle ? ` · ${Math.round(st0.up)} m up` : ''}` : ''), el('span', 'rshow', 'Show ▴'));
       const x = btn('×', closeRoute, 'rx'); x.title = 'Close this route';
-      bar.append(show, x);
+      body.append(show, x);
       return;
     }
     const head = el('div', 'rhead');
@@ -222,13 +230,13 @@
     const mn = btn(editing ? '×' : '–', () => { if (editing) return closeRoute(); mini = true; drawBar(); }, 'rx');
     mn.title = editing ? 'Close' : 'Minimise (the route stays on the map)'; mn.setAttribute('aria-label', mn.title);
     head.append(name, mn);
-    bar.append(head);
+    body.append(head);
 
     const st = stats();
     const grid = el('div', 'rstats');
     const cell = (icon, v, lab) => { const c = el('div'); c.append(T.ico(Icons.line[icon](), 'si'), el('b', '', v), el('small', '', lab)); grid.append(c); };
     if (!st) {
-      bar.append(el('p', 'muted rhint', editing ? 'Click or tap the map to add points. Drag a point to move it, right-click it to remove it.' : 'Empty route'));
+      body.append(el('p', 'muted rhint', editing ? 'Click or tap the map to add points. Drag a point to move it, right-click it to remove it.' : 'Empty route'));
     } else {
       cell('snowLine', `${st.km.toFixed(1)} km`, 'Distance');
       cell('windUp', st.hasEle ? `${Math.round(st.up)} m` : '…', 'Up');
@@ -236,10 +244,10 @@
       cell('sun', st.hasEle ? fmtH(st.hrs) : '…', T.mode && T.mode() === 'ski' ? 'Ski tour time ≈' : 'Hiking time ≈');
       cell('size', st.hasEle ? `${Math.round(st.maxSlope)}°` : '…', st.steepM > 0 ? `Steepest · ${Math.round(st.steepM)} m over 30°` : 'Steepest');
       cell('freezing', st.hasEle ? `${Math.round(st.max)} m` : '…', 'Highest point');
-      bar.append(grid);
-      if (st.hasEle) { bar.append(profile()); if (!editing) bar.append(conditions()); }
-      else if (loading || loadingEle) bar.append(el('p', 'muted rhint', 'Getting heights…'));
-      else bar.append(el('p', 'muted rhint', "Couldn't get heights just now. Try again in a minute."));
+      body.append(grid);
+      if (st.hasEle) { body.append(profile()); if (!editing) body.append(conditions()); }
+      else if (loading || loadingEle) body.append(el('p', 'muted rhint', 'Getting heights…'));
+      else body.append(el('p', 'muted rhint', "Couldn't get heights just now. Try again in a minute."));
     }
     const tools = el('div', 'rtools');
     if (editing) {
@@ -274,7 +282,28 @@
     }
     if (!editing) tools.append(btn('Close route', closeRoute));
     tools.append(btn('GPX ↓', exportGpx), btn(route.saved ? 'Delete' : 'Save', route.saved ? deleteRoute : saveRoute, route.saved ? 'rb' : 'rb main'));
-    bar.append(tools);
+    body.append(tools);
+    if (!editing && st && st.hasEle) { body.append(forecast()); fc.wrap.scrollLeft = keepX; }
+    bar.scrollTop = keep;
+  }
+
+  // The full forecast for the highest point, further down the panel. Fetched when you get near it.
+  let fc = null;
+  function forecast() {
+    const top = samples.reduce((a, b) => (b.ele > a.ele ? b : a));
+    const key = `${top.lat.toFixed(3)},${top.lng.toFixed(3)}`;
+    if (!fc || fc.key !== key) {
+      if (fc) fc.seen.disconnect();
+      const f = fc = { key, ...WxDetail.inline('Forecast at the top') };
+      f.seen = new IntersectionObserver(async (es) => {
+        if (!es.some((x) => x.isIntersecting) || f.busy) return;
+        f.busy = true;
+        if (await f.load(top)) f.seen.disconnect(); // offline: try again next time it scrolls into view
+        f.busy = false;
+      }, { root: bar, rootMargin: '0px 0px 300px 0px' });
+      f.seen.observe(f.box);
+    }
+    return fc.box;
   }
 
   // Weather and avalanche danger for the route, taken at its highest point.
@@ -364,7 +393,7 @@
 
   // ---------- actions ----------
   function startEditing() {
-    mini = false;
+    mini = false; size.reset(); bar.scrollTop = 0;
     editing = true; T.busy = true;
     map.getContainer().classList.add('drawing');
     T.closeSheet(); $('list').hidden = true; T.fold(true);
@@ -394,7 +423,7 @@
     toast('Route deleted', { label: 'Undo', run: () => { if (gone) { routes.push(gone); saveRoutes(); openRoute(gone); } } });
   }
   function openRoute(r) {
-    mini = false;
+    mini = false; size.reset(); bar.scrollTop = 0;
     route = { ...r, pts: r.pts.map((p) => [...p]) };
     editing = false; T.busy = false;
     T.closeSheet(); $('list').hidden = true; T.fold(true);

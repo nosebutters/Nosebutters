@@ -9,7 +9,7 @@
 
   const I = (col, body) => { const s = el('span', 'si'); s.innerHTML = `<svg viewBox="0 0 24 24"><g fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`; return s; };
   const IC = {
-    snow: () => I('#1E7FD6', '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>'),
+    snow: () => I('var(--snow, #17B1DE)', '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>'),
     freeze: () => I('#6B5BD6', '<path d="M12 3a4 4 0 0 0 0 8 6 6 0 1 0 6 8"/><path d="M17 3v6M14 6h6"/>'),
     clock: () => I('#E08A00', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     wind: () => I('#0E9488', '<path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 14h15a3 3 0 1 1-3 3"/><path d="M3 19h7"/>'),

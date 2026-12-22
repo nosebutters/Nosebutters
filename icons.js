@@ -3,7 +3,7 @@ window.Icons = (() => {
   'use strict';
   const C = {
     sun: '#E08A00', moon: '#E0A800', cloud: '#8AA3BC', dark: '#5B7A99',
-    rain: '#1E7FD6', snow: '#1E7FD6', storm: '#8e5bd6', fog: '#a9b6c3',
+    rain: 'var(--rain, #2447B8)', snow: 'var(--snow, #17B1DE)', storm: '#8e5bd6', fog: '#a9b6c3',
     warm: '#D64545', cold: '#1E7FD6', wind: '#0E9488', ice: '#1E7FD6'
   };
   const svg = (body, vb = '0 0 24 24') => `<svg class="ic" viewBox="${vb}" aria-hidden="true">${body}</svg>`;
@@ -19,8 +19,9 @@ window.Icons = (() => {
   };
   const moon = (cx = 12, cy = 12) => `<path d="M${cx + 4} ${cy + 3.5}A7 7 0 1 1 ${cx - 1} ${cy - 6.5}a5.5 5.5 0 0 0 5 10z" fill="${C.moon}"/>`;
   const cloud = (fill = C.cloud, dy = 0) => `<path d="M7 ${19 + dy}h10.5a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6-1.2A4.6 4.6 0 0 0 7 ${19 + dy}z" fill="${fill}"/>`;
-  const drops = (col) => `<g stroke="${col}" stroke-width="2" stroke-linecap="round"><line x1="8" y1="20" x2="7" y2="23"/><line x1="12.5" y1="20" x2="11.5" y2="23"/><line x1="17" y1="20" x2="16" y2="23"/></g>`;
-  const flakes = () => `<g fill="${C.snow}"><circle cx="8" cy="21.5" r="1.5"/><circle cx="12.5" cy="22.5" r="1.5"/><circle cx="17" cy="21.5" r="1.5"/></g>`;
+  const drops = (col) => `<g stroke="${col}" stroke-width="2.4" stroke-linecap="round"><line x1="8.2" y1="18.6" x2="6.6" y2="23"/><line x1="13" y1="18.6" x2="11.4" y2="23"/><line x1="17.8" y1="18.6" x2="16.2" y2="23"/></g>`;
+  const star = (x, y, r = 2.4) => [0, 60, 120].map((d) => { const a = d * Math.PI / 180, c = (Math.sin(a) * r).toFixed(1), e = (Math.cos(a) * r).toFixed(1); return `<path d="M${x - c} ${y - e}L${x + +c} ${y + +e}"/>`; }).join('');
+  const flakes = () => `<g stroke="${C.snow}" stroke-width="1.4" stroke-linecap="round" fill="none">${star(6.8, 20.4)}${star(12.4, 21.2)}${star(18, 20.4)}</g>`;
 
   // Open-Meteo weather codes
   function weather(code, isDay = 1) {
@@ -119,7 +120,7 @@ window.Icons = (() => {
     temp: (t) => S(t <= 0 ? '#1E7FD6' : '#D64545', '<path d="M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>'),
     wind: () => S('#0E9488', '<path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 14h15a3 3 0 1 1-3 3"/><path d="M3 19h7"/>'),
     windUp: () => S('#0E9488', '<path d="M3 13h9a3 3 0 1 0-3-3"/><path d="M3 18h12"/><path d="M18 21V7"/><path d="M15 10l3-3 3 3"/>'),
-    snow: () => S('#1E7FD6', '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>'),
+    snow: () => S('var(--snow, #17B1DE)', '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>'),
     depth: () => S('#1E7FD6', '<path d="M3 15c3-2 6 2 9 0s6 2 9 0"/><path d="M3 20h18"/><path d="M12 3v9"/><path d="M9.5 9.5 12 12l2.5-2.5"/>'),
     freezing: () => S('#D64545', '<path d="M8 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M15 8h6M15 12h4"/>'),
     vis: () => S('#6B5BD6', '<path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),

@@ -192,7 +192,7 @@
     $('spotPos').textContent = fmtPos(spot.lat, spot.lng);
     // Show the card first, so a failure in any loader can never keep it hidden.
     $('sheet').hidden = false;
-    $('sheet').classList.remove('full');
+    $('sheet').style.removeProperty('--ph');
     try { setSaveBtn(isSaved); } catch (e) { console.error(e); }
     try { syncCtl(); } catch (e) { console.error(e); }
     try { Promise.resolve(loadConditions(spot)).catch((e) => console.error(e)); } catch (e) { console.error(e); }
@@ -268,18 +268,18 @@
     return d;
   }
 
-  // Forecast snow at a glance: next 24 h, 3 days, 6 days (cm).
-  const snowCm = (v) => (v >= 0.5 ? String(Math.round(v)) : v > 0.05 ? '<1' : '0');
+  // Forecast snow at a glance: new snow over the next 24 h, 3 days and 6 days.
   function snowGlance(n, cls) {
     const d = el('div', 'snowFc ' + (cls || ''));
     d.title = 'Snow forecast: next 24 hours, 3 days and 6 days';
     d.append(ico(Icons.line.snow(), 'sfi'));
-    [['24h', n.h24], ['3d', n.d3], ['6d', n.d6]].forEach(([k, v], i) => {
-      const c = el('span', 'sfc' + (v >= 10 ? ' big' : v >= 0.5 ? ' some' : ''));
-      c.append(el('small', null, k + ' '), el('b', null, snowCm(v)));
+    if (n.d6 < 0.5) { d.classList.add('none'); d.append(el('span', 'sfn', 'No new snow in 6 days')); return d; }
+    [['24 h', n.h24], ['3 days', n.d3], ['6 days', n.d6]].forEach(([k, v]) => {
+      const c = el('span', 'sfc' + (v >= 0.5 ? ' some' : ''));
+      const val = el('b'); val.append(String(Math.round(v)), el('i', null, ' cm'));
+      c.append(val, el('small', null, k));
       d.append(c);
     });
-    d.append(el('small', 'sfu', 'cm'));
     return d;
   }
 
@@ -578,7 +578,7 @@
 
   function closeSheet() {
     $('sheet').hidden = true;
-    $('sheet').classList.remove('full');
+    $('sheet').style.removeProperty('--ph');
     syncCtl();
     if (tempMarker) { map.removeLayer(tempMarker); tempMarker = null; }
     current = null;
@@ -889,6 +889,84 @@
   drawMode(); document.body.classList.toggle('hike', mode === 'hike');
   $('mapCtl').append(modeBtn);
 
+  // ---------- pull-up panels: drag to any height ----------
+  // The bar on top always resizes. Swiping the content up first grows the panel, then scrolls it;
+  // swiping down from the top of the content shrinks it. The height lives in the --ph CSS variable.
+  function resizable(panel, { onClose, enabled = () => !desk.matches }) {
+    const grab = panel.querySelector('.grab');
+    const MIN = 120;
+    const limit = () => innerHeight - parseFloat(getComputedStyle(panel).bottom || 0) - 12;
+    const setH = (h) => panel.style.setProperty('--ph', `${Math.round(h)}px`);
+    const reset = () => panel.style.removeProperty('--ph');
+    let g = null; // the drag in progress
+    const begin = (y, onBar) => {
+      g = { y0: y, last: y, t: performance.now(), v: 0, h0: panel.offsetHeight, h: panel.offsetHeight, s0: panel.scrollTop, onBar, on: onBar };
+    };
+    const drag = (y) => {
+      const now = performance.now();
+      if (now > g.t) g.v = 0.6 * g.v + 0.4 * (y - g.last) / (now - g.t);
+      g.last = y; g.t = now;
+      panel.classList.add('dragging');
+      const want = g.h0 - (y - g.y0), max = Math.min(limit(), Math.max(g.h0, panel.scrollHeight));
+      g.h = Math.max(60, Math.min(max, want));
+      setH(g.h);
+      if (!g.onBar) panel.scrollTop = g.s0 + Math.max(0, want - max); // fully open: the same swipe goes on scrolling
+    };
+    const finish = () => {
+      if (!g) return;
+      const { on, h, h0, v, t } = g; g = null;
+      panel.classList.remove('dragging');
+      if (!on || h === h0) return;
+      const flick = performance.now() - t < 80 ? v : 0; // px per ms, up is negative
+      if (flick < -0.3 || h >= limit() - 24) setH(limit());
+      else if (h < MIN || flick > 0.7) {
+        const wasTall = h0 > innerHeight * 0.8;
+        reset(); panel.scrollTop = 0;
+        if (!wasTall || h < MIN) onClose();
+      }
+    };
+    panel.addEventListener('touchstart', (e) => {
+      g = null;
+      if (!enabled() || e.touches.length > 1) return;
+      const onBar = !!e.target.closest('.grab');
+      if (!onBar && e.target.closest('textarea, select, :focus')) return; // typing: leave the field alone
+      begin(e.touches[0].clientY, onBar); g.x0 = e.touches[0].clientX;
+    }, { passive: true });
+    panel.addEventListener('touchmove', (e) => {
+      if (!g) return;
+      const { clientX: x, clientY: y } = e.touches[0];
+      if (!g.on) {
+        const dx = x - g.x0, dy = y - g.y0;
+        if (!dx && !dy) return;
+        const grow = dy < 0 && panel.offsetHeight < Math.min(limit(), panel.scrollHeight) - 1;
+        const shrink = dy > 0 && panel.scrollTop <= 0;
+        if (Math.abs(dx) > Math.abs(dy) || !(grow || shrink)) { g = null; return; } // sideways or normal scrolling
+        g.on = true;
+      }
+      if (e.cancelable) e.preventDefault();
+      drag(y);
+    }, { passive: false });
+    panel.addEventListener('touchend', finish);
+    panel.addEventListener('touchcancel', finish);
+    // Mouse and keyboard on the bar.
+    let moved = false;
+    grab.addEventListener('pointerdown', (e) => {
+      moved = false;
+      if (e.pointerType !== 'mouse' || e.button || !enabled()) return;
+      grab.setPointerCapture(e.pointerId); begin(e.clientY, true); e.preventDefault();
+    });
+    grab.addEventListener('pointermove', (e) => { if (g && e.pointerType === 'mouse') { if (Math.abs(e.clientY - g.y0) > 3) moved = true; if (moved) drag(e.clientY); } });
+    grab.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') finish(); });
+    const toggle = () => { if (panel.style.getPropertyValue('--ph')) reset(); else setH(limit()); };
+    grab.addEventListener('click', () => { if (!moved && enabled()) toggle(); moved = false; });
+    grab.tabIndex = 0; grab.setAttribute('role', 'button'); grab.setAttribute('aria-label', 'Resize this panel'); grab.title = 'Drag to resize';
+    grab.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setH(Math.max(MIN, Math.min(limit(), panel.offsetHeight + (e.key === 'ArrowUp' ? 60 : -60)))); }
+    });
+    return { reset };
+  }
+
   // Shared with the feature modules (route.js, more.js).
   window.Tura = {
     map, busy: false, fold: (on) => { if (desk.matches) setFold(on); }, toast, el, ico, sq, persist, openSpot, closeSheet, openList, setBack: (v) => { backTo = v; },
@@ -905,7 +983,7 @@
     },
     spots: () => spots, current: () => current, drawSaved, setSpots: (v) => { spots = v; persist(); drawSaved(); },
     base: () => ({ id: baseId, layer: bases[baseId].layer }), bases: () => bases,
-    layerPanel: panel, listConditions, fillNow
+    layerPanel: panel, listConditions, fillNow, resizable
   };
 
   // ---------- share a spot ----------
@@ -934,35 +1012,8 @@
   openFromHash();
   deskFill();
 
-  // ---------- drag the card: up to fill the screen, down to close ----------
-  (function dragSheet() {
-    const sheet = $('sheet'), grab = sheet.querySelector('.grab');
-    let y0 = null, dy = 0, fromScroll = false;
-    const start = (e) => {
-      const onGrab = e.target.closest('.grab, header');
-      fromScroll = !onGrab;
-      if (fromScroll && sheet.scrollTop > 0) return; // let the card scroll normally
-      if (fromScroll && e.target.closest('#wxHours, input, textarea, a, button, .hours')) return;
-      y0 = e.touches ? e.touches[0].clientY : e.clientY; dy = 0;
-    };
-    const move = (e) => {
-      if (y0 == null) return;
-      dy = (e.touches ? e.touches[0].clientY : e.clientY) - y0;
-      if (fromScroll && dy < 0 && !sheet.classList.contains('full')) { /* pulling up from content: expand */ }
-      if (dy > 0) { sheet.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); }
-    };
-    const end = () => {
-      if (y0 == null) return;
-      sheet.style.transform = '';
-      if (dy > 90) { if (sheet.classList.contains('full')) sheet.classList.remove('full'); else closeSheet(); }
-      else if (dy < -40) sheet.classList.add('full');
-      y0 = null;
-    };
-    sheet.addEventListener('touchstart', start, { passive: true });
-    sheet.addEventListener('touchmove', move, { passive: false });
-    sheet.addEventListener('touchend', end);
-    grab.addEventListener('click', () => sheet.classList.toggle('full'));
-  })();
+  resizable($('sheet'), { onClose: closeSheet });
+  resizable($('list'), { onClose: closeList });
 
   // Mouse wheel over the hourly strip moves it sideways (no swiping on a PC).
   $('wxHours').addEventListener('wheel', (e) => {
