@@ -289,7 +289,7 @@
     const d = el('div', 'snowFc ' + (cls || ''));
     d.title = 'Snow forecast: next 24 hours, 3 days and 6 days';
     d.append(ico(Icons.line.snow(), 'sfi'));
-    if (n.d6 < 0.5) { d.classList.add('none'); d.append(el('span', 'sfn', 'No new snow in 6 days')); return d; }
+    if (n.d6 < 0.5) d.classList.add('none'); // 0, 0, 0 with a pale snowflake
     [['24 h', n.h24], ['3 days', n.d3], ['6 days', n.d6]].forEach(([k, v]) => {
       const c = el('span', 'sfc' + (v >= 0.5 ? ' some' : ''));
       const val = el('b'); val.append(String(Math.round(v)), el('i', null, ' cm'));
@@ -662,7 +662,7 @@
       TuraCard.sign(row.sign, TuraCard.verdict(w, avy || { kind: 'error' }, mode));
     }
     if (avy && avy.level) row.right.append(sq(avy.level));
-    if (w && w.snowNext.d6 >= 0.5) row.left.append(snowGlance(w.snowNext, 'inList')); // no line at all when nothing is coming
+    if (w) row.left.append(snowGlance(w.snowNext, 'inList')); // also when it is 0, so every row reads the same
   }
 
   // ---------- order of the Saved lists ----------
