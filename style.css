@@ -360,12 +360,16 @@ textarea::placeholder { color: var(--ink2); }
 #avy .row .link, .row .link { color: #1E7FD6; text-decoration: none; }
 #results li.savedHit { font-weight: 600; }
 #results li.savedHit small { color: #1E7FD6; }
-.savedRow { align-items: center; }
+/* Saved rows: the first two lines (name, place) are 44px high, and the sign, the weather, the level and the star are centred on them in every row. */
+#savedList .savedRow, .routeRows .savedRow { align-items: flex-start; gap: 10px; }
 .savedRow b { display: block; font-weight: 600; }
 .savedRow small { color: var(--ink2); font-size: 12px; font-weight: 400; }
-.savedNow { display: flex; align-items: center; gap: 8px; flex: none; }
+.savedRow > div > b { line-height: 24px; } .savedRow > div > small { display: block; line-height: 20px; }
+.vSign + div > small { display: flex; white-space: pre; } .vSign + div > small > span { overflow: hidden; text-overflow: ellipsis; } /* a long region gets shorter, never the height */
+.nb { white-space: nowrap; }
+.savedNow { display: flex; align-items: center; gap: 6px; flex: none; height: 44px; }
 .savedNow .wi { width: 28px; height: 28px; }
-.savedNow .tmp { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 2.2em; text-align: right; }
+.savedNow .tmp { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 2.6em; text-align: right; }
 
 /* avalanche: split mountain + problem cards */
 .avySq.pyr { background: none !important; box-shadow: none; border-radius: 0; }
@@ -731,7 +735,7 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 
 .savedRow > div:not(.savedNow) { flex: 1; min-width: 0; }
 .routeRows .savedRow { padding: 10px 0; }
-.routeRows .savedRow > .si { flex: none; }
+.routeRows .savedRow > .si { flex: none; margin: 11px 0; } .savedRow > .rx { flex: none; margin: 5px 0; }
 .routeRows .savedRow > div { min-width: 0; }
 .routeRows .savedRow > div:not(.savedNow) { flex: 1; }
 
@@ -837,7 +841,7 @@ body.recording #toast { top: calc(max(12px, env(safe-area-inset-top)) + 170px); 
 #tripList .savedRow > div { flex: 1; min-width: 0; }
 
 /* verdict sign in the Saved list */
-.vSign { width: 32px; height: 32px; flex: none; border-radius: 16px; background: var(--ground); }
+.vSign { width: 32px; height: 32px; margin: 6px 0; flex: none; border-radius: 16px; background: var(--ground); }
 .vSign.good, .vSign.careful, .vSign.avoid { background: none; }
 .vSign svg { width: 32px; height: 32px; display: block; stroke: none; }
 #signNote { margin: 6px 0 0; }
@@ -879,7 +883,7 @@ body.dark .switch { background-color: #3a4f66; } body.dark .switch:checked { bac
 .routeCard .ravy { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 /* measured snow depth at the nearest stations */
 .bSnow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 4px 0 6px; } .bRow .bSnow b { font-size: 16px; font-weight: 700; } .bSnow small { display: block; font-size: 12px; color: var(--ink2); }
-.favBtn { flex: none; width: 40px; height: 44px; margin: -6px -10px -6px -2px; border: 0; background: none; padding: 9px; cursor: pointer; } .favBtn svg { width: 22px; height: 22px; display: block; fill: none; stroke: var(--ink2); stroke-width: 1.8; stroke-linejoin: round; opacity: .6; }
+.favBtn { flex: none; width: 40px; height: 44px; margin: 0 -10px 0 -4px; border: 0; background: none; padding: 9px; cursor: pointer; } .favBtn svg { width: 22px; height: 22px; display: block; fill: none; stroke: var(--ink2); stroke-width: 1.8; stroke-linejoin: round; opacity: .6; }
 .favBtn:hover svg { opacity: 1; } .favBtn.on svg { fill: #FFB020; stroke: #E09400; opacity: 1; }
 .hourTable.high .hrow { grid-template-columns: 40px 24px 66px 84px 62px 40px 40px 50px 40px; min-width: 490px; } .rdg.strong { font-weight: 700; color: #D64545; }
 /* slim scrollbars that stay inside the rounded corners (the Windows one made them square) */
@@ -999,8 +1003,7 @@ body.is3d .mapKey { bottom: calc(var(--bottom) + 12px + var(--look, 0px) + var(-
 .gDanger { cursor: pointer; border-radius: 10px; } .gDanger .gMore { display: inline-block; margin-left: 6px; color: #1E7FD6 !important; font-weight: 600; white-space: nowrap; }
 .gDanger.s3 b { color: #C62828; } body.dark .gDanger.s3 b { color: #FF8A80; } .gDanger:focus-visible { outline: 2px solid #1E7FD6; outline-offset: 3px; }
 
-/* Saved rows: the snow line keeps clear of the weather on the right. */
-.snowFc.inList { gap: 10px; } .snowFc.inList .sfc { min-width: 38px; } .savedRow:has(.snowFc) .savedNow { align-self: flex-start; margin-top: 4px; }
+/* Saved rows: the snow line starts level with the name. */
+.snowFc.inList { gap: 10px; } .snowFc.inList .sfc { min-width: 38px; } .snowFc.inList .sfi { margin-left: -3px; }
 #layerPanel { padding-top: 0; } #layerPanel .lpHead { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; margin: 0 -16px; padding: 8px 10px 4px 16px; background: var(--paper); border-radius: 18px 18px 0 0; }
 #layerPanel .lpHead .lbl { margin: 0; font-weight: 700; color: var(--ink); } #layerPanel .lpHead .panelX { position: static; float: none; margin: 0; }
-.savedRow:has(.snowFc) .favBtn { align-self: flex-start; }

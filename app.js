@@ -729,7 +729,8 @@
       if (group && group !== lastTag) { lastTag = group; ul.append(el('li', 'tagHead', group)); }
       const li = el('li', 'savedRow');
       const left = el('div');
-      left.append(el('b', null, s.name), el('small', null, [s.alt != null ? `${s.alt} m` : '', sortBy === 'near' ? `${(far(s) / 1000).toFixed(far(s) < 10000 ? 1 : 0)} km away` : ''].filter(Boolean).join(' · ')));
+      const where = el('small', null, [s.alt != null ? `${s.alt} m` : '', sortBy === 'near' ? `${(far(s) / 1000).toFixed(far(s) < 10000 ? 1 : 0)} km away` : ''].filter(Boolean).join(' · '));
+      left.append(el('b', null, s.name), where);
       const right = el('div', 'savedNow');
       const sign = el('span', 'vSign');
       li.append(sign, left, right, starBtn(s, () => { persist(); openList(); }));
@@ -741,7 +742,8 @@
       sorted.forEach((s) => {
         const info = c[s.id]; const row = rows[s.id];
         if (!info || !row) return;
-        if (info.avy && info.avy.region) row.left.querySelector('small').textContent = [info.avy.region, s.alt != null ? `${s.alt} m` : '', sortBy === 'near' ? `${(far(s) / 1000).toFixed(far(s) < 10000 ? 1 : 0)} km away` : ''].filter(Boolean).join(' · ');
+        // The region goes in front of the height, unless the distance already takes its room.
+        if (info.avy && info.avy.region && sortBy !== 'near') { const w = row.left.querySelector('small'); if (w.textContent) w.prepend(' · '); w.prepend(el('span', null, info.avy.region)); }
         fillNow(row, info);
       });
       if (sortBy === 'best') reorder(ul, sorted, rows, c);

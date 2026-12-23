@@ -189,7 +189,9 @@
     const ul = el('ul', 'routeRows'); box.append(ul);
     rec.forEach((t) => {
       const li = el('li', 'savedRow'), left = el('div');
-      left.append(el('b', '', t.name || 'Tour'), el('small', '', `${DATE.format(new Date(t.date))} · ${tripFacts(t)}`));
+      const facts = el('small'); // each fact stays whole when the line is too long, so no unit ends up alone
+      [DATE.format(new Date(t.date)), ...tripFacts(t).split(' · ')].forEach((f, i) => { if (i) facts.append(' · '); facts.append(el('span', 'nb', f)); });
+      left.append(el('b', '', t.name || 'Tour'), facts);
       const x = btn('×', (e) => {
         e.stopPropagation(); trips = trips.filter((y) => y.id !== t.id); saveTrips(); drawTripList();
         toast('Trip deleted', { label: 'Undo', run: () => { trips.push(t); saveTrips(); drawTripList(); } });
