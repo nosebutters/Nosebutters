@@ -53,7 +53,7 @@ window.Access = (() => {
   // ---------- driving time from where you are (OSRM demo server) ----------
   async function drive(from, to) {
     const url = `https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}?overview=false`;
-    const j = await (await fetch(url)).json();
+    const j = await (await fetch(url, { signal: AbortSignal.timeout(15e3) })).json();
     if (j.code !== 'Ok' || !j.routes.length) throw new Error('no route');
     return { minutes: j.routes[0].duration / 60, km: j.routes[0].distance / 1000 };
   }

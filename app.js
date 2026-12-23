@@ -199,7 +199,7 @@
 
   async function fetchAltitude(lat, lng) {
     try {
-      const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`);
+      const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`, { signal: AbortSignal.timeout(15e3) });
       const j = await r.json();
       return Array.isArray(j.elevation) ? Math.round(j.elevation[0]) : null;
     } catch { return null; }
@@ -507,6 +507,8 @@
   const LAST = 'tura.last.v1';
   const lastKey = (s) => `${s.lat.toFixed(3)},${s.lng.toFixed(3)}`;
   const lastAll = () => { try { return JSON.parse(localStorage.getItem(LAST) || '{}'); } catch { return {}; } };
+  // The last answers for a place, as long as they are of any use: { w, a, at }.
+  const lastFor = (s, all = lastAll()) => { const k = all[lastKey(s)]; return k && Date.now() - k.at < 3 * 864e5 ? k : {}; };
   function remember(spot, part, data) {
     const all = lastAll(), k = lastKey(spot);
     all[k] = { at: Date.now(), ...(all[k] || {}), [part]: data, ...(part === 'w' ? { at: data.at } : {}) };
@@ -530,6 +532,7 @@
     $('avyLink').hidden = true; $('avyMeta').hidden = true; $('avySq').classList.remove('pyr');
   };
 
+  let cardFailed = false; // the open card is still missing something: asked again when the signal is back
   function loadConditions(spot) {
     resetConditions();
     headerLine(spot);
@@ -538,6 +541,7 @@
     document.dispatchEvent(new CustomEvent('tura:spot', { detail: spot }));
     const old = lastAll()[lastKey(spot)];
     let gotW = false, gotA = false;
+    cardFailed = false;
     if (old && Date.now() - old.at < 3 * 86400e3) {
       try {
         if (old.w) { renderWeather(old.w, spot); setUpdated(old.at, true); window.Tura.lastW = { spot, w: old.w }; document.dispatchEvent(new CustomEvent('tura:weather', { detail: { spot, w: old.w } })); }
@@ -551,6 +555,7 @@
       window.Tura.lastW = { spot, w }; document.dispatchEvent(new CustomEvent('tura:weather', { detail: { spot, w } }));
     }).catch(() => {
       if (current !== spot || gotW) return;
+      cardFailed = true;
       if (!(old && old.w)) $('wxGrid').innerHTML = '<p class="muted">Weather needs an internet connection</p>';
     });
     Conditions.avalanche(spot.lat, spot.lng).then((a) => {
@@ -559,7 +564,9 @@
       gotA = true; clearAvy(); renderAvalanche(a, spot);
       window.Tura.lastA = { spot, a }; document.dispatchEvent(new CustomEvent('tura:avalanche', { detail: { spot, a } }));
     }).catch(() => {
-      if (current !== spot || gotA || (old && old.a)) return;
+      if (current !== spot || gotA) return;
+      cardFailed = true;
+      if (old && old.a) return;
       $('avyName').textContent = '';
       $('avyText').textContent = 'Avalanche report needs an internet connection.';
     });
@@ -635,34 +642,64 @@
   });
 
   // ---------- saved list ----------
-  // Today's temperature and avalanche level for every saved spot, in one weather call.
-  async function listConditions(list) {
-    if (!list.length) return {};
-    const out = {};
-    try {
-      (await Conditions.weatherFor(list)).forEach((w, k) => { out[list[k].id] = { w }; });
-    } catch { /* offline: the last known answers below */ }
-    await Promise.all(list.map(async (s) => {
-      try { const a = await Conditions.avalanche(s.lat, s.lng); (out[s.id] = out[s.id] || {}).avy = a; } catch { /* none */ }
-    }));
-    // Keep every answer, so all saved places have their conditions on the mountain without a signal.
-    const old = lastAll();
+  // Weather (in one call), avalanche level and coming snow for a list of places. The last known answers come first, so
+  // the rows fill at once, also without a signal; new ones replace them as they arrive, none waits for another.
+  // `each(place, { w, avy, wait })` is called every time there is something new; wait = the avalanche report is still coming.
+  async function listConditions(list, each = () => {}) {
+    const out = {}; if (!list.length) return out;
+    const all = lastAll(), run = listRun; let failed = false;
+    const note = (waiting) => { if (run === listRun) listNote(list, out, waiting, failed); }; // not from a list that was drawn again meanwhile
     list.forEach((s) => {
-      const o = out[s.id] = out[s.id] || {}, was = old[lastKey(s)] || {};
-      if (o.w) remember(s, 'w', o.w); else if (was.w && Date.now() - was.at < 3 * 864e5) o.w = was.w;
-      if (o.avy) remember(s, 'a', o.avy); else if (was.a) o.avy = was.a;
+      const k = lastFor(s, all); out[s.id] = { w: k.w, avy: k.a, wait: !k.a };
+      if (k.w || k.a) each(s, out[s.id]);
     });
+    note(true); listBusy++;
+    const slow = setTimeout(() => note(true), 4000);
+    await Promise.all([
+      Conditions.weatherFor(list).then((ws) => ws.forEach((w, i) => { const s = list[i]; remember(s, 'w', w); out[s.id].w = w; each(s, out[s.id]); }))
+        .catch(() => { failed = true; }),
+      ...list.map((s) => Conditions.avalanche(s.lat, s.lng).then((a) => { remember(s, 'a', a); out[s.id].avy = a; }).catch(() => { failed = true; })
+        .then(() => { out[s.id].wait = false; each(s, out[s.id]); }))
+    ]);
+    clearTimeout(slow); listBusy--; note(false);
     return out;
   }
 
+  // One line above the Saved list while the rows are older than they look, or empty. The places and the routes share it.
+  let listAt = 0, listRun = 0, listBusy = 0, listFailed = false;
+  function listNote(list, out, waiting, failed) {
+    const at = Math.min(...list.map((s) => (out[s.id].w ? +new Date(out[s.id].w.at) : 0))), old = at && Date.now() - at > 90 * 60e3;
+    const slow = waiting && Date.now() - listAt > 3500;
+    if (waiting) { if ($('listNote') && $('listNote').dataset.bad) return; } else if (failed || old) listFailed = true;
+    if ($('listNote')) { if ($('listNote').dataset.bad && !failed && !old) return; $('listNote').remove(); }
+    if (!(failed || old || slow)) return;
+    const n = el('div', 'listNote'); n.id = 'listNote';
+    const t = el('p'); t.append(el('span', null, waiting ? 'Getting the new forecast…' : at ? "Couldn't get everything new" : "The forecast didn't load"));
+    if (old) t.append(el('span', null, ' · '), el('span', null, 'last one'), ' ', el('span', null, ago(at)));
+    n.append(t);
+    if (!waiting) { n.dataset.bad = '1'; const b = el('button', 'chip', 'Try again'); b.type = 'button'; b.onclick = reloadList; n.append(b); }
+    $('savedList').before(n);
+  }
+  const reloadList = () => { const top = $('list').scrollTop; openList(); $('list').scrollTop = top; };
+  // Signal back, or the app opened again: ask once more for what was missing or has become old.
+  const wakeUp = () => {
+    if (document.hidden) return;
+    if (current && !$('sheet').hidden) { if (cardFailed) loadConditions(current); }
+    else if (!$('list').hidden && !document.body.classList.contains('folded') && (listFailed || (listBusy && Date.now() - listAt > 5e3) || Date.now() - listAt > 30 * 60e3)) reloadList();
+  };
+  window.addEventListener('online', wakeUp);
+  document.addEventListener('visibilitychange', wakeUp);
+
   // Verdict sign, weather, temperature, avalanche danger and coming snow for one row of the Saved lists.
-  function fillNow(row, { w, avy }) {
+  function fillNow(row, { w, avy, wait }) {
+    row.right.textContent = '';
     if (w) {
       row.right.append(ico(Icons.weather(w.code, w.isDay), 'wi'), el('span', 'tmp', `${Math.round(w.temp)}°`));
-      TuraCard.sign(row.sign, TuraCard.verdict(w, avy || { kind: 'error' }, mode));
+      if (!wait) TuraCard.sign(row.sign, TuraCard.verdict(w, avy || { kind: 'error' }, mode)); // no sign before the avalanche report had its say
     }
     if (avy && avy.level) row.right.append(sq(avy.level));
-    if (w) row.left.append(snowGlance(w.snowNext, 'inList')); // also when it is 0, so every row reads the same
+    const snow = row.left.querySelector('.snowFc'); if (snow) snow.remove();
+    if (w && w.snowNext) row.left.append(snowGlance(w.snowNext, 'inList')); // also when it is 0, so every row reads the same
   }
 
   // ---------- order of the Saved lists ----------
@@ -738,14 +775,16 @@
       ul.append(li);
       rows[s.id] = { li, sign, left, right };
     });
-    listConditions(sorted).then((c) => {
-      sorted.forEach((s) => {
-        const info = c[s.id]; const row = rows[s.id];
-        if (!info || !row) return;
-        // The region goes in front of the height, unless the distance already takes its room.
-        if (info.avy && info.avy.region && sortBy !== 'near') { const w = row.left.querySelector('small'); if (w.textContent) w.prepend(' · '); w.prepend(el('span', null, info.avy.region)); }
-        fillNow(row, info);
-      });
+    ['listNote', 'signNote'].forEach((id) => { if ($(id)) $(id).remove(); });
+    listAt = Date.now(); listRun++; listFailed = false;
+    ul.classList.add('loading');
+    listConditions(sorted, (s, info) => {
+      const row = rows[s.id], where = row.left.querySelector('small');
+      // The region goes in front of the height, unless the distance already takes its room.
+      if (info.avy && info.avy.region && sortBy !== 'near' && !where.querySelector('span')) { if (where.textContent) where.prepend(' · '); where.prepend(el('span', null, info.avy.region)); }
+      fillNow(row, info);
+    }).then((c) => {
+      if (rows[sorted[0]?.id]?.li.isConnected) ul.classList.remove('loading');
       if (sortBy === 'best') reorder(ul, sorted, rows, c);
     });
     $('emptyList').hidden = spots.length > 0;
@@ -834,8 +873,8 @@
       const base = `https://photon.komoot.io/api/?limit=8&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}`;
       const words = q.split(/\s+/).filter((w) => w.length >= 3);
       // "omu bucegi": also look up the first word alone inside Romania and the Alps, then rank.
-      const asks = [fetch(`${base}&q=${encodeURIComponent(q)}`)];
-      if (words.length > 1) asks.push(fetch(`${base}&bbox=5,43,30.5,49&q=${encodeURIComponent(words[0])}`));
+      const asks = [fetch(`${base}&q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(15e3) })];
+      if (words.length > 1) asks.push(fetch(`${base}&bbox=5,43,30.5,49&q=${encodeURIComponent(words[0])}`, { signal: AbortSignal.timeout(15e3) }));
       const lists = await Promise.all(asks.map((p) => p.then((r) => r.json()).then((j) => j.features).catch(() => [])));
       if (seq !== typeSeq) return;
       const HOME = ['RO', 'AT', 'CH', 'IT', 'FR', 'DE', 'SI'];
@@ -880,7 +919,7 @@
       // Bias towards Romania and the Alps, but allow anywhere.
       const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=0'
         + '&viewbox=5.0,49.0,30.5,43.0&q=' + encodeURIComponent(q);
-      const list = await (await fetch(url, { headers: { 'Accept-Language': 'ro,en' } })).json();
+      const list = await (await fetch(url, { headers: { 'Accept-Language': 'ro,en' }, signal: AbortSignal.timeout(15e3) })).json();
       showResults(list.map((p) => {
         const parts = p.display_name.split(', ');
         return { lat: +p.lat, lng: +p.lon, name: parts[0], sub: parts.slice(1).join(', ') };
@@ -1055,7 +1094,7 @@
     base: () => { const id = standIn ? 'topo' : baseId; return { id, layer: bases[id].layer }; }, bases: () => bases,
     layerPanel: panel, layerSlots: slots, listConditions, fillNow, resizable, me: placeMe,
     // Last answers kept on the device for a place: { w, a, at } or nothing.
-    kept: (s) => { const k = lastAll()[lastKey(s)]; return k && Date.now() - k.at < 3 * 864e5 ? k : {}; },
+    kept: (s) => lastFor(s),
     // A link to send to someone: it opens in the language the app is in now.
     link: (hash) => `${location.origin}${location.pathname}?lang=${window.TuraLang && TuraLang.on() ? 'ro' : 'en'}#${hash}`
   };

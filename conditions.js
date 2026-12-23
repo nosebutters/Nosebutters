@@ -2,6 +2,21 @@
 window.Conditions = (() => {
   'use strict';
 
+  // Every download has a time limit. On a weak signal, or when the phone has just woken up, a request can stay open
+  // for good, and everything that waits for it would too. One that takes too long is asked again once. 404 gives null.
+  async function json(url) {
+    let last;
+    for (const ms of [8e3, 15e3]) {
+      try {
+        const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
+        if (r.status === 404) return null;
+        if (!r.ok) throw new Error(`${r.status} ${url}`);
+        return await r.json();
+      } catch (e) { if (e.name !== 'TimeoutError' && e.name !== 'AbortError') throw e; last = e; }
+    }
+    throw last;
+  }
+
   // ---------- weather ----------
   const WX_WORDS = [
     [[0], 'Clear'], [[1], 'Mostly clear'], [[2], 'Partly cloudy'], [[3], 'Cloudy'],
@@ -32,8 +47,7 @@ window.Conditions = (() => {
       + '&daily=precipitation_probability_max,uv_index_max,sunrise,sunset,daylight_duration,weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max'
       + '&past_days=1&forecast_days=7&timezone=auto';
     // (the API also returns the terrain height it used, as j.elevation)
-    const j = await (await fetch(url)).json();
-    if (j.error) throw new Error(j.reason);
+    const j = await json(url);
     return (Array.isArray(j) ? j : [j]).map(readWeather);
   }
   const weather = async (lat, lng) => (await weatherFor([{ lat, lng }]))[0];
@@ -161,7 +175,7 @@ window.Conditions = (() => {
   function getJson(url, mins) {
     const hit = kept.get(url);
     if (hit && Date.now() - hit.at < mins * 60e3) return hit.p;
-    const p = fetch(url).then((r) => { if (r.ok) return r.json(); if (r.status === 404) return null; throw new Error(`${r.status} ${url}`); });
+    const p = json(url);
     kept.set(url, { at: Date.now(), p });
     p.catch(() => kept.delete(url));
     return p;
@@ -333,8 +347,7 @@ window.Conditions = (() => {
       + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,'
       + 'precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset'
       + '&forecast_days=7&timezone=auto';
-    const j = await (await fetch(url)).json();
-    if (j.error) throw new Error(j.reason);
+    const j = await json(url);
     const H = j.hourly;
     const hours = H.time.map((t, i) => ({
       time: t, temp: H.temperature_2m[i], feels: H.apparent_temperature[i], prob: H.precipitation_probability[i],
@@ -382,5 +395,5 @@ window.Conditions = (() => {
     return (water || 0) >= 0.15 ? { snow: false, text: `${water.toFixed(1)} mm` } : null;
   }
 
-  return { fall, weather: memo(weather), weatherFor, ahead, regionAt, avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
+  return { json, fall, weather: memo(weather), weatherFor, ahead, regionAt, avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
 })();

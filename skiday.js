@@ -36,7 +36,7 @@
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${spot.lat.toFixed(4)}&longitude=${spot.lng.toFixed(4)}${ele}`
       + '&current=temperature_2m&hourly=temperature_2m,apparent_temperature,snowfall,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,weather_code,wind_speed_850hPa,wind_speed_700hPa,wind_direction_700hPa,wind_direction_850hPa'
       + '&daily=snowfall_sum,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&past_days=7&forecast_days=4&timezone=auto';
-    const j = await (await fetch(u)).json();
+    const j = await Conditions.json(u);
     if (!j.hourly) throw new Error('no data');
     cache.set(key, { t: Date.now(), d: j });
     return j;

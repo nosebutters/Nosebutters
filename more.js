@@ -36,7 +36,7 @@
   async function weekFor(spots) {
     const url = `https://api.open-meteo.com/v1/forecast?daily=${DAILY}&forecast_days=7&timezone=auto`
       + `&latitude=${spots.map((s) => s.lat.toFixed(4)).join(',')}&longitude=${spots.map((s) => s.lng.toFixed(4)).join(',')}`;
-    let j = await (await fetch(url)).json();
+    let j = await Conditions.json(url);
     if (!Array.isArray(j)) j = [j];
     return j;
   }

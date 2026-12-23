@@ -1,15 +1,15 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v94';
+const APP = 'tura-app-v95';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=94', 'app.js?v=94', 'conditions.js?v=94', 'config.js?v=94', 'icons.js?v=94', 'access.js?v=94', 'slope.js?v=94', 'wxdetail.js?v=94', 'smoothmap.js?v=94', 'route.js?v=94', 'alerts.js?v=94', 'more.js?v=94', 'view3d.js?v=94', 'relief.js?v=94', 'trails.js?v=94', 'relief-worker.js?v=94', 'ux.js?v=94', 'vendor/qrcode.js', 'terrain.js?v=94', 'reports.js?v=94', 'hike.js?v=94', 'models.js?v=94', 'skiday.js?v=94', 'i18n.js?v=94', 'card.js?v=94', 'bulletin.js?v=94', 'tour.js?v=94', 'sync.js?v=94', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=94',
-  'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/favicon.svg?v=2'];
+const SHELL = ['./', 'index.html', 'style.css?v=95', 'app.js?v=95', 'conditions.js?v=95', 'config.js?v=95', 'icons.js?v=95', 'access.js?v=95', 'slope.js?v=95', 'wxdetail.js?v=95', 'smoothmap.js?v=95', 'route.js?v=95', 'alerts.js?v=95', 'more.js?v=95', 'view3d.js?v=95', 'relief.js?v=95', 'trails.js?v=95', 'relief-worker.js?v=95', 'ux.js?v=95', 'vendor/qrcode.js', 'terrain.js?v=95', 'reports.js?v=95', 'hike.js?v=95', 'models.js?v=95', 'skiday.js?v=95', 'i18n.js?v=95', 'card.js?v=95', 'bulletin.js?v=95', 'tour.js?v=95', 'sync.js?v=95', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=95',
+  'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-500-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/favicon.svg?v=2'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod', 'tiles.mapterhorn.com'];
 const MAX_TILES = 6000;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(APP).then((c) => c.addAll([...new Set(SHELL)])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(APP).then((c) => c.addAll([...new Set(SHELL)].map((u) => (/^(\.\/|index\.html)$/.test(u) ? new Request(u, { cache: 'reload' }) : u)))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -23,6 +23,23 @@ async function trimTiles() {
   const c = await caches.open(TILES);
   const keys = await c.keys();
   for (let i = 0; i < keys.length - MAX_TILES; i++) await c.delete(keys[i]);
+}
+
+// The app's own files. The page opens from the saved copy, so on a weak signal it never stays white; a new version is
+// downloaded completely in the background first (install above) and then offered with a button. The page and the files
+// with a version number, or in vendor/, belong together and never change. Data files are asked again, but not for long.
+async function ownFile(req, url) {
+  const c = await caches.open(APP), page = req.mode === 'navigate', fixed = page || /[?&]v=\d/.test(url.search) || url.pathname.includes('/vendor/');
+  const hit = page ? await c.match('index.html') : await c.match(req);
+  if (fixed && hit) return hit;
+  const net = fetch(req, { cache: 'no-cache' }).then((res) => {
+    if (res.ok && !page) { const copy = res.clone(); c.put(req, copy); }
+    return res;
+  });
+  const old = hit || await c.match(req, { ignoreSearch: true });
+  if (!old) return net;
+  if (fixed) return net.catch(() => old); // a file of another version only when there is nothing better
+  return Promise.race([net.catch(() => old), new Promise((ok) => setTimeout(() => ok(old), 3000))]);
 }
 
 self.addEventListener('fetch', (e) => {
@@ -51,19 +68,12 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // The app's own files: try the network first so updates arrive, fall back to the saved copy.
-  if (url.origin === self.location.origin) {
-    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((res) => {
-      const copy = res.clone();
-      caches.open(APP).then((c) => c.put(e.request, copy));
-      return res;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true })));
-  }
+  if (url.origin === self.location.origin) e.respondWith(ownFile(e.request, url));
 });
 
 // Background alerts (Android, installed app): avalanche level changes and fresh snow.
 self.window = self;
-try { importScripts('conditions.js?v=94', 'alerts.js?v=94'); } catch (e) { /* offline at install */ }
+try { importScripts('conditions.js?v=95', 'alerts.js?v=95'); } catch (e) { /* offline at install */ }
 self.addEventListener('periodicsync', (e) => {
   if (e.tag !== 'tura-alerts' || !self.TuraAlerts) return;
   e.waitUntil((async () => {

@@ -121,7 +121,6 @@
     // In the evening the signs already speak about the next day: say so once, above the list.
     if (v.when === 'Tomorrow' && !$('signNote')) { const n = el('p', 'muted small', 'The signs are for tomorrow.'); n.id = 'signNote'; $('savedList').before(n); }
   }
-  document.addEventListener('tura:list', () => { const n = $('signNote'); if (n) n.remove(); });
   // Ski and hike judge a day differently.
   document.addEventListener('tura:mode', () => { if (!$('list').hidden) T.openList(); });
 

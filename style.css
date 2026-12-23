@@ -841,6 +841,8 @@ body.recording #toast { top: calc(max(12px, env(safe-area-inset-top)) + 170px); 
 
 /* verdict sign in the Saved list */
 .vSign { width: 32px; height: 32px; margin: 6px 0; flex: none; border-radius: 16px; background: var(--ground); }
+.loading .vSign:empty { animation: vWait 1.2s ease-in-out infinite alternate; } @keyframes vWait { to { opacity: .45; } } @media (prefers-reduced-motion: reduce) { .loading .vSign:empty { animation: none; } }
+.listNote { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 8px 8px 8px 14px; min-height: 48px; border-radius: 12px; background: var(--ground); } .listNote p { flex: 1; margin: 0; font-size: 13px; line-height: 1.35; color: var(--ink2); }
 .vSign.good, .vSign.careful, .vSign.avoid { background: none; }
 .vSign svg { width: 32px; height: 32px; display: block; stroke: none; }
 #signNote { margin: 6px 0 0; }

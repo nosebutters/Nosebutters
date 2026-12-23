@@ -15,7 +15,7 @@
   async function snow48(spots) {
     const url = 'https://api.open-meteo.com/v1/forecast?daily=snowfall_sum&forecast_days=3&timezone=auto'
       + `&latitude=${spots.map((s) => s.lat.toFixed(4)).join(',')}&longitude=${spots.map((s) => s.lng.toFixed(4)).join(',')}`;
-    let j = await (await fetch(url)).json();
+    let j = await root.Conditions.json(url);
     if (!Array.isArray(j)) j = [j];
     return j.map((r) => (r && r.daily ? (r.daily.snowfall_sum[0] || 0) + (r.daily.snowfall_sum[1] || 0) : null));
   }

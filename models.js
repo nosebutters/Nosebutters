@@ -17,7 +17,7 @@
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${spot.lat.toFixed(4)}&longitude=${spot.lng.toFixed(4)}${ele}`
       + '&daily=snowfall_sum,precipitation_sum,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max'
       + `&models=${MODELS.map((m) => m[0]).join(',')}&forecast_days=4&timezone=auto`;
-    const j = await (await fetch(u)).json();
+    const j = await Conditions.json(u);
     if (!j.daily) throw new Error('no models');
     const d = { days: j.daily.time, rows: MODELS.map(([id, name, from]) => {
       const g = (k) => j.daily[`${k}_${id}`] || [];

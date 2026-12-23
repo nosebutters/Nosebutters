@@ -93,7 +93,7 @@
       const chunk = pts.slice(i, i + 100);
       const url = 'https://api.open-meteo.com/v1/elevation?latitude=' + chunk.map((p) => p[0].toFixed(5)).join(',')
         + '&longitude=' + chunk.map((p) => p[1].toFixed(5)).join(',');
-      const j = await (await fetch(url)).json();
+      const j = await (await fetch(url, { signal: AbortSignal.timeout(15e3) })).json();
       if (!Array.isArray(j.elevation)) throw new Error('no elevation');
       out.push(...j.elevation);
     }
@@ -629,7 +629,7 @@
     acts.append(btn('+ Draw', () => newRoute(), 'chip'), btn('Load GPX', () => file.click(), 'chip'));
     head.append(acts); box.append(head);
     if (!routes.length) { box.append(el('p', 'muted', 'No routes yet. Draw one on the map or load a GPX file.')); return; }
-    const ul = el('ul', 'routeRows');
+    const ul = el('ul', 'routeRows loading');
     const rows = {};
     const mid = map.getCenter(), far = (r) => (r.pts.length ? map.distance(mid, r.pts[0]) : Infinity);
     const sorted = [...routes].sort(T.savedOrder({ name: (r) => r.name, far, bad: (r) => lastBad.get(r.id) || 0 }));
@@ -651,12 +651,8 @@
     // Conditions at each route's highest point, same as for the saved spots.
     Promise.all(routes.map((r) => topOf(r).catch(() => null))).then(async (tops) => {
       const list = tops.filter(Boolean);
-      const c = await T.listConditions(list);
-      list.forEach((t) => {
-        const row = rows[t.id];
-        row.left.querySelector('small').textContent = `${row.km.toFixed(1)} km · top ${Math.round(t.ele)} m`;
-        if (c[t.id]) T.fillNow(row, c[t.id]);
-      });
+      list.forEach((t) => { const row = rows[t.id]; row.left.querySelector('small').textContent = `${row.km.toFixed(1)} km · top ${Math.round(t.ele)} m`; });
+      const c = await T.listConditions(list, (t, now) => T.fillNow(rows[t.id], now)); ul.classList.remove('loading');
       if (T.sortMode() === 'best') { T.reorder(ul, sorted, rows, c); [...ul.children].forEach((li, i) => { const r = sorted.find((x) => rows[x.id].li === li); if (r) lastBad.set(r.id, i); }); }
     });
   });
